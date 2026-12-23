@@ -1,6 +1,23 @@
-import { useState } from 'react'
+import { useEffect, useId, useState, useSyncExternalStore } from 'react'
 import {
-  ArrowDown,
+  BookOpen,
+  CircleHelp,
+  ChevronDown,
+  Coins,
+  Footprints,
+  Droplets,
+  Users,
+  Play,
+  Pause,
+  RotateCcw,
+  SkipBack,
+  LockKeyhole,
+  ArrowRight,
+  ScrollText,
+  Ban,
+  HandHeart,
+  Megaphone,
+  Utensils,
   Castle,
   History,
   Flame,
@@ -12,13 +29,14 @@ import {
   Sun,
   CalendarDays,
   ArrowLeft,
-  ChevronLeft,
   House,
   Wheat,
   type LucideIcon,
 } from 'lucide-react'
 import type { Entry } from '../data/megillah/lessons.ts'
-import { dates, defaultOpinion, friday, places, sabbath, schedule } from '../data/megillah/calendar.ts'
+import { dates, friday, places, sabbath, schedule } from '../data/megillah/calendar.ts'
+import { guideFor } from '../data/megillah/dialogue.ts'
+import '../styles/visuals.css'
 import { Modal } from '../components/ui.tsx'
 
 const scenes = {
@@ -127,30 +145,126 @@ function AreaMap() {
   )
 }
 
-function Walls({ index }: { index: number }) {
-  const [showMap, setMap] = useState(false)
-  const [selected, select] = useState<number | null>(null)
+// Never advance on mount. Under reduced motion each press advances a single frame.
+const motionQuery = '(prefers-reduced-motion: reduce)'
+function subscribeMotion(change: () => void) {
+  const media = window.matchMedia(motionQuery)
+  media.addEventListener('change', change)
+  return () => media.removeEventListener('change', change)
+}
+const reducedMotion = () => window.matchMedia(motionQuery).matches
+
+function useSequence(length: number, initial: number, cue = initial) {
+  const reduced = useSyncExternalStore(subscribeMotion, reducedMotion)
+  const [frame, setFrame] = useState(initial)
+  const [status, setStatus] = useState<'idle' | 'playing' | 'paused' | 'ended'>('idle')
+  const playing = status === 'playing' && !reduced
+  function select(index: number) {
+    setStatus('idle')
+    setFrame(index)
+  }
+  // Reset manual comparisons when the speaker changes, retaining the same DOM
+  // nodes so the reader can follow a place moving to its new date.
+  const [previousCue, setPreviousCue] = useState(cue)
+  if (previousCue !== cue) {
+    setPreviousCue(cue)
+    select(initial)
+  }
+  function start() {
+    if (reduced) select((frame + 1) % length)
+    else if (playing) setStatus('paused')
+    else {
+      if (status !== 'paused') setFrame(0)
+      setStatus('playing')
+    }
+  }
+  useEffect(() => {
+    if (reduced && status === 'playing') setStatus('idle')
+    if (!playing) return
+    const timer = window.setTimeout(() => {
+      if (frame === length - 1) setStatus('ended')
+      else setFrame(frame + 1)
+    }, 3200)
+    return () => window.clearTimeout(timer)
+  }, [frame, length, playing, reduced, status])
+  return { start, select, frame, length, status, reduced, playing }
+}
+type Sequence = ReturnType<typeof useSequence>
+
+function Playback({ player }: { player: Sequence }) {
+  const { reduced, frame, playing, length, status, start, select } = player
+  const label = reduced
+    ? 'צעד הבא בהמחשה'
+    : playing
+      ? 'השהיית ההמחשה'
+      : status === 'paused'
+        ? 'המשך ההמחשה'
+        : status === 'ended'
+          ? 'הפעלה מחדש'
+          : 'הפעלת ההמחשה'
+  const Icon = reduced ? ArrowLeft : playing ? Pause : status === 'ended' ? RotateCcw : Play
+  return (
+    <div className="visualPlayback">
+      <button type="button" onClick={start} aria-label={label}>
+        <Icon aria-hidden="true" />
+        {reduced
+          ? 'צעד הבא'
+          : playing
+            ? 'השהיה'
+            : status === 'paused'
+              ? 'המשך'
+              : status === 'ended'
+                ? 'שוב'
+                : 'הפעלה'}
+      </button>
+      <span className="visualTrack" aria-hidden="true">
+        {Array.from({ length }, (_, i) => (
+          <i key={i} data-current={i === frame} data-past={i < frame} />
+        ))}
+      </span>
+      <button
+        type="button"
+        aria-label="חזרה לתחילת ההמחשה"
+        title="חזרה לתחילת ההמחשה"
+        onClick={() => select(0)}
+      >
+        <SkipBack aria-hidden="true" />
+      </button>
+    </div>
+  )
+}
+
+function Picture({ scene, map = false }: { scene: Scene; map?: boolean }) {
   const [zoom, setZoom] = useState(false)
-  const active = selected ?? [0, 2, 3, 3][index]
-  const image = showMap ? <AreaMap /> : <Artwork scene="walls" />
+  const image = map ? <AreaMap /> : <Artwork scene={scene} />
   return (
     <>
       <div className="picture">
         {image}
         <button
           className="zoom icon"
-          aria-label="הגדלת ההמחשה"
           title="הגדלה"
+          aria-label={scene === 'walls' ? 'הגדלת ההמחשה' : 'הגדלת האיור'}
           onClick={() => setZoom(true)}
         >
           <Maximize2 />
         </button>
       </div>
       {zoom && (
-        <Modal wide title={showMap ? 'מפת האזור' : scenes.walls} close={() => setZoom(false)}>
+        <Modal wide title={map ? 'מפת האזור' : scenes[scene]} close={() => setZoom(false)}>
           <div className="largeArt">{image}</div>
         </Modal>
       )}
+    </>
+  )
+}
+
+function Walls({ index, turnIndex }: { index: number; turnIndex: number }) {
+  const [showMap, setMap] = useState(false)
+  const player = useSequence(periods.length, index === 0 ? 0 : index === 1 && turnIndex === 0 ? 2 : 3)
+  return (
+    <>
+      <Picture scene="walls" map={showMap} />
       <div className="wallDetails">
         <div className="row">
           <h3>
@@ -166,7 +280,13 @@ function Walls({ index }: { index: number }) {
               </>
             )}
           </h3>
-          <button className="textButton" onClick={() => setMap(!showMap)}>
+          <button
+            className="textButton"
+            onClick={() => {
+              player.select(player.frame)
+              setMap(!showMap)
+            }}
+          >
             {showMap ? (
               <>
                 <History />
@@ -189,11 +309,7 @@ function Walls({ index }: { index: number }) {
           <>
             <div className="timeline">
               {periods.map(([era, action, Icon], i) => (
-                <button
-                  key={era}
-                  aria-pressed={active === i}
-                  onClick={() => select(selected === i ? null : i)}
-                >
+                <button key={era} aria-pressed={player.frame === i} onClick={() => player.select(i)}>
                   <span>
                     <Icon />
                   </span>
@@ -202,11 +318,10 @@ function Walls({ index }: { index: number }) {
                 </button>
               ))}
             </div>
-            {selected !== null && (
-              <p className="detail" role="status">
-                {periods[selected][3]}
-              </p>
-            )}
+            <p className="detail" role="status">
+              {periods[player.frame][3]}
+            </p>
+            <Playback player={player} />
           </>
         )}
       </div>
@@ -214,66 +329,141 @@ function Walls({ index }: { index: number }) {
   )
 }
 
-function ReadingDates({ sat, index }: { sat: boolean; index: number }) {
-  const [selected, set] = useState(defaultOpinion(sat, index))
+const placeIcons = [Wheat, House, Castle]
+
+function ReadingDates({
+  sat,
+  opinion,
+  turnIndex,
+}: {
+  sat: boolean
+  opinion?: number
+  turnIndex: number
+}) {
   const options = sat ? sabbath : friday
-  const choice = options[selected]
+  const initial = opinion ?? -1
+  const player = useSequence(options.length, initial, turnIndex)
+  const choice = options[player.frame]
+  const comparing = player.frame !== initial
+  const days = sat ? [12, 13, 14, 15] : [13, 14, 15]
+  const subject = choice && (sat ? choice.name : choice.group + ' · ' + choice.name)
+  const description =
+    choice &&
+    places
+      .map((place, i) => place + ' ביום ' + schedule(sat, choice.days[i]) + ' ' + dates[choice.days[i]])
+      .join(', ')
   return (
     <div className="dates">
       <h3>
         <CalendarDays />
         {sat ? 'י״ד באדר בשבת' : 'י״ד באדר ביום שישי'}
       </h3>
-      <div className="options">
+      <div className="options" role="group" aria-label="בחירת דעה להמחשה">
         {options.map((op, i) => (
-          <button key={i} aria-pressed={i === selected} onClick={() => set(i)}>
+          <button key={i} aria-pressed={i === player.frame} onClick={() => player.select(i)}>
             {!sat && <small>{op.group}</small>}
             {op.name}
           </button>
         ))}
       </div>
-      <div className="calendarGrid">
-        {places.map((place, i) => {
-          const Icon = [Wheat, House, Castle][i],
-            n = choice.days[i]
-          return (
-            <div key={place} className={n === 14 ? 'today' : ''}>
-              <Icon />
-              {place}
-              <strong>{dates[n]}</strong>
+      <div className="visualCaption">
+        <b>{!choice ? 'איזו דעה נבדוק?' : comparing ? 'השוואה' : 'לפי הקטע'}</b>
+        {comparing && (
+          <button className="visualReturn textButton" onClick={() => player.select(initial)}>
+            <ArrowRight />
+            חזרה לקטע
+          </button>
+        )}
+      </div>
+      <div className="calendarGrid" aria-hidden="true">
+        <div className="visualDateHead">
+          <span>באדר</span>
+          {days.map((n) => (
+            <span key={n} data-blocked={schedule(sat, n) === 'שבת'}>
+              <b>{dates[n]}</b>
               {schedule(sat, n)}
+            </span>
+          ))}
+        </div>
+        {places.map((place, i) => {
+          const Icon = placeIcons[i]
+          const n = choice?.days[i]
+          const width = 100 / days.length
+          return (
+            <div key={place} className="visualDateRow">
+              <span>{place}</span>
+              <span className="visualLanes">
+                {days.map((date) => (
+                  <i key={date} data-blocked={schedule(sat, date) === 'שבת'} />
+                ))}
+                {n && (
+                  <span
+                    className="visualMarker"
+                    style={{ width: width + '%', right: days.indexOf(n) * width + '%' }}
+                  >
+                    <Icon />
+                    <strong>{dates[n]}</strong>
+                  </span>
+                )}
+              </span>
             </div>
           )
         })}
       </div>
-      <p className="rule">{choice.rule}</p>
+      <div className="visualBlocked">
+        <LockKeyhole />
+        אין קוראים את המגילה בשבת
+      </div>
+      <Playback player={player} />
+      <div role="status" aria-atomic="true" className="rule">
+        {choice ? (
+          <>
+            <b>{subject}</b>
+            <span className="visualSr">{description}. </span>
+            {choice.rule}
+          </>
+        ) : (
+          'בחרו דעה כדי לראות מתי קוראים בכפרים, בעיירות ובערים המוקפות חומה.'
+        )}
+      </div>
+      {!sat && (player.frame === 1 || player.frame === 3) && (
+        <p className="visualContrast">
+          <b>אותו מועד, טעם שונה.</b> רבי שומר על י״ד לעיירות. לפי רבי יוסי המוקפים אינם מקדימים את
+          העיירות. בשתי השיטות הם קוראים יחד בשישי.
+        </p>
+      )}
       <details>
         <summary>השוואת כל הדעות</summary>
         <table>
           <thead>
             <tr>
-              <th>השיטה</th>
+              <th scope="col">השיטה</th>
               {places.map((p) => (
-                <th key={p}>{p}</th>
+                <th key={p} scope="col">
+                  {p}
+                </th>
               ))}
             </tr>
           </thead>
           <tbody>
             {options.map(({ group, name, days }, i) => (
-              <tr key={i} className={i === selected ? 'tint' : ''}>
-                <th>
+              <tr key={i} className={i === player.frame ? 'tint' : ''}>
+                <th scope="row">
                   {!sat && <small>{group} · </small>}
                   {name}
                 </th>
                 {days.map((n, j) => (
-                  <td key={j}>{schedule(sat, n)}</td>
+                  <td key={j}>
+                    {schedule(sat, n)}
+                    <small>{dates[n]}</small>
+                  </td>
                 ))}
               </tr>
             ))}
           </tbody>
         </table>
+        <small className="muted">לפי המקרים שבגמרא, במסגרת לוח השנה של תקופת המשנה.</small>
       </details>
-      <small className="muted">לפי המקרים שבגמרא, במסגרת לוח השנה של תקופת המשנה.</small>
     </div>
   )
 }
@@ -285,6 +475,13 @@ function CalendarOrder() {
     ['שבת', 12],
     ['ראשון', 11],
   ] as const
+  const player = useSequence(rows.length, 0)
+  const order = byDate ? [...rows].reverse() : rows
+  const [day, date] = order[player.frame]
+  function change(value: boolean) {
+    set(value)
+    player.select(0)
+  }
   return (
     <div className="dates">
       <h3>
@@ -292,26 +489,33 @@ function CalendarOrder() {
         סדר הקריאה בכפרים
       </h3>
       <div className="options">
-        <button aria-pressed={!byDate} onClick={() => set(false)}>
+        <button aria-pressed={!byDate} onClick={() => change(false)}>
           לפי ימי השבוע
         </button>
-        <button aria-pressed={byDate} onClick={() => set(true)}>
+        <button aria-pressed={byDate} onClick={() => change(true)}>
           לפי התאריכים
         </button>
       </div>
-      <div className="orderGrid">
-        <b>י״ד באדר חל ביום</b>
-        <span />
-        <b>קריאת הכפרים בחמישי</b>
-        {(byDate ? [...rows].reverse() : rows).map(([day, n]) => (
-          <div key={day}>
-            <span>{day}</span>
+      <div className="visualOrder">
+        <div>
+          <b>י״ד באדר חל ביום</b>
+          <b>קוראים בחמישי</b>
+        </div>
+        {order.map(([d, n], i) => (
+          <button key={d} onClick={() => player.select(i)} aria-pressed={i === player.frame}>
+            <span>{d}</span>
             <ArrowLeft />
-            <strong>{dates[n]} באדר</strong>
-          </div>
+            <span>{dates[n]} באדר</span>
+          </button>
         ))}
       </div>
-      <p className="rule">
+      <p role="status" className="rule">
+        כשי״ד חל ביום {day}, הכפרים מקדימים{' '}
+        {date === 13 ? 'ביום אחד' : date === 12 ? 'ביומיים' : 'בשלושה ימים'} וקוראים בחמישי,{' '}
+        {dates[date]} באדר.
+      </p>
+      <Playback player={player} />
+      <p className="visualContrast">
         {byDate
           ? 'התאריכים עולים, אך ימי השבוע מופיעים בסדר הפוך.'
           : 'בסדר של המשנה ימי השבוע מתקדמים. תאריכי הקריאה המוקדמת הולכים לאחור.'}
@@ -321,151 +525,335 @@ function CalendarOrder() {
 }
 
 function NightDay({ index }: { index: number }) {
+  const player = useSequence(2, 1)
+  const day = player.frame === 1
   return (
     <div className="nightDay">
       <h3>מה עושים בכל זמן?</h3>
       <table>
         <thead>
           <tr>
-            <th />
-            <th>
-              <Moon /> בלילה
+            <th scope="col">הפירוש</th>
+            <th scope="col">
+              <button aria-pressed={!day} onClick={() => player.select(0)}>
+                <Moon />
+                בלילה
+              </button>
             </th>
-            <th>
-              <Sun /> ביום
+            <th scope="col">
+              <button aria-pressed={day} onClick={() => player.select(1)}>
+                <Sun />
+                ביום
+              </button>
             </th>
           </tr>
         </thead>
         <tbody>
-          <tr className={index === 1 ? 'tint' : ''}>
-            <th>{index === 0 ? 'המימרה' : 'בני הישיבה'}</th>
-            <td>קריאת המגילה</td>
-            <td>{index === 0 ? '״ולשנותה״?' : 'לימוד משניות'}</td>
+          <tr>
+            <th scope="row">
+              {index === 0 ? 'המימרה' : 'בני הישיבה'}
+              {index > 1 && <small>הבנה שנדחתה</small>}
+            </th>
+            <td className={!day ? 'tint' : ''}>קריאת המגילה</td>
+            <td className={day ? 'tint' : ''}>{index === 0 ? '״ולשנותה״?' : 'לימוד משניות'}</td>
           </tr>
           {index > 1 && (
-            <tr className="tint">
-              <th>רבי ירמיה</th>
-              <td>קריאת המגילה</td>
-              <td>קריאה חוזרת</td>
+            <tr>
+              <th scope="row">רבי ירמיה</th>
+              <td className={!day ? 'tint' : ''}>קריאת המגילה</td>
+              <td className={day ? 'tint' : ''}>קריאה חוזרת</td>
             </tr>
           )}
         </tbody>
       </table>
+      <p className="rule" role="status">
+        {!day
+          ? 'בלילה קוראים את מגילת אסתר.'
+          : index === 0
+            ? 'מה פירוש ״ולשנותה״ ביום?'
+            : index === 1
+              ? 'בני הישיבה סברו תחילה שביום לומדים משניות.'
+              : 'ביום חוזרים וקוראים את אותה המגילה.'}
+      </p>
+      <Playback player={player} />
     </div>
   )
 }
 
-function Diagram({ entry }: { entry: Entry }) {
+type Frame = [LucideIcon, string, string]
+type Story = { title: string; frames: Frame[] }
+function storyFor(entry: Entry): Story {
   const {
     lesson: { visual },
     index,
   } = entry
-  if (visual === 'scroll') return <NightDay index={index} />
-  if (visual === 'village' && index > 0 && index < 3)
-    return (
-      <div className="miniDays">
-        <h3>
-          <CalendarDays />
-          אפשר להקדים שוב?
-        </h3>
-        <div>
-          <s>{index === 1 ? 'חמישי · י׳' : 'שני · י״א'}</s>
-          <ChevronLeft />
-          <b>{index === 1 ? 'שני · י״ד' : 'חמישי · י״ד'}</b>
-        </div>
-        <p>{index === 1 ? 'י׳ באדר מוקדם מדי לקריאה.' : 'לא מקדימים מיום כניסה אחד לאחר.'}</p>
-      </div>
-    )
-  if (visual === 'village' && index === 4)
-    return (
-      <div className="comparison">
-        <div>
-          <b>כדי שיספקו</b>
-          <span>מטרה לעתיד</span>עבור הכרכים
-        </div>
-        <ArrowLeft />
-        <div>
-          <b>מפני שמספקים</b>
-          <span>גמול על העזרה</span>עבור הכפרים
-        </div>
-      </div>
-    )
-  const [heading, items] =
-    visual === 'esther'
-      ? ([
-          'מהגזירה לחיוב במצווה',
-          ['גזירת המן כללה גם נשים', 'גם הנשים ניצלו מהגזירה', 'גם הן חייבות במקרא מגילה'],
-        ] as const)
-      : visual === 'study'
-        ? ([
-            'מהלך הסוגיה',
-            [
-              'בפורים שחל בשבת דורשים בציבור',
-              'הרי בכל חג לומדים את הלכותיו!',
-              'הדרשה מותרת גם כשהקריאה נדחית',
-            ].slice(0, index + 1),
-          ] as const)
-        : visual === 'road'
-          ? index < 2
-            ? ([
-                'גזירת רבה',
-                ['אדם צריך ללמוד לקרוא', 'הולך עם המגילה אל הבקי', 'חשש לנשיאה ברשות הרבים'],
-              ] as const)
-            : ([
-                'טעמו של רב יוסף',
-                ['יום קריאת המגילה', 'העניים מצפים למתנות', 'בשבת אי אפשר לחלק את הכסף'],
-              ] as const)
-          : ([
-              'למי נועדה ההקלה?',
-              index === 0
-                ? ['בני הכפרים קוראים מוקדם', 'פנויים לספק מזון ביום פורים']
-                : ['אינם מתכנסים בשני ובחמישי', 'קוראים במועד הרגיל', 'כיצד זה מועיל לכרכים?'],
-            ] as const)
+  if (visual === 'esther')
+    return {
+      title: 'מדוע נשים חייבות בקריאה?',
+      frames: [
+        [ScrollText, 'הגזירה', 'לפי רש״י, גזירת המן כללה גם את הנשים.'],
+        [Users, 'ההצלה', 'גם הנשים ניצלו בנס פורים.'],
+        [BookOpen, 'החיוב', 'לכן גם נשים חייבות בקריאת המגילה המפרסמת את הנס.'],
+      ],
+    }
+  if (visual === 'study') {
+    const frames: Frame[] = [
+      [CalendarDays, 'שבת', 'פורים חל בשבת.'],
+      [Megaphone, 'דרשה', 'רבי יהושע בן לוי מלמד שדורשים בציבור בענייני פורים.'],
+    ]
+    if (index === 1)
+      frames.push([CircleHelp, 'קושיה', 'כבר תיקנו ללמוד בכל חג את הלכותיו. מה מיוחד בפורים?'])
+    if (index === 2)
+      frames.splice(1, 0, [
+        Ban,
+        'גזירה',
+        'החשש מפני נשיאת המגילה ברשות הרבים דוחה את קריאתה בשבת. הדרשה נשארת במקומה.',
+      ])
+    return { title: 'פורים בשבת', frames }
+  }
+  if (visual === 'road') {
+    if (index === 3)
+      return {
+        title: 'מה מקדימים עם הקריאה?',
+        frames: [
+          [BookOpen, 'קריאה', 'בני הכפרים קוראים ביום הכניסה המוקדם.'],
+          [Coins, 'מתנות', 'באותו יום גובים כסף ומחלקים מתנות לאביונים.'],
+          [Utensils, 'סעודה', 'שמחת פורים והסעודה נשארות במועדן.'],
+        ],
+      }
+    if (index === 2)
+      return {
+        title: 'טעמו של רב יוסף',
+        frames: [
+          [ScrollText, 'קריאה', 'העניים יודעים מתי קוראים את המגילה.'],
+          [HandHeart, 'ציפייה', 'באותו יום הם מצפים לקבל מתנות לאביונים.'],
+          [Coins, 'חלוקה', 'בשבת אי אפשר לחלק את הכסף, ולכן מקדימים את הקריאה.'],
+        ],
+      }
+    return {
+      title: 'החשש של רבה',
+      frames: [
+        [
+          BookOpen,
+          'לימוד',
+          index === 0
+            ? 'אדם שחייב לקרוא מגילה אינו בקי בקריאה.'
+            : 'גם בשופר ובלולב אדם עלול להזדקק לעזרה בקיום המצווה.',
+        ],
+        [Footprints, 'בדרך', 'האדם עלול לצאת בשבת עם החפץ בידו בדרך אל הבקי.'],
+        [Ban, 'חשש', 'בדרך הוא עלול להעביר את החפץ ארבע אמות ברשות הרבים.'],
+      ],
+    }
+  }
+  if (index === 1 || index === 2) {
+    const monday = index === 1
+    return {
+      title: 'האם אפשר להקדים שוב?',
+      frames: [
+        [
+          CalendarDays,
+          monday ? 'שני · י״ד' : 'חמישי · י״ד',
+          'י״ד באדר הוא בעצמו יום כניסה של בני הכפרים.',
+        ],
+        [CircleHelp, monday ? 'חמישי · י׳' : 'שני · י״א', 'הצעת הגמרא היא להקדים ליום הכניסה הקודם.'],
+        [
+          Ban,
+          'הצעה נדחית',
+          monday
+            ? 'י׳ באדר מוקדם מדי. המועד הראשון שקבעו חכמים הוא י״א.'
+            : 'י״א הוא תאריך אפשרי, אבל אין מקדימים מיום כניסה אחד לאחר.',
+        ],
+      ],
+    }
+  }
+  if (index === 3)
+    return {
+      title: 'כשאין יום כניסה קבוע',
+      frames: [
+        [Wheat, 'בכפר', 'בני הכפר אינם מתכנסים בשני ובחמישי.'],
+        [BookOpen, 'קוראים בי״ד', 'רבי יהודה אומר שבמקרה הזה קוראים בזמן הרגיל.'],
+        [CircleHelp, 'ובכרך?', 'אם ההקלה נועדה לבני הכרך, מדוע שיפסידו את האספקה?'],
+      ],
+    }
+  if (index === 4)
+    return {
+      title: 'שינוי המילה משנה את ההסבר',
+      frames: [
+        [CircleHelp, 'כדי שיספקו', 'הבנה שנדחתה. מקדימים כדי לפנות את זמנם לספק מזון בפורים.'],
+        [Droplets, 'מפני שמספקים', 'ההקלה ניתנת לבני הכפרים בתמורה למים ולמזון שהם כבר מספקים.'],
+      ],
+    }
+  return {
+    title: 'למי נועדה ההקלה?',
+    frames: [
+      [Wheat, 'כפרים', 'בשני ובחמישי נכנסים בני הכפרים לעיירות.'],
+      [BookOpen, 'קריאה', 'במקרים מסוימים הם רשאים לקרוא אז את המגילה מראש.'],
+      [Droplets, 'אספקה', 'לפי ההבנה הראשונה, כך יוכלו להביא מים ומזון לבני הכרכים בפורים.'],
+    ],
+  }
+}
+
+// A turn may introduce a question before the answer appears in the same passage.
+function focusFrame(entry: Entry, turnIndex: number) {
+  const {
+    index,
+    lesson: { visual },
+  } = entry
+  if (visual === 'esther') return turnIndex === 0 ? 2 : 1
+  if (visual === 'study') return index === 0 ? 1 : index === 1 ? 2 : turnIndex === 1 ? 1 : 2
+  if (visual === 'village') {
+    if (index === 0) return turnIndex + 1
+    if (index === 1) return Math.max(0, turnIndex - 1)
+    if (index === 3) return turnIndex + 1
+  }
+  if (visual === 'road' && index === 2) return turnIndex === 0 ? 1 : 2
+  return turnIndex
+}
+
+function Storyboard({ entry, turnIndex }: { entry: Entry; turnIndex: number }) {
+  const { title, frames } = storyFor(entry)
+  const player = useSequence(frames.length, focusFrame(entry, turnIndex))
   return (
-    <div className="diagram">
-      <h3>{heading}</h3>
-      {items.map((name, i) => (
-        <div key={name}>
-          {i > 0 && <ArrowDown />}
-          <span className={'phase' + i}>{name}</span>
-        </div>
-      ))}
+    <div className="visualStory">
+      <h3>{title}</h3>
+      <div className="visualFrames">
+        {frames.map(([Icon, label], i) => (
+          <button key={label} aria-pressed={player.frame === i} onClick={() => player.select(i)}>
+            <span>
+              <Icon />
+            </span>
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="rule" role="status">
+        {frames[player.frame][2]}
+      </p>
+      <Playback player={player} />
     </div>
   )
 }
 
-export function Visuals({ entry }: { entry: Entry }) {
+type Props = { entry: Entry; turnIndex: number; compact: boolean }
+function Illustration({ entry, turnIndex }: Omit<Props, 'compact'>) {
   const {
     lesson: { visual },
     index,
   } = entry
-  const [zoom, setZoom] = useState(false)
-  if (visual === 'walls') return <Walls index={index} />
-  if (visual === 'friday' || visual === 'sabbath')
-    return <ReadingDates sat={visual === 'sabbath'} index={index} />
+  if (visual === 'walls') return <Walls index={index} turnIndex={turnIndex} />
+  if (visual === 'friday' || visual === 'sabbath') {
+    const turn = guideFor(entry).turns[turnIndex]
+    return <ReadingDates sat={visual === 'sabbath'} opinion={turn?.opinion} turnIndex={turnIndex} />
+  }
   if (visual === 'order') return <CalendarOrder />
-  const scene = visual === 'road' && index >= 2 ? 'village' : visual
   return (
     <>
-      <div className="picture">
-        <Artwork scene={scene} />
-        <button
-          className="zoom icon"
-          title="הגדלת האיור"
-          aria-label="הגדלת האיור"
-          onClick={() => setZoom(true)}
-        >
-          <Maximize2 />
-        </button>
-      </div>
-      {zoom && (
-        <Modal wide title={scenes[scene]} close={() => setZoom(false)}>
-          <div className="largeArt">
-            <Artwork scene={scene} />
-          </div>
-        </Modal>
+      <Picture scene={visual === 'road' && index >= 2 ? 'village' : visual} />
+      {visual === 'scroll' ? (
+        <NightDay index={index} />
+      ) : (
+        <Storyboard entry={entry} turnIndex={turnIndex} />
       )}
-      <Diagram entry={entry} />
     </>
+  )
+}
+
+function Preview({ entry, turnIndex, expanded }: Omit<Props, 'compact'> & { expanded: boolean }) {
+  const { visual } = entry.lesson
+  const action = expanded ? 'סגירת ההמחשה' : 'המחשה'
+  if (visual === 'friday' || visual === 'sabbath') {
+    const sat = visual === 'sabbath'
+    const op = guideFor(entry).turns[turnIndex]?.opinion
+    const choice = op === undefined ? undefined : (sat ? sabbath : friday)[op]
+    const title = sat ? 'י״ד בשבת' : 'י״ד בשישי'
+    if (choice)
+      return (
+        <span className="visualPreview">
+          <b>
+            {action} · {title} · {choice.name}
+            {!sat && choice.name === 'תנא קמא' ? ' (' + choice.group + ')' : ''}
+          </b>
+          <span className="visualQuickDays">
+            {places.map((place, i) => {
+              const Icon = placeIcons[i],
+                day = choice.days[i]
+              return (
+                <span key={place}>
+                  <span className="visualSr">{place} קוראים ביום </span>
+                  <Icon aria-hidden="true" />
+                  {schedule(sat, day)} <span className="visualSr">{dates[day]} באדר. </span>
+                </span>
+              )
+            })}
+          </span>
+        </span>
+      )
+    return (
+      <>
+        <CalendarDays />
+        <span className="visualPreview">
+          <b>
+            {action} · {title}
+          </b>
+          מי קורא מתי?
+        </span>
+      </>
+    )
+  }
+  if (visual === 'order')
+    return (
+      <>
+        <CalendarDays />
+        <span className="visualPreview">
+          <b>{action}</b>מתי קוראים בכפרים?
+        </span>
+      </>
+    )
+  const title =
+    visual === 'walls'
+      ? 'ציר הזמן ומפת הערים'
+      : visual === 'scroll'
+        ? 'מה קוראים בלילה וביום?'
+        : storyFor(entry).title
+  const scene = visual === 'road' && entry.index >= 2 ? 'village' : visual
+  return (
+    <>
+      <span aria-hidden="true" className={'art visualThumb ' + scene} />
+      <span className="visualPreview">
+        <b>{action}</b>
+        {title}
+      </span>
+    </>
+  )
+}
+
+export function Visuals({ entry, turnIndex = 0, compact = false }: Props) {
+  const [expanded, setExpanded] = useState(false)
+  const id = useId()
+  const calendar = entry.lesson.visual === 'friday' || entry.lesson.visual === 'sabbath'
+  return (
+    <section className={'readVisual' + (compact ? ' compact' : '')} aria-label="המחשה חזותית">
+      {compact && (
+        <button
+          type="button"
+          className="visualToggle"
+          aria-expanded={expanded}
+          aria-controls={id}
+          onClick={() => setExpanded(!expanded)}
+        >
+          <Preview entry={entry} turnIndex={turnIndex} expanded={expanded} />
+          <ChevronDown />
+        </button>
+      )}
+      <div id={id} hidden={compact && !expanded}>
+        {(!compact || expanded) && (
+          <Illustration
+            key={calendar ? entry.id : entry.id + '/' + turnIndex}
+            entry={entry}
+            turnIndex={turnIndex}
+          />
+        )}
+      </div>
+    </section>
   )
 }

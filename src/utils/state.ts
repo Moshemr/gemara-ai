@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { steps } from '../data/megillah/lessons.ts'
-export type Settings = { size: number; vowels: boolean; explain: boolean }
+export const modes = ['guided', 'standard', 'independent'] as const
+export type Mode = (typeof modes)[number]
+export type Settings = { size: number; vowels: boolean; explain: boolean; mode?: Mode }
 export type Progress = Settings & {
   current: string
   saved: string[]
@@ -32,6 +34,7 @@ function read() {
       done: list(saved.done),
       review: list(saved.review),
       size: [0, 1, 2, 3].includes(saved.size) ? saved.size : 1,
+      ...(modes.includes(saved.mode) ? { mode: saved.mode as Mode } : {}),
       vowels: saved.vowels !== false,
       explain: saved.explain !== false,
       notes: Object.fromEntries(

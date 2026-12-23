@@ -16,6 +16,7 @@ try {
   })
   page.setDefaultTimeout(3500)
   const el = (selector) => page.locator(selector)
+  const source = async () => (await el('.reader [data-source-part]').allTextContents()).join(' ')
   const btn = (name) => page.getByRole('button', { name, exact: true })
   const close = async () => btn('סגירה').click()
   const click = async (selector) => el(selector).click()
@@ -64,7 +65,7 @@ try {
   await click('button[role=switch]:first-of-type')
   await btn('הגדלת טקסט').click()
   await close()
-  assert.equal(await text('.source'), plain(await text('.source')))
+  assert.equal(await source(), plain(await source()))
   await btn('הגדרות תצוגה').click()
   await btn('איפוס הגדרות תצוגה').click()
   await close()
@@ -81,7 +82,7 @@ try {
   await btn('סימון לחזרה').click()
   await click('.next')
   await page.reload()
-  assert.equal(await text('.source'), steps[1].text)
+  assert.equal(await source(), steps[1].text)
   await btn('המחברת שלי').click()
   assert.ok((await text('.noteItem')).includes('חומות העיר'))
   await click('.noteItem')
@@ -107,12 +108,12 @@ try {
   assert.equal(await el('.nightDay tbody tr').count(), 2)
   await btn('דף ד׳ ע״א').click()
   await btn('מגילה דף ד׳ ע״ב').click()
-  assert.equal(await text('.reader .source'), steps.find((s) => s.id === '4b.1').text)
+  assert.equal(await source(), steps.find((s) => s.id === '4b.1').text)
   await btn('מפת המסכת').click()
   await el('.listRow').nth(6).click()
   await el('.options button').nth(2).click()
   assert.deepEqual(await el('.calendarGrid strong').allTextContents(), ['י״ג', 'י״ד', 'י״ג'])
-  await el('summary').click()
+  await el('.dates summary').click()
   assert.equal(await el('tbody tr').count(), 4)
   await btn('מפת המסכת').click()
   await el('.listRow').first().click()
@@ -123,11 +124,7 @@ try {
   await layout('map')
   await close()
   for (const s of steps) {
-    assert.equal(
-      await text('.reader .source'),
-      [s.before, s.text, s.after].filter(Boolean).join(' '),
-      s.id,
-    )
+    assert.equal(await source(), [s.before, s.text, s.after].filter(Boolean).join(' '), s.id)
     const words = (await el('.reader .word').allTextContents()).map((w) =>
       plain(w).replace(/[^א-ת ]/g, ''),
     )

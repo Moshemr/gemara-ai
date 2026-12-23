@@ -1,0 +1,711 @@
+/* Reading focus */
+.introLinks {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.introLinks .whole {
+  margin-bottom: 0;
+}
+.introLinks .secondary {
+  white-space: nowrap;
+  background: transparent;
+  padding-inline: 14px;
+}
+.introLinks .flowOpen {
+  background: var(--navy);
+  color: white;
+}
+.introLinks .flowOpen:hover {
+  background: #284763;
+}
+.guideQuestion {
+  display: flex;
+  gap: 7px;
+  align-items: baseline;
+  margin-top: 5px;
+  line-height: 1.45;
+  color: #486078;
+  font-size: 18px;
+  text-wrap: pretty;
+}
+.guideQuestion .lucide {
+  color: #a0712b;
+  width: 18px;
+  height: 18px;
+  position: relative;
+  top: 3px;
+}
+.reader .cardTop {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.reader .cardTop h2 {
+  white-space: nowrap;
+}
+.reader .cardTop .tools {
+  gap: 0;
+}
+.topicLibrary {
+  border-radius: 8px;
+  padding: 6px 10px;
+  gap: 5px;
+  color: #345577;
+  font-size: 15px;
+  background: var(--bluewash);
+  font-weight: 550;
+  margin-inline-end: 8px;
+  min-height: 36px;
+}
+.topicLibrary:hover,
+.modeBox button[aria-pressed='false']:hover {
+  background: #e0ebf1;
+}
+.topicLibrary .lucide {
+  width: 18px;
+}
+.app[data-mode='independent'] .workspace {
+  max-width: 830px;
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.app[data-mode='independent'] .aidsToggle {
+  margin-block: 8px 14px;
+  align-self: center;
+}
+.passage {
+  margin-block: 14px;
+  min-width: 0;
+}
+.speech {
+  --voice: #305b89;
+  --wash: #f1f6fc;
+  position: relative;
+  padding: 7px 14px 10px;
+  border-radius: 11px;
+  background: var(--paper);
+  transition: background-color 0.15s;
+}
+.speech[data-tone='jade'] {
+  --voice: #0d6e60;
+  --wash: #eff8f5;
+}
+.speech[data-tone='plum'] {
+  --voice: #694782;
+  --wash: #f7f2fa;
+}
+.speech[data-tone='umber'] {
+  --voice: #86591f;
+  --wash: #fcf6e9;
+}
+.speech:before {
+  position: absolute;
+  content: '';
+  inset-block: 6px;
+  inset-inline-start: 0;
+  width: 3px;
+  background: var(--voice);
+  border-radius: 8px;
+  opacity: 0.32;
+}
+.speech[data-active='true'] {
+  background: var(--wash);
+}
+.speech[data-active='true']:before {
+  opacity: 1;
+}
+.speech + .speech {
+  margin-top: 10px;
+}
+.speech .source {
+  margin: 3px 0 0;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.quietText .speech {
+  padding: 0;
+  background: transparent;
+}
+.quietText .speech:before {
+  display: none;
+}
+.passage:not(.quietText):has(.speech + .speech) .source {
+  cursor: pointer;
+}
+.voiceLine,
+.flowWho {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1px 8px;
+  color: #3b5166;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.voiceLine {
+  padding-inline-end: 1px;
+}
+.speech:has(.pickTurn) .voiceLine {
+  padding-inline-end: 28px;
+}
+.voiceName {
+  color: var(--voice);
+  gap: 5px;
+  font-size: 17px;
+  min-height: 36px;
+  line-height: 1.3;
+}
+.voiceName .lucide {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
+.voiceName .lucide:last-child {
+  width: 14px;
+  height: 14px;
+  opacity: 0.86;
+}
+.voiceName:hover,
+.sourceTag:hover,
+.turnKind:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.voiceLine .sourceTag,
+.flowWho small {
+  font-size: 14px;
+  color: #775425;
+  line-height: 1.35;
+}
+.voiceLine .sourceTag {
+  border-bottom: 1px dotted #ad9469;
+}
+.pickTurn {
+  position: absolute;
+  left: 1px;
+  top: 4px;
+  width: 40px;
+  height: 40px;
+  color: #637687;
+}
+.pickTurn .lucide {
+  width: 16px;
+  height: 16px;
+}
+.pickTurn[aria-pressed='true'] .lucide {
+  border-radius: 50%;
+  background: var(--voice);
+  color: white;
+  padding: 2px;
+  stroke-width: 3;
+}
+.turnKind {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  position: relative;
+  padding: 4px 9px;
+  min-height: 26px;
+  font-weight: 560;
+  white-space: nowrap;
+  border-radius: 7px;
+  line-height: 1.25;
+  font-size: 14px;
+  color: #2b5480;
+  background: #deebfb;
+}
+.turnKind .lucide {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2;
+}
+.turnKind.question,
+.turnKind.objection,
+.turnKind.refute {
+  color: #a03831;
+  background: #fce5e3;
+}
+.turnKind.answer,
+.turnKind.clarify {
+  color: #12644e;
+  background: #d9f3e6;
+}
+.turnKind.result {
+  color: #7e5711;
+  background: #fbebbd;
+}
+.turnKind.reason,
+.turnKind.proposal {
+  color: #91490f;
+  background: #ffebd7;
+}
+.turnKind.proof,
+.turnKind.quote {
+  color: #765224;
+  background: #f3e8d5;
+}
+.turnKind.dispute {
+  color: #673989;
+  background: #eee2fc;
+}
+.turnKind.idea {
+  color: #525b6d;
+  background: #e6eaf1;
+}
+.turnReason {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding-top: 8px;
+  margin-top: 9px;
+  border-top: 1px solid color-mix(in srgb, var(--voice) 19%, transparent);
+  color: #304b60;
+  line-height: 1.5;
+  font-size: var(--body);
+}
+.turnReason .lucide {
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  color: var(--voice);
+}
+.passage .definition {
+  margin: 8px 0 2px;
+}
+.termDetail {
+  display: flex;
+}
+.smallHelp {
+  background: #fffdf8;
+  border: 1px solid #e6d8bf;
+  border-radius: 10px;
+  padding: 5px 14px;
+  font-size: var(--body);
+  line-height: 1.55;
+  color: #344b5f;
+  margin: 5px 0 12px;
+}
+.smallHelp .row > strong {
+  color: var(--voice);
+}
+.smallHelp p {
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.smallHelp .inPlace {
+  margin-block: 6px;
+  color: #324964;
+}
+.smallHelp .textButton {
+  min-height: 40px;
+  color: #805721;
+}
+.plainSummary {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.reader .commentary {
+  padding-block: 12px 18px;
+}
+.reader .commentary p {
+  line-height: 1.63;
+  text-wrap: pretty;
+}
+.reader .tabs button:not(.icon) {
+  padding-block: 9px;
+}
+.reader .tabs .icon {
+  min-height: 42px;
+}
+.reader .mobileVisual {
+  margin: 0 0 7px;
+}
+.reader .mobileVisual .picture {
+  border-radius: 12px;
+  overflow: hidden;
+}
+@media (min-width: 791px) {
+  .workspace > .visual {
+    position: sticky;
+    top: 12px;
+  }
+  .reader .commentary dl {
+    margin: 0;
+  }
+}
+.controls .progress {
+  justify-content: center;
+  gap: 10px;
+  border-radius: 9px;
+  min-height: 44px;
+  padding-inline: 9px;
+}
+.controls .progress:hover {
+  background: #ece7de;
+}
+.controls .progress b {
+  font-weight: 550;
+  color: var(--ink);
+}
+.controls .progress span {
+  font-variant-numeric: tabular-nums;
+}
+.controls .progress i {
+  width: 1px;
+  height: 16px;
+  background: #cfc8bb;
+}
+.controls .progress .lucide:first-child {
+  color: #8d6328;
+  width: 20px;
+}
+.controls .progress .lucide:last-child {
+  width: 16px;
+}
+
+/* The sugya map */
+.flowIntro p {
+  margin: 7px 0 12px;
+  line-height: 1.45;
+}
+.flowIntro label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  font-size: 15px;
+  color: #475d72;
+  cursor: pointer;
+}
+.flowIntro input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--ink);
+}
+.flowList {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+.flowList li {
+  position: relative;
+  padding-bottom: 16px;
+}
+.flowList li:not(:last-child):before {
+  content: '';
+  position: absolute;
+  right: 14px;
+  top: 30px;
+  bottom: 0;
+  border-right: 2px solid #dfdcd3;
+}
+.flowTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+.flowTitle > span {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: #415974;
+  background: #eaf0f5;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-weight: 650;
+  font-size: 15px;
+}
+.here .flowTitle > span {
+  background: var(--ink);
+  color: white;
+}
+.flowTitle > small {
+  color: #87601f;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.flowTitle .lucide {
+  color: #277260;
+  width: 17px;
+}
+.flowNode {
+  margin: 6px 28px 0 0;
+}
+.flowNode button:not(.related) {
+  width: 100%;
+  justify-content: space-between;
+  text-align: start;
+  padding: 10px;
+  border: 1px solid #e6e1d9;
+  border-radius: 12px;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.flowNode button:not(.related):hover {
+  background: #f6f8fa;
+}
+.flowNode button[aria-current='step'] {
+  background: #eff6fb;
+  border-color: #7899b6;
+}
+.flowNode button:focus:not(:focus-visible) {
+  outline: 0;
+}
+.flowNode .lucide-chevron-left {
+  color: #758291;
+  width: 17px;
+}
+.flowWho {
+  margin-bottom: 5px;
+  color: #324861;
+}
+.flowWho b {
+  color: var(--ink);
+}
+.flowNode .related {
+  font-size: 14px;
+  color: #6e4b21;
+  min-height: 36px;
+  padding: 3px;
+  text-align: start;
+}
+.flowNode .related .lucide {
+  width: 15px;
+}
+.fullStep h4 {
+  margin: 0 0 14px;
+  font-size: 20px;
+}
+.fullVoice {
+  margin-bottom: 16px;
+}
+.modeBox {
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 14px;
+}
+.modeBox > div {
+  display: flex;
+  border-radius: 10px;
+  background: var(--bluewash);
+  padding: 4px;
+  margin-top: 10px;
+}
+.modeBox button {
+  flex: 1;
+  border-radius: 8px;
+  min-height: 44px;
+  font-size: 16px;
+}
+.modeBox button[aria-pressed='true'] {
+  background: var(--navy);
+  color: white;
+}
+.modeBox p {
+  font-size: 15px;
+  color: #3f5669;
+  line-height: 1.45;
+  margin: 8px 0 0;
+}
+@media (max-width: 1030px) {
+  .introLinks .flowOpen {
+    display: none;
+  }
+  .reader .topicLibrary {
+    padding: 6px;
+    font-size: 14px;
+    margin-inline-end: 2px;
+  }
+}
+@media (max-width: 790px) {
+  .guideQuestion {
+    font-size: 16px;
+  }
+  .introLinks .whole {
+    padding-inline: 0;
+    background: transparent;
+  }
+  .controls .progress {
+    flex-direction: column;
+    justify-self: center;
+    font-size: 14px;
+    justify-content: center;
+    padding-inline: 1px;
+    gap: 1px;
+  }
+  .controls .progress .lucide,
+  .controls .progress i {
+    display: none;
+  }
+  .reader .cardTop {
+    margin-inline-end: -4px;
+  }
+  .flowNode {
+    margin-inline-start: 21px;
+  }
+}
+@media (max-width: 520px) {
+  .intro {
+    margin-bottom: 13px;
+  }
+  .guideQuestion {
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+  .reader {
+    padding: 11px 14px 16px;
+  }
+  .reader .cardTop h2 {
+    font-size: 20px;
+  }
+  .reader .cardTop .tools .icon {
+    width: 35px;
+  }
+  .reader .cardTop .tools {
+    gap: 0;
+  }
+  .passage {
+    margin-block: 8px 12px;
+  }
+  .speech {
+    padding: 5px 10px 9px;
+  }
+  .speech .source {
+    margin-top: 1px;
+    line-height: 1.58;
+  }
+  .speech + .speech {
+    margin-top: 6px;
+  }
+  .voiceName {
+    font-size: 16px;
+    gap: 4px;
+  }
+  .voiceLine,
+  .flowWho {
+    font-size: 14px;
+    gap: 2px 6px;
+  }
+  .voiceLine .sourceTag {
+    font-size: 13px;
+  }
+  .turnKind {
+    font-size: 13px;
+    gap: 3px;
+    padding-inline: 6px;
+  }
+  .turnReason {
+    font-size: calc(var(--body) * 0.96);
+    margin-top: 7px;
+  }
+  .speech .definition {
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .smallHelp {
+    padding-inline: 10px;
+  }
+  .controls .progress {
+    font-size: 14px;
+  }
+  .intro h1 {
+    font-size: clamp(29px, 8.4vw, 35px);
+    text-wrap: balance;
+  }
+}
+@media (max-width: 365px) {
+  .reader .cardTop h2 {
+    font-size: 18px;
+  }
+  .reader .cardTop h2 .lucide {
+    display: none;
+  }
+  .controls .progress {
+    gap: 1px;
+    font-size: 13px;
+  }
+  .controls .progress .lucide:first-child {
+    display: none;
+  }
+  .reader .cardTop .topicLibrary {
+    font-size: 13px;
+  }
+  .voiceName {
+    font-size: 15px;
+  }
+  .guideQuestion {
+    font-size: 15px;
+  }
+  .flowTitle {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .speech {
+    transition: none;
+  }
+}
+
+.reader .cardTop .shareButton {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  flex-shrink: 0;
+  background: #108359;
+  margin-inline: 5px 2px;
+  box-shadow: none;
+}
+.reader .cardTop .shareButton svg {
+  height: 23px;
+  width: 23px;
+}
+.reader .cardTop .shareButton:hover {
+  background: #075f49;
+}
+@media (max-width: 950px) and (min-width: 791px), (max-width: 385px) {
+  .topicLibrary span {
+    display: none;
+  }
+  .reader .cardTop .topicLibrary {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 790px) {
+  .controls {
+    grid-template-columns: 1fr auto 1fr;
+    gap: 7px;
+    padding-block: 8px max(8px, env(safe-area-inset-bottom));
+  }
+  .controls .progress b {
+    font-size: 12px;
+    color: #536b82;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .controls .progress span {
+    font-weight: 600;
+    color: var(--navy);
+  }
+  .controls .progress {
+    min-height: 43px;
+    line-height: 1.4;
+  }
+  .controls button:is(.prev, .next) {
+    min-width: 0;
+  }
+}
+@media (max-width: 385px) {
+  .controls button:is(.next, .prev) {
+    padding: 7px;
+    font-size: 14px;
+  }
+  .controls .next .lucide,
+  .controls .prev .lucide {
+    display: none;
+  }
+  .reader .cardTop .shareButton {
+    margin-inline-start: 2px;
+  }
+}

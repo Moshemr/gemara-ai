@@ -15,6 +15,8 @@ import {
   Menu,
   X,
   BookOpenText,
+  Waypoints,
+  CircleHelp,
 } from 'lucide-react'
 import '@fontsource-variable/frank-ruhl-libre'
 import '@fontsource-variable/heebo'
@@ -23,9 +25,13 @@ import { Panels, type Panel } from './features/Panels.tsx'
 import { Visuals } from './features/Visuals.tsx'
 import { Reader } from './features/Reader.tsx'
 import { useProgress, type Change } from './utils/state.ts'
-import { Share, ShareButton } from './features/Share.tsx'
+import { Share } from './features/Share.tsx'
 import { resolveTarget, type Scope } from './utils/sharing.ts'
+import { Concepts } from './features/Concepts.tsx'
+import { FlowMap } from './features/StudyFlow.tsx'
+import { guideFor } from './data/megillah/dialogue.ts'
 import './styles/style.css'
+import './styles/guide.css'
 
 const navigation = [
   ['לימוד', BookOpen, null],
@@ -33,9 +39,26 @@ const navigation = [
   ['המחברת שלי', NotebookPen, 'notes'],
   ['חזרה', RotateCcw, 'review'],
 ] as const
+function useCompact() {
+  const [query] = useState(() => window.matchMedia('(max-width: 790px)'))
+  const [compact, setCompact] = useState(query.matches)
+  useEffect(() => {
+    function adjust() {
+      setCompact(query.matches)
+    }
+    query.addEventListener('change', adjust)
+    return () => query.removeEventListener('change', adjust)
+  }, [query])
+  return compact
+}
 function App() {
   const { state, change: update, error } = useProgress()
   const [incoming, setIncoming] = useState(() => resolveTarget(location.pathname))
+  const compact = useCompact()
+  const [flow, showFlow] = useState(false)
+  const [hideLater, toggleLater] = useState(false)
+  const [topic, showTopic] = useState<string | null>(null)
+  const [turn, selectTurn] = useState(0)
   const [sharing, share] = useState<Scope | null>(null)
   const [panel, open] = useState<Panel | null>(
     incoming?.scope === 'lesson' ? 'full' : incoming?.scope === 'daf' ? 'map' : null,
@@ -46,13 +69,28 @@ function App() {
       history.replaceState(null, '', '/')
       setIncoming(undefined)
     }
+    if (patch.current || patch.mode) selectTurn(0)
     update(patch)
   }
   const [menu, toggle] = useState(false)
   const pos = steps.findIndex((e) => e.id === (incoming?.entry.id ?? state.current))
   const entry = steps[pos],
     { lesson, unit, index, id } = entry
+  const guide = guideFor(entry)
+  const active = guide.turns[turn] ? turn : 0
+  const mode = state.mode ?? 'guided'
   const last = index === lesson.steps.length - 1
+  function jump(target: string, index: number) {
+    showFlow(false)
+    if (target !== id) go(target)
+    selectTurn(index)
+    requestAnimationFrame(() => {
+      const node =
+        document.querySelector<HTMLElement>('[data-source-part="' + index + '"]') ??
+        document.querySelector<HTMLElement>('.passage')
+      if (node) node.scrollIntoView({ block: 'center' })
+    })
+  }
   function go(target: string) {
     open(null)
     change({ current: target })
@@ -74,7 +112,7 @@ function App() {
     return () => document.removeEventListener('keydown', escape)
   }, [])
   return (
-    <div className={'app size' + state.size}>
+    <div className={'app size' + state.size} data-mode={mode}>
       <header>
         <div className="wrap top">
           <button
@@ -157,49 +195,62 @@ function App() {
               </button>
             </div>
             <h1>{lesson.title}</h1>
+            {mode === 'guided' && (
+              <p className="guideQuestion">
+                <CircleHelp aria-label="שאלת הסוגיה" />
+                {guide.question}
+              </p>
+            )}
           </div>
-          <button className="secondary whole" onClick={() => open('full')}>
-            <ScrollText />
-            הסוגיה המלאה
-          </button>
+          <div className="introLinks">
+            <button className="secondary flowOpen" onClick={() => showFlow(true)}>
+              <Waypoints />
+              מהלך הסוגיה
+            </button>
+            <button className="secondary whole" onClick={() => open('full')}>
+              <ScrollText />
+              הסוגיה המלאה
+            </button>
+          </div>
         </div>
-        <div className="workspace" key={id}>
+        <div className="workspace" key={id + mode}>
           <Reader
             entry={entry}
             state={state}
             change={change}
             note={() => open('note')}
+            share={() => share('step')}
             origin={() => open('sources')}
+            active={active}
+            select={selectTurn}
+            more={showTopic}
+            compact={compact}
           />
-          <aside className="card visual" aria-label="המחשה">
-            <Visuals entry={entry} />
-          </aside>
+          {!compact && mode !== 'independent' && (
+            <aside className="card visual" aria-label="המחשה">
+              <Visuals entry={entry} turnIndex={active} compact={false} />
+            </aside>
+          )}
         </div>
         <div className="controls">
-          <ShareButton onClick={() => share('step')} />
           <button className="secondary prev" disabled={pos === 0} onClick={() => go(steps[pos - 1].id)}>
             <ArrowRight />
             הקודם
           </button>
-          <div className="progress">
+          <button
+            className="progress"
+            aria-haspopup="dialog"
+            aria-label={'מהלך הסוגיה, שלב ' + (index + 1) + ' מתוך ' + lesson.steps.length}
+            onClick={() => showFlow(true)}
+          >
+            <Waypoints />
             <span>
               שלב {index + 1} מתוך {lesson.steps.length}
             </span>
-            <div>
-              {lesson.steps.map((s, i) => (
-                <button
-                  key={s.id}
-                  title={s.title}
-                  aria-label={'שלב ' + (i + 1) + ' · ' + s.title}
-                  aria-current={i === index ? 'step' : undefined}
-                  data-done={state.done.includes(s.id)}
-                  onClick={() => go(s.id)}
-                >
-                  <span />
-                </button>
-              ))}
-            </div>
-          </div>
+            <i aria-hidden="true" />
+            <b>מהלך הסוגיה</b>
+            <ChevronDown />
+          </button>
           <button className="primary next" onClick={advance}>
             {pos === steps.length - 1 ? (
               <>
@@ -222,6 +273,27 @@ function App() {
         </button>
         <small>ללימוד בלבד · אין לפסוק הלכה מהביאורים</small>
       </footer>
+      {topic !== null && (
+        <Concepts
+          done={state.done}
+          turnIndex={active}
+          entry={entry}
+          initial={topic}
+          onJump={go}
+          close={() => showTopic(null)}
+        />
+      )}
+      {flow && (
+        <FlowMap
+          entry={entry}
+          active={active}
+          done={state.done}
+          hideLater={hideLater}
+          toggle={() => toggleLater(!hideLater)}
+          jump={jump}
+          close={() => showFlow(false)}
+        />
+      )}
       {sharing && <Share entry={entry} initial={sharing} close={() => share(null)} />}
       {panel && (
         <Panels

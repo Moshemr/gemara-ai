@@ -16,8 +16,10 @@ import {
   Trash2,
 } from 'lucide-react'
 import { lessons, plain, steps, pageName, sourceUrl, type Entry } from '../data/megillah/lessons.ts'
-import { type Progress, type Change } from '../utils/state.ts'
-import { Badge, Modal } from '../components/ui.tsx'
+import { modes, type Progress, type Change } from '../utils/state.ts'
+import { Modal } from '../components/ui.tsx'
+import { guideFor } from '../data/megillah/dialogue.ts'
+import { TurnTag } from './StudyFlow.tsx'
 
 const headings = {
   map: 'מפת המסכת',
@@ -110,6 +112,7 @@ function Find({ go }: { go: Props['go'] }) {
             s.after,
             ...s.comments,
             ...Object.values(s.words),
+            ...guideFor(s).turns.map((t) => [t.speaker, t.about, t.source].join(' ')),
           ].join(' '),
         ).includes(key),
       )
@@ -226,14 +229,29 @@ export function Panels({ panel, entry, open, share, state, change, go, error }: 
             <ShareButton onClick={() => share('lesson')} />
           </div>
           {entry.lesson.steps.map((s, i) => {
-            const text = [s.before, s.text, s.after].filter(Boolean).join(' ')
+            const item = steps.find((e) => e.id === s.id)!
+            const turns = guideFor(item).turns
             return (
               <section key={s.id} className="fullStep">
-                <div className="flex">
-                  <Badge kind={s.kind} />
-                  <b>{s.title}</b>
-                </div>
-                <p className="source">{state.vowels ? text : plain(text)}</p>
+                <h4>
+                  {i + 1} · {s.title}
+                </h4>
+                {turns.map((t, n) => {
+                  const text = [n === 0 && s.before, t.text, n === turns.length - 1 && s.after]
+                    .filter(Boolean)
+                    .join(' ')
+                  return (
+                    <div className="fullVoice" key={n}>
+                      <div className="flowWho">
+                        <TurnTag kind={t.kind} />
+                        <b>{t.speaker}</b>
+                        {t.about}
+                        {t.source && <small>{t.source}</small>}
+                      </div>
+                      <p className="source">{state.vowels ? text : plain(text)}</p>
+                    </div>
+                  )
+                })}
                 {state.explain && <p>{s.explanation}</p>}
                 <button className="textButton" onClick={() => go(s.id)}>
                   לימוד שלב {i + 1} <ArrowLeft />
@@ -284,6 +302,27 @@ export function Panels({ panel, entry, open, share, state, change, go, error }: 
       )}
       {panel === 'settings' && (
         <>
+          <div className="modeBox">
+            <b>סגנון הלימוד</b>
+            <div role="group" aria-label="סגנון הלימוד">
+              {modes.map((mode, i) => (
+                <button
+                  key={mode}
+                  aria-pressed={(state.mode ?? 'guided') === mode}
+                  onClick={() => change({ mode })}
+                >
+                  {['מודרך', 'רגיל', 'עצמאי'][i]}
+                </button>
+              ))}
+            </div>
+            <p>
+              {state.mode === 'independent'
+                ? 'קריאה רציפה של הגמרא. אפשר לפתוח את כלי הלימוד בכל שלב.'
+                : state.mode === 'standard'
+                  ? 'דוברים וביאור, עם הרחבות לפי בחירה.'
+                  : 'שאלת הסוגיה, זהות הדוברים והסבר לכל אמירה. לחצו על פסקה כדי להתמקד בה.'}
+            </p>
+          </div>
           <div className="row setting">
             <b>גודל הטקסט</b>
             <div className="flex">
@@ -319,7 +358,10 @@ export function Panels({ panel, entry, open, share, state, change, go, error }: 
             </button>
           ))}
           <p>ניתן ללחוץ על הביטויים המסומנים בקו מקווקו בגמרא כדי לראות את פירושם.</p>
-          <button className="link" onClick={() => change({ vowels: true, size: 1, explain: true })}>
+          <button
+            className="link"
+            onClick={() => change({ vowels: true, size: 1, explain: true, mode: 'guided' })}
+          >
             <RotateCcw />
             איפוס הגדרות תצוגה
           </button>

@@ -1,5 +1,5 @@
 import { steps } from '../data/megillah/lessons.ts'
-import type { Progress } from './state.ts'
+import { modes, type Progress, type Mode } from './state.ts'
 
 const version = 1
 const app = 'gemara-haya.megillah'
@@ -18,7 +18,7 @@ export function parseBackup(text: string): Progress {
   if (!object(file) || file.app !== app || file.version !== version || !object(file.data)) {
     throw new Error('Unsupported backup')
   }
-  const { current, saved, done, review, notes, size, vowels, explain } = file.data
+  const { current, saved, done, review, notes, size, vowels, explain, mode } = file.data
   function stepList(value: unknown): string[] {
     if (!Array.isArray(value) || !value.every(isStep)) throw new Error('Unknown entry')
     return [...new Set(value)]
@@ -27,6 +27,7 @@ export function parseBackup(text: string): Progress {
     !isStep(current) ||
     typeof size !== 'number' ||
     ![0, 1, 2, 3].includes(size) ||
+    (mode !== undefined && !modes.includes(mode as Mode)) ||
     typeof vowels !== 'boolean' ||
     typeof explain !== 'boolean' ||
     !object(notes)
@@ -44,6 +45,7 @@ export function parseBackup(text: string): Progress {
     review: stepList(review),
     done: stepList(done),
     notes: validNotes,
+    ...(mode === undefined ? {} : { mode: mode as Mode }),
     size,
     vowels,
     explain,

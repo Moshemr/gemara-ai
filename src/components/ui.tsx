@@ -1,6 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
-import { kinds, type Step } from '../data/megillah/lessons.ts'
 
 export function Modal({
   title,
@@ -40,21 +39,5 @@ export function Modal({
         <div className="modalBody">{children}</div>
       </div>
     </dialog>
-  )
-}
-
-export function Badge({ kind }: { kind: Step['kind'] }) {
-  return <span className={'badge ' + kind}>{kinds[kind]}</span>
-}
-export function Ornament() {
-  return (
-    <div className="ornament" aria-hidden>
-      <svg viewBox="0 0 54 16">
-        <path
-          fill="currentColor"
-          d="M16 8l4-2 4 2-4 2zm14 0 4-2 4 2-4 2zM22 8l5-6 5 6-5 6zM0 8l12-1 3 1-3 1zm54 0L42 7l-3 1 3 1z"
-        />
-      </svg>
-    </div>
   )
 }

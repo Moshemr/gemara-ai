@@ -12,7 +12,8 @@
     "verify": "npm test && npm run build && cf deploy ./dist --dry-run",
     "deploy": "cf deploy ./dist",
     "check:transfer": "node tests/transfer.mjs",
-    "check:share": "node tests/share.mjs"
+    "check:share": "node tests/share.mjs",
+    "check:guided": "node tests/guided.mjs"
   },
   "dependencies": {
     "@fontsource-variable/frank-ruhl-libre": "^5.2.0",
