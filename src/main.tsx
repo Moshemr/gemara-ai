@@ -22,7 +22,9 @@ import { pageName, steps, lessons } from './data/megillah/lessons.ts'
 import { Panels, type Panel } from './features/Panels.tsx'
 import { Visuals } from './features/Visuals.tsx'
 import { Reader } from './features/Reader.tsx'
-import { useProgress } from './utils/state.ts'
+import { useProgress, type Change } from './utils/state.ts'
+import { Share, ShareButton } from './features/Share.tsx'
+import { resolveTarget, type Scope } from './utils/sharing.ts'
 import './styles/style.css'
 
 const navigation = [
@@ -32,10 +34,22 @@ const navigation = [
   ['חזרה', RotateCcw, 'review'],
 ] as const
 function App() {
-  const { state, change, error } = useProgress()
-  const [panel, open] = useState<Panel | null>(null)
+  const { state, change: update, error } = useProgress()
+  const [incoming, setIncoming] = useState(() => resolveTarget(location.pathname))
+  const [sharing, share] = useState<Scope | null>(null)
+  const [panel, open] = useState<Panel | null>(
+    incoming?.scope === 'lesson' ? 'full' : incoming?.scope === 'daf' ? 'map' : null,
+  )
+  // Visiting a shared link should not move an existing reader's saved place.
+  const change: Change = (patch) => {
+    if (incoming && patch.current) {
+      history.replaceState(null, '', '/')
+      setIncoming(undefined)
+    }
+    update(patch)
+  }
   const [menu, toggle] = useState(false)
-  const pos = steps.findIndex((e) => e.id === state.current)
+  const pos = steps.findIndex((e) => e.id === (incoming?.entry.id ?? state.current))
   const entry = steps[pos],
     { lesson, unit, index, id } = entry
   const last = index === lesson.steps.length - 1
@@ -162,6 +176,7 @@ function App() {
           </aside>
         </div>
         <div className="controls">
+          <ShareButton onClick={() => share('step')} />
           <button className="secondary prev" disabled={pos === 0} onClick={() => go(steps[pos - 1].id)}>
             <ArrowRight />
             הקודם
@@ -207,10 +222,12 @@ function App() {
         </button>
         <small>ללימוד בלבד · אין לפסוק הלכה מהביאורים</small>
       </footer>
+      {sharing && <Share entry={entry} initial={sharing} close={() => share(null)} />}
       {panel && (
         <Panels
           key={panel}
           panel={panel}
+          share={share}
           entry={entry}
           open={open}
           state={state}

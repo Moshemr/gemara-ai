@@ -20,6 +20,7 @@ const notice = [
   .join('\n\n')
 writeFileSync('dist/NOTICE.txt', notice)
 const html = read('/index.html')
+  .replace('<html ', '<html data-portable ')
   .replace(/<link rel="stylesheet"[^>]+href="([^"]+)">/, (_, asset) => {
     const css = read(asset).replace(/url\((\/[^)]+)\)/g, (_, file) => 'url(' + embed(file) + ')')
     return '<style>' + css + '</style>'

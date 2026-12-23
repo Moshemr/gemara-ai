@@ -1,3 +1,5 @@
+import { ShareButton } from './Share.tsx'
+import { type Scope } from '../utils/sharing.ts'
 import { Notebook } from './Notebook.tsx'
 import { Review } from './Review.tsx'
 import { label } from '../utils/labels.ts'
@@ -32,6 +34,7 @@ const headings = {
 export type Panel = keyof typeof headings
 type Props = {
   panel: Panel
+  share: (scope: Scope) => void
   open: (name: Panel | null) => void
   entry: Entry
   state: Progress
@@ -152,7 +155,7 @@ function Find({ go }: { go: Props['go'] }) {
     </>
   )
 }
-export function Panels({ panel, entry, open, state, change, go, error }: Props) {
+export function Panels({ panel, entry, open, share, state, change, go, error }: Props) {
   const [draft, edit] = useState(state.notes[entry.id] ?? '')
   const [confirm, ask] = useState(false)
   const close = () => open(null)
@@ -196,7 +199,10 @@ export function Panels({ panel, entry, open, state, change, go, error }: Props) 
               </button>
             )
           })}
-          <p className="muted">במהדורה הנוכחית זמינים שני העמודים של דף ד׳.</p>
+          <div className="row">
+            <p className="muted">במהדורה הנוכחית זמינים שני העמודים של דף ד׳.</p>
+            <ShareButton onClick={() => share('daf')} />
+          </div>
         </>
       )}
       {panel === 'page' && (
@@ -215,7 +221,10 @@ export function Panels({ panel, entry, open, state, change, go, error }: Props) 
       )}
       {panel === 'full' && (
         <>
-          <h3>{entry.lesson.title}</h3>
+          <div className="row">
+            <h3>{entry.lesson.title}</h3>
+            <ShareButton onClick={() => share('lesson')} />
+          </div>
           {entry.lesson.steps.map((s, i) => {
             const text = [s.before, s.text, s.after].filter(Boolean).join(' ')
             return (
@@ -324,6 +333,7 @@ export function Panels({ panel, entry, open, state, change, go, error }: Props) 
           </p>
           <progress max={steps.length} value={state.done.length} aria-label="התקדמות בדף" />
           <div className="actions">
+            <ShareButton onClick={() => share('daf')} />
             {incomplete && (
               <button className="primary" onClick={() => go(incomplete.id)}>
                 לשלב הראשון שנשאר
