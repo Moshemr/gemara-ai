@@ -1,0 +1,36 @@
+{
+  "name": "gemara-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node scripts/standalone.mjs",
+    "preview": "vite preview",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "check:ui": "node tests/browser.mjs",
+    "verify": "npm test && npm run build && cf deploy ./dist --dry-run",
+    "deploy": "cf deploy ./dist",
+    "check:transfer": "node tests/transfer.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/frank-ruhl-libre": "^5.2.0",
+    "@fontsource-variable/heebo": "^5.2.0",
+    "lucide-react": "^0.562.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "cf": "1.3.0",
+    "playwright-core": "^1.57.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.0",
+    "vite": "^7.3.0"
+  },
+  "engines": {
+    "node": "24.x"
+  }
+}

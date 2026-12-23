@@ -1,0 +1,152 @@
+import { chromium } from 'playwright-core'
+import { steps, plain } from '../src/data/megillah/lessons.ts'
+import { existsSync } from 'node:fs'
+import assert from 'node:assert/strict'
+
+const url = process.env.APP_URL ?? 'http://localhost:3000'
+const executablePath =
+  process.env.CHROMIUM_PATH ?? (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined)
+const browser = await chromium.launch({ executablePath })
+try {
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
+  const errors = []
+  page.on('pageerror', (err) => errors.push(err.message))
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text())
+  })
+  page.setDefaultTimeout(3500)
+  const el = (selector) => page.locator(selector)
+  const btn = (name) => page.getByRole('button', { name, exact: true })
+  const close = async () => btn('סגירה').click()
+  const click = async (selector) => el(selector).click()
+  const text = async (selector) => el(selector).textContent()
+  async function layout(id) {
+    const overflow = await page.evaluate(() =>
+      Array.from(
+        document.querySelectorAll(
+          'body,dialog,.card,.tabs,.controls,.cardTop,.options,.calendarGrid,.questionBox,.modalBody',
+        ),
+      )
+        .filter((x) => x.scrollWidth > x.clientWidth + 2)
+        .map((x) => x.className || x.nodeName),
+    )
+    assert.deepEqual(overflow, [], id + ' overflows ' + JSON.stringify(overflow))
+  }
+  if (process.env.STANDALONE) {
+    await page.route('**/*', (route) => {
+      if (route.request().isNavigationRequest() && route.request().url() === new URL(url).href)
+        return route.fulfill({ path: 'dist/megillah.html', contentType: 'text/html; charset=utf-8' })
+      errors.push('Unexpected resource request: ' + route.request().url())
+      return route.abort()
+    })
+  }
+  await page.goto(url)
+  await page.waitForSelector('.reader')
+  await page.evaluate(() => document.fonts.ready)
+  console.log('Reading aids and images')
+  await el('.word').last().click()
+  assert.ok((await text('.definition')).includes('היו'))
+  await btn('סגירת פירוש').click()
+  await btn('רש״י').click()
+  assert.ok((await text('.rashi')).includes('בנימין'))
+  await btn('מילון ארמי').click()
+  assert.equal(await el('dt').count(), 3)
+  await btn('ביאור').click()
+  await btn('מפת האזור').click()
+  await el('.areaMap').waitFor()
+  await click('.zoom')
+  await el('dialog .areaMap').waitFor()
+  await close()
+  await btn('ציר הזמן').click()
+  await el('.timeline button').nth(2).click()
+  assert.ok((await text('.detail')).includes('אלפעל'))
+  await btn('הגדרות תצוגה').click()
+  await click('button[role=switch]:first-of-type')
+  await btn('הגדלת טקסט').click()
+  await close()
+  assert.equal(await text('.source'), plain(await text('.source')))
+  await btn('הגדרות תצוגה').click()
+  await btn('איפוס הגדרות תצוגה').click()
+  await close()
+  await btn('הסתרת ביאורים').click()
+  assert.equal(await el('.commentary').count(), 0)
+  await btn('הצגת ביאורים').click()
+  console.log('Bookmarks, notes, progress, quiz and resume')
+  await btn('סימנייה').click()
+  await btn('הערה אישית').click()
+  await el('textarea').fill('חומות העיר')
+  await btn('שמירת הערה').click()
+  await click('.questionBox > button')
+  await btn('גילוי התשובה').click()
+  await btn('סימון לחזרה').click()
+  await click('.next')
+  await page.reload()
+  assert.equal(await text('.source'), steps[1].text)
+  await btn('המחברת שלי').click()
+  assert.ok((await text('.noteItem')).includes('חומות העיר'))
+  await click('.noteItem')
+  assert.equal(await el('.tools button').last().getAttribute('aria-pressed'), 'true')
+  await click('.noteSnippet')
+  await btn('מחיקה').click()
+  await btn('אישור מחיקה').click()
+  assert.equal(await el('.noteSnippet').count(), 0)
+  await btn('חזרה').click()
+  assert.equal(await text('.flash h3'), steps[0].question)
+  await btn('גילוי התשובה').click()
+  assert.equal(await text('.flash .rule'), steps[0].answer)
+  await btn('הסרה מהחזרה').click()
+  await close()
+  console.log('Navigation, search, full lesson and calendars')
+  await btn('חיפוש בדף').click()
+  await el('input').fill('וּלשנותה')
+  await el('dialog .listRow').first().click()
+  assert.equal(await text('h1'), steps.find((s) => s.id === '4a.8').lesson.title)
+  await btn('הסוגיה המלאה').click()
+  assert.equal(await el('.fullStep').count(), 4)
+  await btn('לימוד שלב 3').click()
+  assert.equal(await el('.nightDay tbody tr').count(), 2)
+  await btn('דף ד׳ ע״א').click()
+  await btn('מגילה דף ד׳ ע״ב').click()
+  assert.equal(await text('.reader .source'), steps.find((s) => s.id === '4b.1').text)
+  await btn('מפת המסכת').click()
+  await el('.listRow').nth(6).click()
+  await el('.options button').nth(2).click()
+  assert.deepEqual(await el('.calendarGrid strong').allTextContents(), ['י״ג', 'י״ד', 'י״ג'])
+  await el('summary').click()
+  assert.equal(await el('tbody tr').count(), 4)
+  await btn('מפת המסכת').click()
+  await el('.listRow').first().click()
+  console.log('Walking all 37 steps and checking every dictionary link on a mobile viewport')
+  await page.setViewportSize({ width: 360, height: 780 })
+  await btn('תפריט').click()
+  await btn('מפת המסכת').click()
+  await layout('map')
+  await close()
+  for (const s of steps) {
+    assert.equal(
+      await text('.reader .source'),
+      [s.before, s.text, s.after].filter(Boolean).join(' '),
+      s.id,
+    )
+    const words = (await el('.reader .word').allTextContents()).map((w) =>
+      plain(w).replace(/[^א-ת ]/g, ''),
+    )
+    for (const t in s.words) assert.ok(words.includes(t), s.id + ' ' + t)
+    await layout(s.id)
+    await btn('רש״י').click()
+    assert.equal(await el('.rashi p').count(), s.comments.length)
+    await layout('Rashi ' + s.id)
+    await click('.next')
+  }
+  assert.match(await text('dialog h3'), /יישר כוח/)
+  await btn('לתחילת הדף').click()
+  await layout('restart')
+  for (const width of [320, 390, 768, 820, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 })
+    await layout(width)
+  }
+  assert.deepEqual(errors, [])
+  console.log('All browser checks passed')
+} finally {
+  await browser.close()
+}
