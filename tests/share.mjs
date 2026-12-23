@@ -30,10 +30,11 @@ try {
   await page.evaluate(([key, value]) => localStorage.setItem(key, JSON.stringify(value)), [key, stored])
   await page.goto(url + target.path)
   const el = (s) => page.locator(s)
+  const source = async () => (await el('.reader [data-source-part]').allTextContents()).join(' ')
   const click = (name) => page.getByRole('button', { name, exact: true }).click()
   await el('.reader').waitFor()
   assert.equal(await el('h1').textContent(), target.title)
-  assert.equal(await el('.reader .source').textContent(), target.entry.text)
+  assert.equal(await source(), target.entry.text)
   assert.equal(
     await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).current, key),
     stored.current,
@@ -108,7 +109,7 @@ try {
   await el('.fullStep').first().waitFor()
   await page.goto(url + targetFor('page', cross.entry).path)
   await el('.reader').waitFor()
-  assert.equal(await el('.reader .source').textContent(), targetFor('page', cross.entry).entry.text)
+  assert.equal(await source(), targetFor('page', cross.entry).entry.text)
   await page.goto(url + targetFor('daf', cross.entry).path)
   await el('dialog .listRow').first().waitFor()
   assert.equal(await el('dialog .listRow').count(), 9)

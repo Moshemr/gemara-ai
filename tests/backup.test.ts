@@ -16,6 +16,14 @@ const copy: Progress = {
 test('A full notebook round trips between origins', () => {
   assert.deepEqual(parseBackup(exportProgress(copy)), copy)
 })
+test('New modes round trip and old notebooks still open without a mode', () => {
+  for (const mode of ['guided', 'standard', 'independent'] as const) {
+    const data = { ...copy, mode }
+    assert.deepEqual(parseBackup(exportProgress(data)), data)
+    assert.equal(mergeBackup(copy, data).data.mode, mode)
+  }
+  assert.equal(parseBackup(exportProgress(copy)).mode, undefined)
+})
 test('Conflicting notes survive merges and repeated imports are idempotent', () => {
   const other = {
     ...copy,
@@ -50,6 +58,7 @@ test('Invalid files are rejected before any writes', () => {
     { notes: { '4a.1': {} } },
     { vowels: 0 },
     { size: 3.5 },
+    { mode: 'bad' },
     { explain: 'no' },
   ]) {
     assert.throws(() => parseBackup(exportProgress({ ...copy, ...patch } as Progress)))

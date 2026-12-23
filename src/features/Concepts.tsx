@@ -1,0 +1,217 @@
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpenText,
+  ChevronLeft,
+  Languages,
+  Search,
+  UsersRound,
+} from 'lucide-react'
+import { Modal } from '../components/ui.tsx'
+import { pageName, plain, steps, type Entry } from '../data/megillah/lessons.ts'
+import { topicFor, topicsFor, type Topic } from '../data/megillah/concepts.ts'
+import '../styles/concepts.css'
+
+const groups = [
+  ['מושגים', BookOpenText],
+  ['חכמים', UsersRound],
+  ['ביטויים', Languages],
+] as const
+const scopes = ['הקטע הזה', 'העמוד', 'הדף כולו', 'שלמדתי'] as const
+
+function normalize(text: string) {
+  return plain(text)
+    .replace(/['"׳״]/g, '')
+    .replace(/ברייתה/g, 'ברייתא')
+    .trim()
+}
+
+type Props = {
+  entry: Entry
+  turnIndex?: number
+  done?: string[]
+  initial: string
+  close: () => void
+  onJump: (id: string) => void
+}
+
+type Occurrence = { step: Entry; topic: Topic }
+
+export function Concepts({ entry, initial, onJump, close, done = [], turnIndex = 0 }: Props) {
+  const [scope, setScope] = useState(0)
+  const [query, search] = useState('')
+  const [selected, select] = useState(() => initial && (topicFor(entry, initial)?.name ?? initial))
+  const book = useRef<HTMLDivElement>(null)
+  const previous = useRef('')
+  useLayoutEffect(() => {
+    const box = book.current
+    if (!box) return
+    if (selected) {
+      const dialog = box.closest('dialog')
+      if (dialog) dialog.scrollTop = 0
+      box.querySelector<HTMLButtonElement>('.conceptCard button')?.focus({ preventScroll: true })
+    } else if (previous.current) {
+      const buttons = Array.from(box.querySelectorAll<HTMLButtonElement>('.conceptRow'))
+      const old = buttons.find((b) => b.textContent === previous.current)
+      const target = old ?? box.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+      target?.focus({ preventScroll: true })
+      target?.scrollIntoView({ block: 'center' })
+    }
+    previous.current = selected
+  }, [selected])
+  // The selected passage takes precedence when the same term has different examples.
+  const index = useMemo(() => {
+    const daf = entry.ref.split('.')[0].slice(0, -1)
+    const terms = new Map<string, Occurrence[]>()
+    for (const step of [
+      entry,
+      ...steps.filter((s) => s.id !== entry.id && s.ref.split('.')[0].slice(0, -1) === daf),
+    ]) {
+      for (const topic of topicsFor(step, step.id === entry.id ? turnIndex : 0)) {
+        const list = terms.get(topic.name) ?? []
+        list.push({ step, topic })
+        terms.set(topic.name, list)
+      }
+    }
+    return terms
+  }, [entry, turnIndex])
+  const filter = ({ step }: Occurrence) => {
+    switch (scope) {
+      case 0:
+        return step.id === entry.id
+      case 1:
+        return step.ref.split('.')[0] === entry.ref.split('.')[0]
+      case 3:
+        return done.includes(step.id)
+      default:
+        return true
+    }
+  }
+  const active = scope === 0 ? index.get(selected) : index.get(selected)?.filter(filter)
+  const jump = (id: string) => {
+    close()
+    onJump(id)
+  }
+  const key = normalize(query)
+  const visible: Topic[] = []
+  for (const occurrences of index.values()) {
+    const sample = occurrences.find(filter)
+    if (sample && normalize(sample.topic.name + ' ' + sample.topic.definition).includes(key))
+      visible.push(sample.topic)
+  }
+  visible.sort((a, b) => a.name.localeCompare(b.name, 'he'))
+
+  return (
+    <Modal title="מושגי הדף" close={close}>
+      <div className="conceptBook" ref={book}>
+        {active?.length ? (
+          <TopicCard occurrences={active} current={entry.id} onJump={jump} back={() => select('')} />
+        ) : (
+          <>
+            <div className="conceptScope" role="group" aria-label="טווח המושגים">
+              {scopes.map((text, i) => (
+                <button key={text} aria-pressed={scope === i} onClick={() => setScope(i)}>
+                  {text}
+                </button>
+              ))}
+            </div>
+            <label className="conceptSearch">
+              <Search />
+              <input
+                type="search"
+                aria-label="חיפוש במושגים"
+                placeholder="חיפוש חכם, מושג או ביטוי"
+                value={query}
+                onChange={(e) => search(e.target.value)}
+              />
+            </label>
+            {groups.map(([group, Icon]) => {
+              const matches = visible.filter((t) => t.category === group)
+              return (
+                matches.length > 0 && (
+                  <section key={group}>
+                    <h3>
+                      <Icon />
+                      {group}
+                    </h3>
+                    {matches.map((topic) => (
+                      <button key={topic.name} className="conceptRow" onClick={() => select(topic.name)}>
+                        <span>{topic.name}</span>
+                        <ChevronLeft />
+                      </button>
+                    ))}
+                  </section>
+                )
+              )
+            })}
+            {!visible.length && (
+              <div className="empty" role="status">
+                {scope === 3 && !done.length
+                  ? 'כשתסיימו שלב בלחיצה על הכפתור הבא יופיעו כאן המושגים שלמדתם.'
+                  : 'לא נמצאו מושגים מתאימים.'}
+                {scope !== 2 && (
+                  <button className="link" onClick={() => setScope(2)}>
+                    חיפוש בכל הדף
+                  </button>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </Modal>
+  )
+}
+
+function TopicCard({
+  occurrences,
+  current,
+  onJump,
+  back,
+}: {
+  occurrences: Occurrence[]
+  current: string
+  onJump: (id: string) => void
+  back: () => void
+}) {
+  const [{ topic, step }, ...others] = occurrences
+  const here = current === step.id
+  return (
+    <section className="conceptCard">
+      <button className="textButton" onClick={back}>
+        <ArrowRight />
+        לרשימת המושגים
+      </button>
+      <h3>{topic.name}</h3>
+      <p>{topic.definition}</p>
+      <div className="conceptContext">
+        <strong>{here ? 'בקטע הזה' : 'מגילה ' + pageName(step.ref) + ' · ' + step.title}</strong>
+        <p>{topic.example}</p>
+        {!here && (
+          <button className="textButton" onClick={() => onJump(step.id)}>
+            לימוד הקטע
+            <ArrowLeft />
+          </button>
+        )}
+      </div>
+      {topic.detail && <p>{topic.detail}</p>}
+      {others.length > 0 && (
+        <details>
+          <summary>עוד מקומות ({others.length})</summary>
+          {others.map(({ step: s }) => (
+            <button className="conceptRow" key={s.id} onClick={() => onJump(s.id)}>
+              <span>
+                <small>
+                  {pageName(s.ref)} · {s.lesson.title}
+                </small>
+                {s.title}
+              </span>
+              <ChevronLeft />
+            </button>
+          ))}
+        </details>
+      )}
+    </section>
+  )
+}
