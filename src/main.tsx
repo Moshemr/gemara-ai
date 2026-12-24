@@ -62,10 +62,20 @@ function App() {
   const [topic, showTopic] = useState<string | null>(null)
   const [turn, selectTurn] = useState(0)
   const [sharing, share] = useState<Scope | null>(null)
-  const [printing, showPrint] = useState(false)
+  const [printing, showPrint] = useState(
+    () => location.hash === '#print' && (!incoming || incoming.scope === 'step'),
+  )
   const [panel, open] = useState<Panel | null>(
     incoming?.scope === 'lesson' ? 'full' : incoming?.scope === 'daf' ? 'map' : null,
   )
+  useEffect(() => {
+    if (incoming && incoming.scope !== 'step') return
+    function onHashChange() {
+      showPrint(location.hash === '#print')
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [incoming])
   // Visiting a shared link should not move an existing reader's saved place.
   const change: Change = (patch) => {
     if (incoming && patch.current) {
@@ -302,7 +312,17 @@ function App() {
           close={() => showFlow(false)}
         />
       )}
-      {printing && <Print entry={entry} close={() => showPrint(false)} />}
+      {printing && (
+        <Print
+          entry={entry}
+          startCustom={location.hash === '#print'}
+          close={() => {
+            if (location.hash === '#print')
+              history.replaceState(null, '', location.pathname + location.search)
+            showPrint(false)
+          }}
+        />
+      )}
       {sharing && <Share entry={entry} initial={sharing} close={() => share(null)} />}
       {panel && (
         <Panels

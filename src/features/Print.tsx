@@ -1,8 +1,19 @@
-import { useState } from 'react'
-import { ChevronLeft, ChevronRight, Download, FileText, Maximize2, RotateCcw } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  FileText,
+  Maximize2,
+  RotateCcw,
+  ListChecks,
+  Printer,
+  LoaderCircle,
+} from 'lucide-react'
 import { Modal } from '../components/ui.tsx'
-import { pageName, type Entry } from '../data/megillah/lessons.ts'
-import { origin, printFor, scopes, type Scope } from '../utils/sharing.ts'
+import { steps, pageName, type Entry } from '../data/megillah/lessons.ts'
+import { PrintSelection, type PrintTab } from './PrintSelection.tsx'
+import { origin, printFor, previewPath, targetFor, scopes, type Scope } from '../utils/sharing.ts'
 
 export function PrintButton({ open }: { open: () => void }) {
   return (
@@ -48,32 +59,164 @@ function PageImage({ src, alt }: { src: string; alt: string }) {
   )
 }
 
-export function Print({ entry, close }: { entry: Entry; close: () => void }) {
-  const [scope, select] = useState<Scope>('lesson')
+function FileActions({
+  url,
+  filename,
+  portable = false,
+}: {
+  url: string
+  filename: string
+  portable?: boolean
+}) {
+  return (
+    <div className="printFileActions">
+      <a
+        className="primary printDownload"
+        href={url}
+        download={filename}
+        target={portable ? '_blank' : undefined}
+        rel="noreferrer"
+      >
+        <Download aria-hidden="true" /> הורדת קובץ PDF
+      </a>
+      <a
+        className="secondary printViewFile"
+        target="_blank"
+        rel="noreferrer"
+        href={url}
+        title="פתיחה להדפסה"
+        aria-label="פתיחה להדפסה"
+      >
+        <Printer aria-hidden="true" />
+        <span>להדפסה</span>
+      </a>
+    </div>
+  )
+}
+
+function CustomFile({ entries, filename }: { entries: Entry[]; filename: string }) {
+  const [url, setUrl] = useState('')
+  const [failed, fail] = useState(false)
+  const [attempt, retry] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    let objectUrl = ''
+    async function prepare() {
+      try {
+        const { composePdf } = await import('../utils/composePdf.ts')
+        const pdf = await composePdf(entries, steps, signal)
+        if (signal.aborted) return
+        objectUrl = URL.createObjectURL(pdf)
+        setUrl(objectUrl)
+      } catch {
+        if (!signal.aborted) fail(true)
+      }
+    }
+    void prepare()
+    return () => {
+      controller.abort()
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [entries, attempt])
+  if (failed)
+    return (
+      <div className="printError" role="alert">
+        הכנת הקובץ נכשלה. הבחירה נשמרה.
+        <button
+          className="textButton"
+          onClick={() => {
+            fail(false)
+            retry((i) => i + 1)
+          }}
+        >
+          <RotateCcw />
+          ניסיון נוסף
+        </button>
+      </div>
+    )
+  if (!url)
+    return (
+      <div className="printPreparing" role="status">
+        <LoaderCircle aria-hidden="true" />
+        מכינים את הקובץ להדפסה…
+      </div>
+    )
+  return <FileActions url={url} filename={filename} />
+}
+
+function customHeading(entries: Entry[]) {
+  if (entries.length === steps.length) return 'כל חומר הלימוד'
+  if (entries.length === 1) return entries[0].title
+  const topics = new Set(entries.map((e) => e.lesson))
+  const full = [...topics].every(
+    (topic) => entries.filter((e) => e.lesson === topic).length === topic.steps.length,
+  )
+  if (full) return topics.size === 1 ? entries[0].lesson.title : topics.size + ' נושאים נבחרים'
+  return 'דפי לימוד לבחירתי'
+}
+
+export function Print({
+  entry,
+  close,
+  startCustom = false,
+}: {
+  entry: Entry
+  close: () => void
+  startCustom?: boolean
+}) {
+  const portable = document.documentElement.hasAttribute('data-portable')
+  const [scope, select] = useState<Scope | 'custom'>('lesson')
   const [index, show] = useState(0)
-  const { entries, previews, path } = printFor(scope, entry)
+  const [editing, edit] = useState(startCustom && !portable)
+  const [chosen, choose] = useState<Entry[]>([])
+  const [tab, setTab] = useState<PrintTab>(0)
+  const custom = scope === 'custom'
+  const { entries, path } = custom ? { entries: chosen, path: '' } : printFor(scope, entry)
+  if (editing)
+    return (
+      <Modal key="selection" title="בחירה אישית להדפסה" close={close}>
+        <PrintSelection
+          initial={chosen}
+          initialTab={tab}
+          cancel={() => edit(false)}
+          confirm={(selection, mode) => {
+            choose(selection)
+            setTab(mode)
+            select('custom')
+            show(0)
+            edit(false)
+          }}
+        />
+      </Modal>
+    )
   const first = entries[0],
     last = entries.at(-1)!,
     current = entries[index]
   const from = pageName(first.ref),
     to = pageName(last.ref)
   const range = from === to ? from : from + '–' + to
-  const title =
-    scope === 'step' ? first.title : scope === 'lesson' ? first.lesson.title : 'מסכת מגילה · דף ' + range
+  const title = custom
+    ? customHeading(entries)
+    : scope === 'step'
+      ? first.title
+      : scope === 'lesson'
+        ? first.lesson.title
+        : 'מסכת מגילה · דף ' + range
+  const count = entries.length
+  const pageCount = count === 1 ? 'עמוד אחד' : count + ' עמודים'
   const label =
     'מגילה ' +
-    range +
+    (custom ? 'בחירה אישית - ' + pageCount : range) +
     (scope === 'step' || scope === 'lesson' ? ' - ' + first.lesson.title : '') +
     (scope === 'step' ? ' - שלב ' + (first.index + 1) : '')
   const filename = label.replace(/[\\/:*?"<>|]/g, '') + '.pdf'
-  const count = entries.length
-  const portable = document.documentElement.hasAttribute('data-portable')
   const base = portable ? origin : ''
   const alt = 'מגילה ' + pageName(current.ref) + ' · ' + current.title
-  const preview = base + previews[index]
+  const preview = base + previewPath(current)
 
   return (
-    <Modal title="דפי לימוד להדפסה" close={close}>
+    <Modal key="preview" title="דפי לימוד להדפסה" close={close}>
       <div className="printDialog">
         <div className="shareScopes printScopes" role="group" aria-label="מה להוריד?">
           {(Object.keys(scopes) as Scope[]).map((s) => (
@@ -91,11 +234,30 @@ export function Print({ entry, close }: { entry: Entry; close: () => void }) {
             </button>
           ))}
         </div>
+        {portable ? (
+          <a
+            className="printCustom"
+            href={targetFor('step', entry).url + '#print'}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <ListChecks aria-hidden="true" />
+            בחירה אישית באתר
+            <ChevronLeft aria-hidden="true" />
+          </a>
+        ) : (
+          <button className="printCustom" data-selected={custom} onClick={() => edit(true)}>
+            <ListChecks aria-hidden="true" />
+            <span>{custom ? 'שינוי הבחירה' : 'בחירה אישית'}</span>
+            <small>נושאים, דפים וטווחים</small>
+            <ChevronLeft aria-hidden="true" />
+          </button>
+        )}
         <div className="printDetails">
           <h3>{title}</h3>
           <span>
             {(scope === 'step' || scope === 'lesson') && 'מגילה ' + range + ' · '}
-            {count === 1 ? 'עמוד אחד' : count + ' עמודים'} · <bdi>A4</bdi>
+            {pageCount} · <bdi>A4</bdi>
           </span>
         </div>
         <div className="printPreview">
@@ -125,15 +287,11 @@ export function Print({ entry, close }: { entry: Entry; close: () => void }) {
             <ChevronLeft />
           </button>
         </div>
-        <a
-          className="primary printDownload"
-          href={base + path}
-          download={filename}
-          target={portable ? '_blank' : undefined}
-          rel="noreferrer"
-        >
-          <Download aria-hidden="true" /> הורדת קובץ PDF
-        </a>
+        {custom ? (
+          <CustomFile entries={entries} filename={filename} />
+        ) : (
+          <FileActions url={base + path} filename={filename} portable={portable} />
+        )}
         {portable && <small className="printOnline">התצוגה וההורדה מהאתר דורשות חיבור לאינטרנט.</small>}
       </div>
     </Modal>

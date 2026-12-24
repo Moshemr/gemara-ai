@@ -202,3 +202,290 @@
     width: min(100%, max(134px, 62svh - 210px));
   }
 }
+
+/* Custom packets share the same page preview and navigation as the four presets. */
+.printCustom,
+.printViewFile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  line-height: 1.4;
+}
+.printCustom {
+  padding: 7px 13px;
+  min-height: 42px;
+  border-radius: 11px;
+  color: #684519;
+  border: 1px solid #dfc99c;
+  background: #fffbf1;
+  justify-content: flex-start;
+  font-size: 16px;
+  font-weight: 650;
+}
+.printCustom:is(:hover, [data-selected='true']) {
+  background: #fbf0d8;
+  border-color: #ba8b3b;
+}
+.printCustom small {
+  font-size: 14px;
+  font-weight: 450;
+}
+.printCustom svg {
+  height: 19px;
+  width: 19px;
+}
+.printCustom svg:last-child {
+  margin-inline-start: auto;
+}
+.printFileActions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 9px;
+}
+.printFileActions a {
+  padding-inline: 12px;
+  justify-content: center;
+}
+.printViewFile {
+  color: var(--navy);
+}
+.printViewFile:hover {
+  background: var(--bluewash);
+}
+.printPreparing,
+.printError {
+  min-height: 48px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  font-size: 15px;
+}
+.printError {
+  color: #962929;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .printPreparing svg {
+    animation: print-spin 1s linear infinite;
+  }
+  @keyframes print-spin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+}
+.modalBody:has(.printSelection) {
+  padding: 15px 20px;
+}
+.printSelection {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(92svh - 116px);
+  font-size: 16px;
+}
+.selectionTabs.shareScopes {
+  flex: none;
+  grid-template-columns: 1fr 1fr 1.4fr;
+  margin: 0;
+}
+.selectionTabs .lucide {
+  width: 17px;
+  height: 17px;
+}
+.selectionActions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 46px;
+  flex: none;
+}
+.selectionActions button {
+  font-size: 15px;
+  color: #2f526f;
+  font-weight: 600;
+  min-height: 40px;
+}
+.selectionActions button:hover {
+  text-decoration: underline;
+}
+.selectionActions span {
+  margin-inline-start: auto;
+  font-size: 14px;
+  color: #365875;
+  font-weight: 550;
+}
+.selectionList {
+  min-height: 80px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: #c5d2da transparent;
+}
+.selectionItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  min-height: 58px;
+  cursor: pointer;
+  line-height: 1.4;
+}
+.selectionItem input {
+  flex: none;
+  margin: 0;
+  width: 19px;
+  height: 19px;
+  cursor: pointer;
+  accent-color: var(--navy);
+}
+.selectionItem:has(:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: -3px;
+}
+.selectionItem b {
+  font-size: 16px;
+  font-weight: 620;
+}
+.selectionItem small {
+  display: block;
+  font-size: 14px;
+  color: #536578;
+}
+.selectionItem + .selectionItem,
+.dafFamily + .dafFamily {
+  border-top: 1px solid var(--line);
+}
+.selectionItem[data-picked='true'] {
+  background: #edf4fa;
+}
+@media (hover: hover) {
+  .selectionItem:hover {
+    background: #f6f4ee;
+  }
+}
+.sheetRange {
+  margin-inline-start: auto;
+  font-weight: 550;
+  font-size: 14px;
+  color: #46627e;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.dafSides {
+  padding-inline-start: 24px;
+}
+.dafSides .selectionItem {
+  border-top: 1px solid var(--line);
+}
+.selectionHint,
+.rangeInput small {
+  font-size: 14px;
+  color: #485c6d;
+}
+.selectionHint {
+  margin-bottom: 12px;
+}
+.rangeInput {
+  display: grid;
+  gap: 6px;
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+.selectionPages {
+  width: 100%;
+  border: 1px solid #b2bdc7;
+  border-radius: 9px;
+  min-height: 42px;
+  font-size: 17px;
+  padding: 6px 10px;
+  color: var(--navy);
+  background: white;
+}
+.selectionPages:focus {
+  outline: 2px solid #4779a3;
+  outline-offset: 1px;
+}
+.selectionPages[aria-invalid='true'] {
+  border-color: #9e3825;
+  outline-color: #9e3825;
+}
+.rangeInput [role='alert'] {
+  color: #9e3825;
+}
+.selectionFooter {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  padding-top: 14px;
+}
+.selectionFooter button {
+  min-height: 46px;
+}
+@media (max-width: 520px) {
+  .modalBody:has(.printSelection) {
+    padding: 12px 13px 14px;
+  }
+  .printSelection {
+    max-height: calc(92svh - 100px);
+  }
+  .printCustom {
+    font-size: 15px;
+    gap: 6px;
+    padding-inline: 9px;
+  }
+  .printCustom small {
+    font-size: 13px;
+  }
+  .selectionTabs .lucide,
+  .printViewFile span {
+    display: none;
+  }
+  .selectionItem {
+    gap: 10px;
+    padding: 10px;
+  }
+  .selectionItem b {
+    font-size: 15px;
+  }
+  .selectionItem small {
+    font-size: 13px;
+  }
+  .selectionFooter button {
+    padding-inline: 12px;
+    font-size: 15px;
+  }
+  .selectionActions {
+    gap: 12px;
+  }
+}
+@media (max-width: 360px) {
+  .printCustom {
+    gap: 4px;
+    font-size: 14px;
+    padding-inline: 6px;
+  }
+  .printCustom small {
+    font-size: 12px;
+  }
+  .selectionTabs.shareScopes {
+    grid-template-columns: 1fr 0.8fr 1.5fr;
+  }
+  .selectionActions button,
+  .selectionActions span {
+    font-size: 13px;
+  }
+  .printFileActions .printDownload {
+    font-size: 15px;
+    padding-inline: 6px;
+  }
+}
+@media (max-height: 820px) {
+  .printPaper,
+  .printUnavailable {
+    width: min(100%, max(130px, 62svh - 248px));
+  }
+}

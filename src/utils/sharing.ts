@@ -21,12 +21,14 @@ function groupFor(scope: Scope, entry: Entry) {
   return { key, entries: steps.filter((s) => keyFor(scope, s) === key) }
 }
 
+export const previewPath = (entry: Entry) => '/pdf/megillah/preview/' + keyFor('step', entry) + '.jpg'
+
 export function printFor(scope: Scope, entry: Entry) {
   const { key, entries } = groupFor(scope, entry)
   return {
     path: '/pdf/megillah/' + scope + '/' + key + '.pdf',
     entries,
-    previews: entries.map((s) => '/pdf/megillah/preview/' + keyFor('step', s) + '.jpg'),
+    previews: entries.map(previewPath),
   }
 }
 

@@ -34,5 +34,6 @@ jobs:
           npm run check:share
           npm run check:guided
           npm run check:pdf
+          npm run check:selection
           npm run check:transfer
           STANDALONE=1 npm run check:ui
