@@ -26,12 +26,14 @@ import { Visuals } from './features/Visuals.tsx'
 import { Reader } from './features/Reader.tsx'
 import { useProgress, type Change } from './utils/state.ts'
 import { Share } from './features/Share.tsx'
+import { Print, PrintButton } from './features/Print.tsx'
 import { resolveTarget, type Scope } from './utils/sharing.ts'
 import { Concepts } from './features/Concepts.tsx'
 import { FlowMap } from './features/StudyFlow.tsx'
 import { guideFor } from './data/megillah/dialogue.ts'
 import './styles/style.css'
 import './styles/guide.css'
+import './styles/print.css'
 
 const navigation = [
   ['לימוד', BookOpen, null],
@@ -60,6 +62,7 @@ function App() {
   const [topic, showTopic] = useState<string | null>(null)
   const [turn, selectTurn] = useState(0)
   const [sharing, share] = useState<Scope | null>(null)
+  const [printing, showPrint] = useState(false)
   const [panel, open] = useState<Panel | null>(
     incoming?.scope === 'lesson' ? 'full' : incoming?.scope === 'daf' ? 'map' : null,
   )
@@ -184,7 +187,11 @@ function App() {
         <div className="intro">
           <div>
             <div className="breadcrumbs flex">
-              <button onClick={() => open('map')}>מסכת מגילה</button>
+              <button onClick={() => open('map')} aria-label="מסכת מגילה">
+                <span>
+                  <span className="tractateLabel">מסכת </span>מגילה
+                </span>
+              </button>
               <ChevronLeft />
               <button onClick={() => open('page')}>
                 דף {pageName(entry.ref)} <ChevronDown />
@@ -211,6 +218,7 @@ function App() {
               <ScrollText />
               הסוגיה המלאה
             </button>
+            <PrintButton open={() => showPrint(true)} />
           </div>
         </div>
         <div className="workspace" key={id + mode}>
@@ -294,6 +302,7 @@ function App() {
           close={() => showFlow(false)}
         />
       )}
+      {printing && <Print entry={entry} close={() => showPrint(false)} />}
       {sharing && <Share entry={entry} initial={sharing} close={() => share(null)} />}
       {panel && (
         <Panels

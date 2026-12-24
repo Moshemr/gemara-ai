@@ -1,0 +1,9 @@
+<svg class="landscape" viewBox="0 0 190 86" fill="none" stroke="#365268" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">
+<circle cx="64" cy="31" r="17" stroke="#b5884b" fill="#fdf5df"/><path d="M64 8V3M42 16l-4-4M85 16l4-4M88 30h6M41 30h-6" stroke="#b5884b"/>
+<path d="M2 64q40-33 76-13T187 61L187 70 2 67Z" fill="white" stroke="none"/>
+<path d="M2 64Q40 31 83 53M64 63Q121 34 169 51L187 61M6 72Q45 55 94 66T182 67"/>
+<path d="M91 60V38H110V60M91 38q10-17 19 0M110 57V29h23v28M110 29q11-22 23 0M133 59V41h18v21M133 41q9-12 18 0M82 62V50h25v13m0-15h26v15m0-9h23v10" fill="white"/>
+<path d="M97 42v3m7-3v3m13-10v6m8-6v6m14 6v3m6-3v3m-31 12v-6q5-9 10 0v6m-33-7v2m6-2v2m44 1v2m7-2v2"/>
+<path d="M22 65v-9m0-2q-7 4-4-9l4-16q10 31 0 25m11 7v-6m0-1q-6 2-3-8l3-10q8 20 0 18M162 62V49m0 6q-8 2 0-30 9 32 0 30m9 8v-9m0 0q-6 2 0-20 6 23 0 20" fill="white"/>
+<path stroke="#af8241" d="M23 76q43-14 79 0t69-1M57 78q11-3 23 0m10-15q22-2 36 3"/>
+</svg>
