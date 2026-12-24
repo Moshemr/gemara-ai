@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && node scripts/standalone.mjs && node scripts/share.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/standalone.mjs && node scripts/share.mjs && node scripts/print/build.mjs",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "check:ui": "node tests/browser.mjs",
@@ -13,7 +13,8 @@
     "deploy": "cf deploy ./dist",
     "check:transfer": "node tests/transfer.mjs",
     "check:share": "node tests/share.mjs",
-    "check:guided": "node tests/guided.mjs"
+    "check:guided": "node tests/guided.mjs",
+    "check:pdf": "node tests/pdf.mjs"
   },
   "dependencies": {
     "@fontsource-variable/frank-ruhl-libre": "^5.2.0",
@@ -24,10 +25,12 @@
   },
   "devDependencies": {
     "@napi-rs/canvas": "^1.2.1",
+    "@sparticuz/chromium": "^158.0.1",
     "@types/node": "^24.19.5",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "cf": "1.3.0",
+    "pdf-lib": "^1.17.1",
     "playwright-core": "^1.57.0",
     "prettier": "^3.10.3",
     "qrcode": "^1.5.4",

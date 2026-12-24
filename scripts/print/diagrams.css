@@ -1,0 +1,132 @@
+.pd-diagram {
+  box-sizing: border-box;
+  direction: rtl;
+  break-inside: avoid;
+  background: #fdfbf6;
+  border: 1px solid #d5c7ad;
+  border-radius: 10px;
+  padding: 11px 16px 12px;
+  color: var(--ink);
+  font:
+    450 11pt/1.32 h,
+    sans-serif;
+  text-align: right;
+}
+.pd-diagram svg {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+.pd-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font:
+    720 15pt/1.25 f,
+    serif;
+  margin-bottom: 10px;
+}
+.pd-heading svg {
+  color: var(--gold);
+}
+.pd-cells {
+  display: flex;
+  align-items: stretch;
+}
+.pd-cell {
+  position: relative;
+  flex: 1 1 0;
+  padding: 0 10px;
+  text-align: center;
+  color: #34495a;
+  font-size: 10.75pt;
+}
+.pd-cell + .pd-cell {
+  border-inline-start: 1px solid #dbd5ca;
+}
+.pd-cell > svg {
+  color: var(--gold);
+  width: 22px;
+  height: 22px;
+  margin-bottom: 3px;
+}
+.pd-next {
+  position: absolute;
+  inset-inline-start: -12px;
+  top: calc(50% - 12px);
+  width: 23px;
+  line-height: 24px;
+  color: var(--gold);
+  background: #fdfbf6;
+}
+.pd-label {
+  font:
+    700 14pt/1.25 f,
+    serif;
+  color: var(--ink);
+  margin-bottom: 3px;
+}
+.pd-stop,
+.pd-stop > svg,
+.pd-stop .pd-label {
+  color: #98371f;
+}
+.pd-accent,
+.pd-accent > svg,
+.pd-accent .pd-label {
+  color: var(--green);
+}
+.pd-note {
+  font:
+    450 11pt/1.35 h,
+    sans-serif;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #dbd5ca;
+}
+.pd-table {
+  table-layout: fixed;
+  border-collapse: collapse;
+  color: inherit;
+  width: 100%;
+  font: inherit;
+}
+.pd-table th,
+.pd-table td {
+  padding: 4px 5px;
+  text-align: center;
+  line-height: 1.2;
+  white-space: nowrap;
+  border-inline-start: 1px solid #dbd5ca;
+}
+.pd-table th:first-child {
+  border-inline-start: none;
+}
+.pd-table thead th {
+  padding-top: 0;
+}
+.pd-table th {
+  font-weight: 650;
+}
+.pd-table th svg,
+.pd-short .pd-label svg {
+  width: 16px;
+  height: 16px;
+  vertical-align: -2px;
+  margin-inline-end: 6px;
+  color: var(--gold);
+}
+.pd-table tbody tr {
+  border-top: 1px solid var(--line);
+}
+.pd-focus {
+  color: var(--green);
+  background: #e8f1ed;
+  font-weight: 650;
+}
+.pd-focus th {
+  box-shadow: inset -3px 0 var(--green);
+}
+.pd-short .pd-label {
+  font-size: 13pt;
+}

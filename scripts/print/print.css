@@ -1,0 +1,422 @@
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+.sheet {
+  break-after: page;
+  --ink: #132d46;
+  --gold: #956529;
+  --line: #d4dadd;
+  --green: #145e54;
+  font:
+    12pt/1.45 h,
+    Arial,
+    sans-serif;
+  color: var(--ink);
+  margin: 0;
+  width: 210mm;
+  height: 296.5mm;
+  padding: 12mm 15mm;
+  position: relative;
+  -webkit-print-color-adjust: exact;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+b {
+  font-weight: 700;
+}
+svg {
+  display: block;
+  flex: none;
+}
+header {
+  display: flex;
+  align-items: center;
+  border-bottom: 1.5pt solid #193550;
+  padding-bottom: 8px;
+  gap: 16px;
+  font-weight: 500;
+  font-size: 11.6pt;
+}
+.logo {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font: 800 18pt f;
+}
+.logo svg {
+  width: 36px;
+  height: 34px;
+}
+.divider {
+  height: 20px;
+  width: 1px;
+  background: #cab891;
+}
+.right {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 10.4pt;
+}
+.dots {
+  display: flex;
+  gap: 4px;
+}
+.dots i {
+  height: 7px;
+  width: 7px;
+  border: 1px solid #ac8853;
+  border-radius: 50%;
+}
+.title {
+  position: relative;
+  padding: 19px 0 13px;
+}
+.kicker {
+  color: var(--gold);
+  font-size: 12.2pt;
+  font-weight: 700;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.kicker::before {
+  content: '';
+  display: block;
+  height: 2px;
+  width: 22px;
+  background: #ac8244;
+}
+h1 {
+  font: 800 26pt/1.19 f;
+  letter-spacing: -0.35px;
+  margin: 5px 0 10px;
+}
+.landscape {
+  position: absolute;
+  left: 1px;
+  top: 13px;
+  width: 159px;
+}
+.title p {
+  font-size: 12.2pt;
+  line-height: 1.45;
+  color: #263d52;
+}
+.read {
+  border-top: 1px solid #a6b2bc;
+}
+.turn {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  gap: 16px;
+  padding: 14px 0 15px;
+  align-items: start;
+}
+.turn + .turn {
+  border-top: 1px solid var(--line);
+}
+.label {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  border-left: 1px solid #d7dfe2;
+  padding: 3px 0;
+  align-self: stretch;
+}
+.label b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12pt;
+  color: var(--tone, #244f7c);
+}
+.label svg,
+.mini svg,
+.when svg {
+  width: 19px;
+  height: 19px;
+}
+.label small {
+  font-weight: 500;
+  font-size: 11.7pt;
+  text-wrap: balance;
+}
+.text {
+  text-wrap: balance;
+  font: 600 18pt/1.46 f;
+  color: #141e2c;
+}
+.exp {
+  font-size: 12.4pt;
+  color: #33485a;
+  line-height: 1.5;
+  margin-top: 3px;
+}
+.when {
+  margin-top: 7px;
+  border: 1px solid #d5c7ad;
+  border-radius: 10px;
+  background: #fdfbf6;
+  padding: 13px 17px 12px;
+}
+.when h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 16.5pt f;
+}
+.when h2 svg {
+  color: var(--gold);
+  width: 21px;
+  height: 21px;
+}
+.days {
+  display: grid;
+  grid-template-columns: 1.25fr 1.2fr 0.9fr 0.9fr 1.25fr;
+  text-align: center;
+  align-items: stretch;
+  margin-top: 11px;
+}
+.day {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  color: #314557;
+  padding-block: 2px;
+}
+.day + .day {
+  border-right: 1px solid #d9d5cc;
+}
+.day b {
+  font-size: 11pt;
+  font-weight: 500;
+}
+.day strong {
+  font: 700 17pt/1.25 f;
+}
+.day small {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10.4pt;
+  font-weight: 600;
+}
+.day small svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.1;
+}
+.day:first-child {
+  color: #893421;
+}
+.day:last-child {
+  color: var(--green);
+}
+.sum {
+  font-size: 11.7pt;
+  padding-top: 10px;
+  margin-top: 10px;
+  border-top: 1px solid #dfd6c5;
+}
+.notes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 21px;
+  margin-top: 18px;
+}
+.mini + .mini {
+  border-right: 1px solid #cbd3d9;
+  padding-right: 21px;
+}
+.mini h3 {
+  font: 700 15pt f;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.mini svg {
+  color: var(--gold);
+}
+.mini p {
+  font-size: 12pt;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+.quiz {
+  margin-top: 17px;
+  padding: 11px 14px;
+  font-size: 11.8pt;
+  display: flex;
+  gap: 13px;
+  border-right: 3px solid var(--ink);
+  background: #f1f5f8;
+}
+footer {
+  position: absolute;
+  bottom: 12mm;
+  right: 15mm;
+  left: 15mm;
+  padding-top: 8px;
+  border-top: 1px solid #8d9ead;
+  font-size: 9.2pt;
+  color: #435466;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  line-height: 1.5;
+}
+footer b {
+  font-size: 10.8pt;
+  color: var(--ink);
+}
+
+.sheet:last-child {
+  break-after: auto;
+}
+.label {
+  padding-left: 6px;
+}
+.label small {
+  padding: 0;
+  margin-top: 1px;
+}
+.label .about {
+  font-size: 10.3pt;
+  color: #405368;
+}
+.sheet .text small {
+  font: inherit;
+  color: #45596b;
+}
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.dots i.current {
+  background: var(--gold);
+}
+.quiz b {
+  flex: none;
+}
+.mini p {
+  overflow-wrap: anywhere;
+}
+.wordlist strong {
+  font-family: f;
+  font-size: 13pt;
+}
+.pd-diagram {
+  margin-top: 10px;
+}
+.motif {
+  display: flex;
+  position: absolute;
+  left: 6px;
+  width: 135px;
+  top: 10px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 74px;
+  color: #344e66;
+}
+.motif svg {
+  width: 50px;
+  height: 50px;
+  stroke-width: 1.1;
+}
+.motif svg + svg {
+  color: var(--gold);
+  width: 43px;
+  height: 43px;
+}
+.title h1 {
+  padding-left: 150px;
+  text-wrap: balance;
+}
+footer b {
+  white-space: nowrap;
+}
+.roomy .turn {
+  padding-block: 21px;
+}
+.roomy .exp {
+  margin-top: 8px;
+}
+.roomy .quiz,
+.roomy .notes,
+.roomy .pd-diagram {
+  margin-top: 24px;
+}
+.tight .turn {
+  padding: 9px 0;
+}
+.tight .title {
+  padding-block: 10px;
+}
+.tight .notes,
+.tight .quiz {
+  margin-top: 11px;
+}
+.tight .motif,
+.tight .landscape {
+  top: 4px;
+}
+.tight .text {
+  line-height: 1.38;
+}
+.compact .turn {
+  padding: 5px 0;
+}
+.compact .exp {
+  margin-top: 0;
+  line-height: 1.32;
+  font-size: 11.8pt;
+}
+.compact .label {
+  padding-block: 0;
+  line-height: 1.22;
+}
+.compact .turn .text {
+  line-height: 1.32;
+}
+.compact .mini p {
+  font-size: 11.5pt;
+  line-height: 1.36;
+}
+.compact .quiz {
+  padding-block: 7px;
+}
+.compact .pd-diagram {
+  margin-top: 4px;
+}
+
+.wordlist {
+  font-size: 11.4pt;
+  line-height: 1.47;
+  margin-top: 4px;
+}
+.wordlist strong {
+  line-height: 1.35;
+}
+footer a {
+  color: inherit;
+  text-decoration: none;
+  display: inline-block;
+}

@@ -1,0 +1,204 @@
+.introLinks .printOpen {
+  gap: 6px;
+  color: #775322;
+  background: #fffbf1;
+  border-color: #ddcaa6;
+}
+.introLinks .printOpen:hover {
+  background: #f5e9ce;
+}
+.printDialog {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.printDialog .printScopes {
+  margin: 0;
+}
+.printDialog .printDetails {
+  text-align: center;
+  font-size: 15px;
+  color: #51687c;
+}
+.printDetails h3 {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--navy);
+  text-wrap: balance;
+}
+.printPreview {
+  display: grid;
+  place-items: center;
+  padding: 13px;
+  background: linear-gradient(145deg, #f5f1e9, #e8edf0);
+  border: 1px solid #e0ded6;
+  border-radius: 13px;
+}
+.printPaper,
+.printUnavailable {
+  width: min(100%, max(134px, 62svh - 275px));
+  aspect-ratio: 210/297;
+  position: relative;
+}
+.printPaper {
+  box-shadow:
+    0 3px 12px #18334b21,
+    0 1px 3px #18334b1a;
+  background: white;
+  cursor: zoom-in;
+}
+.printPaper img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  position: absolute;
+  inset: 0;
+}
+.printPaper svg {
+  padding: 7px;
+  color: var(--navy);
+  background: var(--paper);
+  position: absolute;
+  bottom: 5px;
+  left: 5px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  box-shadow: 0 1px 6px #18334b33;
+}
+.printUnavailable {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.printPager {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  text-align: center;
+  align-items: center;
+  column-gap: 8px;
+}
+.printPager .icon {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--sand);
+}
+.printPager .icon:not(:disabled):hover {
+  background: var(--bluewash);
+}
+.printPager b {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.printPager small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #51687c;
+}
+.printDownload {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  text-decoration: none;
+  min-height: 48px;
+}
+.printDownload:hover {
+  background: #234a6b;
+}
+.printOnline {
+  text-align: center;
+  color: #51687c;
+}
+@media (max-width: 790px) {
+  .introLinks {
+    position: absolute;
+    left: 0;
+    top: -7px;
+    gap: 10px;
+  }
+  .introLinks .whole {
+    position: static;
+  }
+  .introLinks .printOpen {
+    font-size: 14px;
+    min-height: 36px;
+    padding: 4px 8px;
+    gap: 3px;
+    box-shadow: none;
+  }
+  .introLinks .printOpen svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+@media (max-width: 419px) {
+  .introLinks {
+    gap: 7px;
+  }
+  .introLinks .whole svg {
+    display: none;
+  }
+  .introLinks .printOpen {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 380px) {
+  .intro .breadcrumbs {
+    gap: 4px;
+    font-size: 14px;
+  }
+  .introLinks .whole {
+    font-size: 13px;
+  }
+}
+@media (max-width: 355px) {
+  .intro .tractateLabel {
+    display: none;
+  }
+}
+@media (max-width: 319px) {
+  .introLinks .printOpen svg {
+    display: none;
+  }
+}
+@media (max-width: 520px), (max-height: 750px) {
+  .printDialog {
+    gap: 9px;
+  }
+  .printPreview {
+    padding: 9px;
+  }
+  .printDetails h3 {
+    font-size: 21px;
+    margin-bottom: 1px;
+  }
+  .printDialog .printDetails {
+    font-size: 14px;
+  }
+}
+@media (max-height: 820px) {
+  .modalShell:has(.printDialog) .modalHeader {
+    padding-block: 7px;
+  }
+  .modalBody:has(.printDialog) {
+    padding-block: 10px;
+  }
+  .printDialog {
+    gap: 7px;
+  }
+  .printPreview {
+    padding: 6px;
+  }
+  .printPaper,
+  .printUnavailable {
+    width: min(100%, max(134px, 62svh - 210px));
+  }
+}

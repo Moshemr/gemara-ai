@@ -16,6 +16,20 @@ function keyFor(scope: Scope, e: Entry) {
   return (scope === 'lesson' ? e.lesson.steps[0].id : e.id).replace('.', '-')
 }
 
+function groupFor(scope: Scope, entry: Entry) {
+  const key = keyFor(scope, entry)
+  return { key, entries: steps.filter((s) => keyFor(scope, s) === key) }
+}
+
+export function printFor(scope: Scope, entry: Entry) {
+  const { key, entries } = groupFor(scope, entry)
+  return {
+    path: '/pdf/megillah/' + scope + '/' + key + '.pdf',
+    entries,
+    previews: entries.map((s) => '/pdf/megillah/preview/' + keyFor('step', s) + '.jpg'),
+  }
+}
+
 // Use the original vocalized text. Stop at a clause or a word boundary.
 function excerpt(e: Entry) {
   const text = e.text.replace(/^וְאָמַר רַבִּי יְהוֹשֻׁעַ בֶּן לֵוִי: /u, '')
@@ -34,9 +48,8 @@ function description(e: Entry) {
 }
 
 export function targetFor(scope: Scope, current: Entry) {
-  const key = keyFor(scope, current)
+  const { key, entries: group } = groupFor(scope, current)
   const path = '/s/megillah/' + scope + '/' + key + '/'
-  const group = steps.filter((s) => keyFor(scope, s) === key)
   const entry = group[0]
   const page = pageName(entry.ref)
   const end = pageName(group.at(-1)!.ref)
