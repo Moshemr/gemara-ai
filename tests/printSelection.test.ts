@@ -1,0 +1,141 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { steps, lessons, type Entry } from '../src/data/megillah/lessons.ts'
+import { printGroups, parsePages, formatPages, togglePrintGroup } from '../src/utils/printSelection.ts'
+
+test('The real daf retains both parts of split sources and all steps in cross-page topics', () => {
+  const { topics, dafs } = printGroups(steps)
+  assert.deepEqual(
+    topics.map((t) => t.title),
+    lessons.map((l) => l.title),
+  )
+  assert.deepEqual(
+    topics.flatMap((t) => t.ids),
+    steps.map((e) => e.id),
+  )
+  assert.deepEqual(
+    dafs.map((d) => d.title),
+    ['דף ד׳'],
+  )
+  assert.deepEqual(
+    dafs[0].sides.map((s) => s.title),
+    ['עמוד א׳', 'עמוד ב׳'],
+  )
+  assert.deepEqual(
+    dafs[0].sides.map((s) => s.ids.length),
+    [13, 24],
+  )
+  assert.deepEqual(
+    dafs[0].sides.flatMap((s) => s.ids),
+    dafs[0].ids,
+  )
+  assert.deepEqual(
+    dafs[0].ids,
+    steps.map((e) => e.id),
+  )
+  assert.deepEqual(topics[4].ids, ['4a.11', '4b.1', '4b.2', '4b.3', '4b.4'])
+  assert.deepEqual(printGroups([]), { topics: [], dafs: [] })
+})
+
+// The current corpus types only admit refs from Megillah 4; emulate future dapim.
+function entry(ref: string, unit: number): Entry {
+  return { ...steps[0], ref, id: ref, unit } as Entry
+}
+
+test('Daf labels use Hebrew numerals, retain source order and only include present sides', () => {
+  const entries = [
+    entry('9b.1', 0),
+    entry('10a.1', 0),
+    entry('10b.1', 1),
+    entry('11a.1', 2),
+    entry('15a.1', 3),
+    entry('16b.1', 4),
+    entry('32a.1', 5),
+    entry('100a.1', 6),
+    entry('115b.1', 7),
+    entry('116a.1', 8),
+    entry('176a.1', 9),
+  ]
+  const { topics, dafs } = printGroups(entries)
+  assert.deepEqual(
+    dafs.map((d) => d.title),
+    ['דף ט׳', 'דף י׳', 'דף י״א', 'דף ט״ו', 'דף ט״ז', 'דף ל״ב', 'דף ק׳', 'דף קט״ו', 'דף קט״ז', 'דף קע״ו'],
+  )
+  assert.deepEqual(
+    dafs[0].sides.map((s) => s.title),
+    ['עמוד ב׳'],
+  )
+  assert.deepEqual(
+    dafs[1].sides.map((s) => s.ids),
+    [['10a.1'], ['10b.1']],
+  )
+  assert.deepEqual(topics[0].ids, ['9b.1', '10a.1'])
+  assert.deepEqual(topics[1].ids, ['10b.1'])
+  const all = [...topics, ...dafs, ...dafs.flatMap((d) => d.sides)]
+  assert.equal(new Set(all.map((g) => g.key)).size, all.length)
+})
+
+test('Overlapping topic, side and whole-daf toggles fill partial selections and preserve other ids', () => {
+  const { topics, dafs } = printGroups(steps)
+  const sideA = dafs[0].sides[0]
+  const outside = '5a.1'
+  const original = new Set([outside])
+  const topic = togglePrintGroup(original, topics[4].ids)
+  assert.deepEqual([...original], [outside])
+  const joined = togglePrintGroup(topic, sideA.ids)
+  assert.equal(joined.size, 1 + 13 + 4)
+  assert.deepEqual([...topic], [outside, ...topics[4].ids])
+  const remaining = togglePrintGroup(joined, topics[4].ids)
+  assert.equal(remaining.size, 1 + 12)
+  assert.ok(!remaining.has('4a.11') && !remaining.has('4b.2'))
+  const all = togglePrintGroup(remaining, dafs[0].ids)
+  assert.deepEqual(all, new Set([outside, ...steps.map((e) => e.id)]))
+  assert.deepEqual(togglePrintGroup(all, dafs[0].ids), original)
+  assert.deepEqual(togglePrintGroup(original, []), original)
+})
+
+test('A4 ranges accept RTL separators, trim spaces, deduplicate and sort numerically', () => {
+  assert.deepEqual(parsePages('1,3-6,9', 9), [1, 3, 4, 5, 6, 9])
+  assert.deepEqual(
+    parsePages(' 10 , 2 – 4 ، 3־5, \u200f7\u200e—\u200f8, 5,10 ', 10),
+    [2, 3, 4, 5, 7, 8, 10],
+  )
+  assert.deepEqual(parsePages('\u20661-2\u2069, 3−4, 6‑6', 6), [1, 2, 3, 4, 6])
+  assert.deepEqual(parsePages('', 37), [])
+  assert.deepEqual(parsePages('  \u200f ', 0), [])
+  for (const input of [
+    '0',
+    '0-3',
+    '1,38',
+    '2-38',
+    '6-5',
+    '-3',
+    '4-',
+    '1,,2',
+    ',1',
+    '2,',
+    '1 2',
+    '1.5',
+    '2-3-4',
+    '2--3',
+    'ד׳',
+    '1e1',
+    '99999999999999999999999',
+  ]) {
+    assert.equal(parsePages(input, 37), null, input)
+  }
+  assert.equal(parsePages('1', 0), null)
+  assert.equal(parsePages('1-2', NaN), null)
+})
+
+test('Canonical compact ranges round trip without mutating the provided array', () => {
+  const pages = [10, 1, 4, 6, 9, 3, 5, 6, 15]
+  const saved = pages.slice()
+  const text = formatPages(pages)
+  assert.equal(text, '1,3-6,9-10,15')
+  assert.deepEqual(pages, saved)
+  assert.deepEqual(parsePages(text, 15), [1, 3, 4, 5, 6, 9, 10, 15])
+  assert.equal(formatPages([]), '')
+  assert.equal(formatPages([4, 4]), '4')
+  assert.equal(formatPages(steps.map((_, i) => i + 1)), '1-37')
+})

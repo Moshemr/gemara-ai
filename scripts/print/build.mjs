@@ -11,6 +11,12 @@ function save(path, buffer) {
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, buffer)
 }
+async function print(page, path, count) {
+  const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: true })
+  if ((await PDFDocument.load(pdf)).getPageCount() !== count)
+    throw new Error('Unexpected pagination: ' + path)
+  save(path, pdf)
+}
 async function launch() {
   if (process.env.CHROMIUM_PATH) return chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
   const executablePath = ['/usr/bin/chromium', '/usr/bin/google-chrome', chromium.executablePath()].find(
@@ -82,10 +88,14 @@ try {
         el.textContent = 'עמוד 1'
       })
     }
-    const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: true })
-    if ((await PDFDocument.load(pdf)).getPageCount() !== entries.length)
-      throw new Error('Unexpected pagination: ' + path)
-    save(path, pdf)
+    await print(page, path, entries.length)
+    // Custom collections copy these pages and add their own consecutive numbers.
+    if (target.scope === 'daf') {
+      await page.locator('footer b').evaluateAll((labels) => {
+        for (const label of labels) label.textContent = ''
+      })
+      await print(page, path.replace('/daf/', '/source/'), entries.length)
+    }
   }
   console.log('Printed ' + targets.length + ' A4 study PDFs and ' + steps.length + ' previews')
 } finally {

@@ -17,6 +17,15 @@ const notice = [
   '@fontsource-variable/heebo',
 ]
   .map((pkg) => pkg + '\n' + readFileSync('node_modules/' + pkg + '/LICENSE', 'utf8'))
+  .concat(
+    [
+      'pdf-lib/LICENSE.md',
+      '@pdf-lib/standard-fonts/LICENSE.md',
+      '@pdf-lib/upng/LICENSE',
+      'pako/LICENSE',
+      'pdf-lib/node_modules/tslib/LICENSE.txt',
+    ].map((file) => file + '\n' + readFileSync('node_modules/' + file, 'utf8')),
+  )
   .join('\n\n')
 writeFileSync('dist/NOTICE.txt', notice)
 const html = read('/index.html')
