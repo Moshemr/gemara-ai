@@ -17,7 +17,7 @@ async function addNote(page, note) {
   await button(page, 'שמירת הערה').click()
 }
 const comment = '4a.1.1'
-async function annotateTosafot(page, note, markDone = false) {
+async function annotateTosafot(page, note, markDone, markUnclear) {
   await button(page, 'תוספות').click()
   const card = page.locator(`.tosafotPanel [data-comment="${comment}"]`)
   const toggle = card.locator('.tosafotToggle')
@@ -26,6 +26,7 @@ async function annotateTosafot(page, note, markDone = false) {
   await card.locator('textarea').fill(note)
   await button(card, 'שמירה').click()
   if (markDone) await button(card, 'למדתי').click()
+  if (markUnclear) await button(card, 'לא הבנתי').click()
   await button(page, 'ביאור').click()
 }
 try {
@@ -35,10 +36,12 @@ try {
   await addNote(source, 'הערה מהמחשב')
   // SOURCE_URL may still serve the version released before Tosafot support.
   const legacy = from !== to && !(await button(source, 'תוספות').count())
-  if (!legacy) await annotateTosafot(source, 'תוספות מהמחשב', true)
+  const supportsFlags = from === to || (await source.locator('.studyReview .unclearToggle').count()) > 0
+  if (!legacy) await annotateTosafot(source, 'תוספות מהמחשב', true, supportsFlags)
   await button(source, 'שאלת חזרה').click()
   await button(source, 'סימון לחזרה').click()
   await source.locator('.next').click()
+  if (supportsFlags) await button(source, 'לא הבנתי').click()
   await button(source, 'הגדרות תצוגה').click()
   await source.getByRole('switch').first().click()
   await button(source, 'סגירה').click()
@@ -53,6 +56,10 @@ try {
     buffer: readFileSync(await download.path()),
   }
   const old = await readState(source)
+  if (supportsFlags) {
+    assert.deepEqual(old.unclear, ['4a.2'])
+    assert.deepEqual(old.tosafotUnclear, [comment])
+  }
   if (!legacy) {
     assert.deepEqual(old.tosafotDone, [comment])
     assert.deepEqual(old.tosafotNotes, { [comment]: 'תוספות מהמחשב' })
@@ -65,7 +72,8 @@ try {
   })
   await target.goto(to)
   await addNote(target, 'הערה מהטלפון')
-  await annotateTosafot(target, 'תוספות מהטלפון')
+  await button(target, 'לא הבנתי').click()
+  await annotateTosafot(target, 'תוספות מהטלפון', false, !supportsFlags)
   const before = await readState(target)
   await button(target, 'תפריט').click()
   await button(target, 'המחברת שלי').click()
@@ -81,6 +89,7 @@ try {
     await target.locator('.importSummary').waitFor()
     const summary = await target.locator('.importSummary').innerText()
     assert.ok(summary.includes('הערה אחת לתוספות'))
+    assert.ok(summary.includes((supportsFlags ? 3 : 2) + ' סימונים ״לא הבנתי״'))
     assert.ok(summary.includes(legacy ? '0 פירושי תוספות שנלמדו' : 'פירוש תוספות אחד שנלמד'))
     assert.ok(await target.locator('.modalBody').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
     await button(target, 'אישור ומיזוג').click()
@@ -95,6 +104,8 @@ try {
     ...old,
     notes: { '4a.1': 'הערה מהטלפון' + separator + 'הערה מהמחשב' },
     tosafotDone: legacy ? [] : [comment],
+    unclear: supportsFlags ? ['4a.1', '4a.2'] : ['4a.1'],
+    tosafotUnclear: [comment],
     tosafotNotes: { [comment]: note },
   }
   assert.deepEqual(result, expected)
@@ -112,6 +123,7 @@ try {
   const card = target.locator(`.tosafotPanel [data-comment="${comment}"]`)
   assert.equal(await card.locator('.tosafotSaved').textContent(), note)
   assert.equal(await card.locator('.tosafotDone').getAttribute('aria-pressed'), String(!legacy))
+  assert.equal(await button(card, 'לא הבנתי').getAttribute('aria-pressed'), 'true')
   assert.equal((await readState(target)).current, '4a.1')
   console.log('Verified notebook transfer:', from, '->', to)
 } finally {

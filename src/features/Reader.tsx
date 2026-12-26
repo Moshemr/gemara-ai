@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { sourceUrl, type Entry } from '../data/megillah/lessons.ts'
 import { TosafotPanel } from './TosafotPanel.tsx'
+import { UnclearButton } from './Review.tsx'
 import { tosafotFor } from '../data/megillah/tosafot.ts'
 import { ShareButton } from './Share.tsx'
 import { Passage } from './Passage.tsx'
@@ -238,36 +239,39 @@ export function Reader({
           <ArrowUpLeft />
         </button>
       )}
-      {!quiet && (
-        <div className="questionBox">
-          <button className="row" aria-expanded={quiz} onClick={() => setQuiz(!quiz)}>
-            <span className="flex">
-              <CircleHelp />
-              שאלת חזרה{flagged && <RotateCcw />}
-            </span>
-            <ChevronDown className={quiz ? 'up' : ''} />
-          </button>
-          {quiz && (
-            <div>
-              <b>{entry.question}</b>
-              {reveal && <p>{entry.answer}</p>}
-              <div className="actions">
-                <button className="textButton" onClick={() => answer(!reveal)}>
-                  {reveal ? 'הסתרת התשובה' : 'גילוי התשובה'}
-                </button>
-                <button
-                  className="textButton"
-                  aria-pressed={flagged}
-                  onClick={() => change({ review: toggle(review, id) })}
-                >
-                  {flagged ? <Check /> : <RotateCcw />}
-                  {flagged ? 'סומן לחזרה' : 'סימון לחזרה'}
-                </button>
+      <div className="studyReview" role="group" aria-label="חזרה על קטע הגמרא">
+        {!quiet && (
+          <div className="questionBox">
+            <button className="row" aria-expanded={quiz} onClick={() => setQuiz(!quiz)}>
+              <span className="flex">
+                <CircleHelp />
+                שאלת חזרה{flagged && <RotateCcw />}
+              </span>
+              <ChevronDown className={quiz ? 'up' : ''} />
+            </button>
+            {quiz && (
+              <div>
+                <b>{entry.question}</b>
+                {reveal && <p>{entry.answer}</p>}
+                <div className="actions">
+                  <button className="textButton" onClick={() => answer(!reveal)}>
+                    {reveal ? 'הסתרת התשובה' : 'גילוי התשובה'}
+                  </button>
+                  <button
+                    className="textButton"
+                    aria-pressed={flagged}
+                    onClick={() => change({ review: toggle(review, id) })}
+                  >
+                    {flagged ? <Check /> : <RotateCcw />}
+                    {flagged ? 'סומן לחזרה' : 'סימון לחזרה'}
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
+        <UnclearButton id={id} state={state} change={change} />
+      </div>
     </article>
   )
 }

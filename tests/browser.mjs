@@ -44,8 +44,9 @@ try {
   await page.goto(url)
   await page.waitForSelector('.reader')
   await page.evaluate(() => document.fonts.ready)
-  assert.equal(await text('footer .dedication'), 'לעילוי נשמת יפה בת דבורה ורחמים בן ממה ז״ל')
-  assert.equal(await text('.brand'), 'אור הסוגיה')
+  assert.equal(await text('footer .dedication'), 'לעילוי נשמת יפה בת דבורה ז״ל ורחמים בן ממה ז״ל')
+  assert.equal(await text('.brandName'), 'אור הסוגיה')
+  assert.equal(await text('.brand small'), 'גמרא בהירה, צעד אחר צעד בקצב שלך')
   console.log('Reading aids and images')
   await el('.word').last().click()
   assert.ok((await text('.definition')).includes('היו'))
@@ -136,6 +137,11 @@ try {
   await layout('map')
   await close()
   for (const s of steps) {
+    assert.equal(
+      await el('main > .lessonSummary dd').count(),
+      s.index === s.lesson.steps.length - 1 ? 3 : 0,
+      s.id,
+    )
     assert.equal(await source(), [s.before, s.text, s.after].filter(Boolean).join(' '), s.id)
     const words = (await el('.reader .word').allTextContents()).map((w) =>
       plain(w).replace(/[^א-ת ]/g, ''),
@@ -153,8 +159,9 @@ try {
     assert.equal(await el('.rashi p').count(), s.comments.length)
     await layout('Rashi ' + s.id)
     await click('.next')
+    if (s.id === '4b.24') await btn('לדף ה׳').click()
   }
-  assert.match(await text('dialog h3'), /יישר כוח/)
+  assert.match(await text('dialog .modalBody > h3'), /יישר כוח/)
   await btn('לתחילת הדף').click()
   await layout('restart')
   for (const width of [320, 390, 768, 820, 1024, 1280, 1440]) {

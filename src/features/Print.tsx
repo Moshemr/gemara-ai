@@ -5,6 +5,8 @@ import {
   Download,
   FileText,
   Maximize2,
+  ZoomIn,
+  ZoomOut,
   RotateCcw,
   ListChecks,
   Printer,
@@ -12,14 +14,14 @@ import {
 } from 'lucide-react'
 import { Modal } from '../components/ui.tsx'
 import { steps, pageName, type Entry } from '../data/megillah/lessons.ts'
-import { PrintSelection, type PrintTab } from './PrintSelection.tsx'
-import { tosafotFor } from '../data/megillah/tosafot.ts'
 import {
-  printSheets,
-  type PrintSheet,
-  type TosafotLevel,
-  type TosafotMode,
-} from '../utils/printSheets.ts'
+  PrintSelection,
+  type PrintTab,
+  type PrintOptions,
+  TosafotOptions,
+  applicableLevel,
+} from './PrintSelection.tsx'
+import { printSheets, type PrintSheet } from '../utils/printSheets.ts'
 import { origin, printFor, targetFor, scopes, type Scope } from '../utils/sharing.ts'
 
 export function PrintButton({ open }: { open: () => void }) {
@@ -37,7 +39,7 @@ export function PrintButton({ open }: { open: () => void }) {
   )
 }
 
-function PageImage({ src, alt }: { src: string; alt: string }) {
+function PageImage({ src, alt, enlarge }: { src: string; alt: string; enlarge: () => void }) {
   const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading')
   if (status === 'error') {
     return (
@@ -51,18 +53,84 @@ function PageImage({ src, alt }: { src: string; alt: string }) {
     )
   }
   return (
-    <a
-      href={src}
-      target="_blank"
-      rel="noreferrer"
+    <button
+      onClick={enlarge}
+      aria-haspopup="dialog"
       className="printPaper"
       aria-busy={status === 'loading'}
-      aria-label={'הגדלת התצוגה בחלון חדש · ' + alt}
+      aria-label={'הגדלת התצוגה למסך מלא · ' + alt}
       title="הגדלת התצוגה"
     >
       <img alt={alt} src={src} onLoad={() => setStatus('ready')} onError={() => setStatus('error')} />
       <Maximize2 aria-hidden="true" />
-    </a>
+    </button>
+  )
+}
+
+function EnlargedPage({
+  src,
+  alt,
+  index,
+  count,
+  show,
+  close,
+}: {
+  src: string
+  alt: string
+  index: number
+  count: number
+  show: (page: number) => void
+  close: () => void
+}) {
+  const [scale, setScale] = useState(100)
+  return (
+    <Modal title="תצוגה מקדימה" close={close}>
+      <div className="printLarge">
+        <div key={src} className="largePaper" tabIndex={0} aria-label="עמוד מוגדל">
+          <img src={src} alt={alt} style={{ width: scale + '%' }} />
+        </div>
+        <div className="pageTools">
+          <button
+            className="icon"
+            aria-label="עמוד קודם"
+            disabled={!index}
+            onClick={() => show(index - 1)}
+          >
+            <ChevronRight />
+          </button>
+          <bdi aria-live="polite">
+            {index + 1} / {count}
+          </bdi>
+          <button
+            className="icon"
+            aria-label="עמוד הבא"
+            disabled={index + 1 === count}
+            onClick={() => show(index + 1)}
+          >
+            <ChevronLeft />
+          </button>
+          <button
+            className="icon"
+            aria-label="הקטנת עמוד"
+            disabled={scale <= 100}
+            onClick={() => setScale(scale - 50)}
+          >
+            <ZoomOut />
+          </button>
+          <button className="resetScale" aria-label="התאמה לרוחב" onClick={() => setScale(100)}>
+            <bdi>{scale}%</bdi>
+          </button>
+          <button
+            className="icon"
+            aria-label="הגדלת עמוד"
+            disabled={scale >= 300}
+            onClick={() => setScale(scale + 50)}
+          >
+            <ZoomIn />
+          </button>
+        </div>
+      </div>
+    </Modal>
   )
 }
 
@@ -179,15 +247,14 @@ export function Print({
   const [chosen, choose] = useState<Entry[]>([])
   const [tab, setTab] = useState<PrintTab>(0)
   const custom = scope === 'custom'
-  const [level, setLevel] = useState<TosafotLevel>('none')
-  const [mode, setMode] = useState<TosafotMode>('summary')
+  const [options, configure] = useState<PrintOptions>({ level: 'none', mode: 'summary' })
+  const [enlarged, enlarge] = useState(false)
+  const { mode } = options
   const { entries, path } = useMemo(
     () => (scope === 'custom' ? { entries: chosen, path: '' } : printFor(scope, entry)),
     [scope, chosen, entry],
   )
-  const available = entries.flatMap((e) => tosafotFor(e.id))
-  const recommended = available.filter((t) => t.recommended).length
-  const include = !available.length || (level === 'recommended' && !recommended) ? 'none' : level
+  const include = applicableLevel(entries, options.level)
   const sheets = useMemo(() => printSheets(entries, include, mode), [entries, include, mode])
   if (editing)
     return (
@@ -195,10 +262,12 @@ export function Print({
         <PrintSelection
           initial={chosen}
           initialTab={tab}
+          initialOptions={options}
           cancel={() => edit(false)}
-          confirm={(selection, mode) => {
+          confirm={(selection, selectedTab, selectedOptions) => {
+            configure(selectedOptions)
             choose(selection)
-            setTab(mode)
+            setTab(selectedTab)
             select('custom')
             show(0)
             edit(false)
@@ -229,121 +298,115 @@ export function Print({
     (include === 'none' ? '' : ' - תוספות ' + (mode === 'summary' ? 'בתקציר' : 'עם מקור מלא'))
   const filename = label.replace(/[\\/:*?"<>|]/g, '') + '.pdf'
   const base = portable ? origin : ''
-  const alt = 'מגילה ' + pageName(current.entry.ref) + ' · ' + current.title
+  const alt =
+    current.kind === 'cover' || current.kind === 'review'
+      ? current.title
+      : 'מגילה ' + pageName(current.entry.ref) + ' · ' + current.title
   const preview = base + current.preview
 
   return (
-    <Modal key="preview" title="דפי לימוד להדפסה" close={close}>
-      <div className="printDialog">
-        <div className="shareScopes printScopes" role="group" aria-label="מה להוריד?">
-          {(Object.keys(scopes) as Scope[]).map((s) => (
-            <button
-              key={s}
-              aria-pressed={scope === s}
-              onClick={() => {
-                if (s !== scope) {
-                  select(s)
-                  show(0)
-                }
-              }}
-            >
-              {scopes[s]}
-            </button>
-          ))}
-        </div>
-        {portable ? (
-          <a
-            className="printCustom"
-            href={targetFor('step', entry).url + '#print'}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <ListChecks aria-hidden="true" />
-            בחירה אישית ותוספות באתר
-            <ChevronLeft aria-hidden="true" />
-          </a>
-        ) : (
-          <button className="printCustom" data-selected={custom} onClick={() => edit(true)}>
-            <ListChecks aria-hidden="true" />
-            <span>{custom ? 'שינוי הבחירה' : 'בחירה אישית'}</span>
-            <small>נושאים, דפים וטווחים</small>
-            <ChevronLeft aria-hidden="true" />
-          </button>
-        )}
-        {!portable && available.length > 0 && (
-          <div className="printTosafot" role="group" aria-label="תוספות להדפסה">
-            <select
-              className="printTosafotLevel"
-              aria-label="בחירת תוספות"
-              value={include}
-              onChange={(e) => {
-                setLevel(e.target.value as TosafotLevel)
-                show(0)
-              }}
-            >
-              <option value="none">ללא תוספות</option>
-              <option value="recommended" disabled={!recommended}>
-                מומלצים בלבד ({recommended})
-              </option>
-              <option value="all">כל התוספות ({available.length})</option>
-            </select>
-            {include !== 'none' && (
-              <select
-                className="printTosafotMode"
-                aria-label="תוכן התוספות"
-                value={mode}
-                onChange={(e) => {
-                  setMode(e.target.value as TosafotMode)
-                  show(0)
+    <>
+      <Modal key="preview" title="דפי לימוד להדפסה" close={close}>
+        <div className="printDialog">
+          <div className="shareScopes printScopes" role="group" aria-label="מה להוריד?">
+            {(Object.keys(scopes) as Scope[]).map((s) => (
+              <button
+                key={s}
+                aria-pressed={scope === s}
+                onClick={() => {
+                  if (s !== scope) {
+                    select(s)
+                    show(0)
+                  }
                 }}
               >
-                <option value="summary">תקציר</option>
-                <option value="full">מקור מלא וביאור</option>
-              </select>
-            )}
+                {scopes[s]}
+              </button>
+            ))}
           </div>
-        )}
-        <div className="printDetails">
-          <h3>{title}</h3>
-          <span>
-            {(scope === 'step' || scope === 'lesson') && 'מגילה ' + range + ' · '}
-            {pageCount} · <bdi>A4</bdi>
-          </span>
-        </div>
-        <div className="printPreview">
-          <PageImage key={preview} src={preview} alt={alt} />
-        </div>
-        <div className="printPager">
-          <button
-            className="icon"
-            disabled={index === 0}
-            aria-label="העמוד הקודם בתצוגה"
-            onClick={() => show(index - 1)}
-          >
-            <ChevronRight />
-          </button>
-          <div aria-live="polite" aria-atomic="true">
-            <b className="printCount">
-              עמוד {index + 1} מתוך {count}
-            </b>
-            {count > 1 && <small>{current.title}</small>}
+          {portable ? (
+            <a
+              className="printCustom"
+              href={targetFor('step', entry).url + '#print'}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <ListChecks aria-hidden="true" />
+              בחירה אישית ותוספות באתר
+              <ChevronLeft aria-hidden="true" />
+            </a>
+          ) : (
+            <button className="printCustom" data-selected={custom} onClick={() => edit(true)}>
+              <ListChecks aria-hidden="true" />
+              <span>{custom ? 'שינוי הבחירה' : 'בחירה אישית'}</span>
+              <small>נושאים, דפים וטווחים</small>
+              <ChevronLeft aria-hidden="true" />
+            </button>
+          )}
+          {!portable && (
+            <TosafotOptions
+              entries={entries}
+              options={options}
+              onChange={(value) => {
+                configure(value)
+                show(0)
+              }}
+            />
+          )}
+          <div className="printDetails">
+            <h3>{title}</h3>
+            <span>
+              {(scope === 'step' || scope === 'lesson') && 'מגילה ' + range + ' · '}
+              {pageCount} · <bdi>A4</bdi>
+            </span>
           </div>
-          <button
-            className="icon"
-            disabled={index === count - 1}
-            aria-label="העמוד הבא בתצוגה"
-            onClick={() => show(index + 1)}
-          >
-            <ChevronLeft />
-          </button>
+          <div className="printPreview">
+            <PageImage key={preview} src={preview} alt={alt} enlarge={() => enlarge(true)} />
+          </div>
+          <div className="printPager">
+            <button
+              className="icon"
+              disabled={index === 0}
+              aria-label="העמוד הקודם בתצוגה"
+              onClick={() => show(index - 1)}
+            >
+              <ChevronRight />
+            </button>
+            <div aria-live="polite" aria-atomic="true">
+              <b className="printCount">
+                עמוד {index + 1} מתוך {count}
+              </b>
+              {count > 1 && <small>{current.title}</small>}
+            </div>
+            <button
+              className="icon"
+              disabled={index === count - 1}
+              aria-label="העמוד הבא בתצוגה"
+              onClick={() => show(index + 1)}
+            >
+              <ChevronLeft />
+            </button>
+          </div>
+          {custom || include !== 'none' ? (
+            <CustomFile key={[scope, include, mode].join('-')} sheets={sheets} filename={filename} />
+          ) : (
+            <FileActions url={base + path} filename={filename} portable={portable} />
+          )}
+          {portable && (
+            <small className="printOnline">התצוגה וההורדה מהאתר דורשות חיבור לאינטרנט.</small>
+          )}
         </div>
-        {custom || include !== 'none' ? (
-          <CustomFile key={[scope, include, mode].join('-')} sheets={sheets} filename={filename} />
-        ) : (
-          <FileActions url={base + path} filename={filename} portable={portable} />
-        )}
-        {portable && <small className="printOnline">התצוגה וההורדה מהאתר דורשות חיבור לאינטרנט.</small>}
-      </div>
-    </Modal>
+      </Modal>
+      {enlarged && (
+        <EnlargedPage
+          src={preview}
+          alt={alt}
+          index={index}
+          count={count}
+          show={show}
+          close={() => enlarge(false)}
+        />
+      )}
+    </>
   )
 }

@@ -1,4 +1,4 @@
-import { brand } from '../brand.ts'
+import { brand, slogan, dedication } from '../brand.ts'
 import { pageName, steps, type Entry } from '../data/megillah/lessons.ts'
 
 export const origin = 'https://gemara-ai.moshikorr.workers.dev'
@@ -82,11 +82,12 @@ export function targetFor(scope: Scope, current: Entry) {
   const url = origin + path
   const imagePath = path + 'card.jpg'
   const message = [
-    '📖 *' + brand + ' | ' + pageTitle + '*',
+    '📖 *' + brand + ' | ' + pageTitle + '*\n' + slogan,
     '*' + title + '*\n' + subtitle,
     '״' + quote + '״',
     '💡 ' + explanation,
     'נוסח הגמרא מתוך ספריא · מהדורת ויליאם דוידסון',
+    dedication,
     'להמשך הלימוד 👇\n' + url,
   ].join('\n\n')
   return { scope, entry, path, url, imagePath, title, subtitle, pageTitle, quote, explanation, message }

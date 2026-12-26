@@ -2,20 +2,43 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { loadImage } from '@napi-rs/canvas'
 import { PDFDocument, PDFName } from 'pdf-lib'
-import { brand, dedication } from '../src/brand.ts'
+import { brand, dedication, slogan } from '../src/brand.ts'
 import { steps } from '../src/data/megillah/lessons.ts'
 import { tosafot } from '../src/data/megillah/tosafot.ts'
-import { sheet, tosafotSheet } from '../scripts/print/template.mjs'
+import { dafPoints, lessonSummaries } from '../src/data/megillah/summaries.ts'
+import { studyMasters } from '../src/utils/printSheets.ts'
+import { studySheet, tosafotSheet } from '../scripts/print/template.mjs'
 
 const root = 'dist/pdf/megillah/'
 const escape = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 function checkIdentity(html) {
   assert.ok(html.includes(brand))
   assert.equal(html.split(dedication).length, 2, 'One dedication per page')
+  assert.equal(html.split(escape(slogan)).length, 2, 'One slogan per page')
 }
 
 assert.equal(steps.length, 74)
-for (const entry of steps) checkIdentity(sheet(entry))
+for (const page of studyMasters.flat()) {
+  const html = studySheet(page)
+  checkIdentity(html)
+  assert.equal(html.includes('class="recap"'), page.kind === 'lesson')
+  if (page.kind === 'lesson') {
+    const { question, conclusion, open } = lessonSummaries[page.entry.lesson.steps[0].id]
+    for (const text of [question, conclusion, open]) assert.ok(html.includes(escape(text)))
+  }
+  if (page.kind === 'review') {
+    const daf = page.entry.ref.match(/^\d+/)[0]
+    const topics = steps.filter((entry) => !entry.index && entry.ref.match(/^\d+/)[0] === daf)
+    assert.equal(dafPoints[daf].length, 5)
+    assert.equal(html.match(/<li>/g).length, 5 + topics.length)
+    for (const point of dafPoints[daf]) assert.ok(html.includes(escape(point)))
+    for (const entry of topics) {
+      const summary = lessonSummaries[entry.id]
+      assert.ok(html.includes(escape(summary.review)))
+      assert.ok(!html.includes(escape(summary.answer)))
+    }
+  }
+}
 assert.equal(tosafot.length, 20)
 for (const mode of ['summary', 'full']) {
   const pdf = await PDFDocument.load(readFileSync(root + 'source/tosafot-' + mode + '.pdf'))

@@ -6,7 +6,8 @@ import { brand } from '../../src/brand.ts'
 import { allTargets, printFor } from '../../src/utils/sharing.ts'
 import { steps } from '../../src/data/megillah/lessons.ts'
 import { tosafot } from '../../src/data/megillah/tosafot.ts'
-import { sheet, styles, tosafotSheet } from './template.mjs'
+import { printSheets, studyMasters } from '../../src/utils/printSheets.ts'
+import { studySheet, styles, tosafotSheet } from './template.mjs'
 
 function save(path, buffer) {
   const file = 'dist' + path
@@ -32,7 +33,7 @@ async function launch() {
 
 // Use the same layout for individual and combined downloads. Keep every
 // study step or commentary together on one sheet, with room for credits.
-function typeset() {
+function typeset(keys) {
   const sheets = [...document.querySelectorAll('.sheet')]
   for (const element of sheets) {
     const bounds = (sel) => element.querySelector(sel).getBoundingClientRect()
@@ -50,16 +51,16 @@ function typeset() {
     if (overflow)
       throw new Error(element.dataset.id + ': overflow in ' + overflow.outerHTML.slice(0, 90))
   }
-  window.sheets = new Map(sheets.map((s) => [s.dataset.id, s]))
+  window.sheets = new Map(sheets.map((s, i) => [keys?.[i] ?? s.dataset.id, s]))
 }
-async function arrange(page, sheets) {
+async function arrange(page, sheets, keys) {
   await page.setContent(
     `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><style>${styles}</style></head><body>${sheets.join('')}</body></html>`,
   )
   await page.evaluate(async () => {
     await document.fonts.ready
   })
-  await page.evaluate(typeset)
+  await page.evaluate(typeset, keys)
 }
 
 // The client copies insert pages by their index in the canonical Tosafot array.
@@ -86,42 +87,42 @@ const browser = await launch()
 try {
   const page = await browser.newPage({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 1.35 })
   await page.emulateMedia({ media: 'print' })
-  await arrange(page, steps.map(sheet))
-  const targets = allTargets()
-  for (const target of targets) {
-    const { entries, previews, path } = printFor(target.scope, target.entry)
-    const preview = target.scope === 'step'
+  const layouts = studyMasters.flat()
+  await arrange(
+    page,
+    layouts.map(studySheet),
+    layouts.map((s) => s.preview),
+  )
+  async function render(layouts, title, numbered) {
     await page.evaluate(
-      ({ title, ids, preview }) => {
+      ({ title, keys, numbered }) => {
         document.title = title
         document.body.replaceChildren(
-          ...ids.map((id, i) => {
-            const element = window.sheets.get(id)
-            element.querySelector('footer b').textContent = preview ? '' : 'עמוד ' + (i + 1)
+          ...keys.map((key, i) => {
+            const element = window.sheets.get(key)
+            element.querySelector('footer b').textContent = numbered ? 'עמוד ' + (i + 1) : ''
             return element
           }),
         )
       },
-      {
-        title: brand + ' · ' + target.pageTitle + ' · ' + target.title,
-        ids: entries.map((e) => e.id),
-        preview,
-      },
+      { title, keys: layouts.map((s) => s.preview), numbered },
     )
-    if (preview) {
-      save(previews[0], await page.screenshot({ type: 'jpeg', quality: 84 }))
-      await page.locator('footer b').evaluate((el) => {
-        el.textContent = 'עמוד 1'
-      })
+  }
+
+  for (const master of studyMasters) {
+    await render(master, brand + ' · מסכת מגילה', false)
+    const sheets = page.locator('.sheet')
+    for (const { index, preview } of master) {
+      save(preview, await sheets.nth(index).screenshot({ type: 'jpeg', quality: 84 }))
     }
-    await print(page, path, entries.length)
-    // Custom collections copy these pages and add their own consecutive numbers.
-    if (target.scope === 'daf') {
-      await page.locator('footer b').evaluateAll((labels) => {
-        for (const label of labels) label.textContent = ''
-      })
-      await print(page, path.replace('/daf/', '/source/'), entries.length)
-    }
+    await print(page, '/pdf/megillah/source/' + master[0].source + '.pdf', master.length)
+  }
+  const targets = allTargets()
+  for (const target of targets) {
+    const { entries, path } = printFor(target.scope, target.entry)
+    const packet = printSheets(entries)
+    await render(packet, brand + ' · ' + target.pageTitle + ' · ' + target.title, true)
+    await print(page, path, packet.length)
   }
   await printInserts(page, 'summary')
   await printInserts(page, 'full')
@@ -129,7 +130,7 @@ try {
     'Printed ' +
       targets.length +
       ' A4 study PDFs, ' +
-      steps.length +
+      layouts.length +
       ' study previews and two sets of ' +
       tosafot.length +
       ' Tosafot inserts',

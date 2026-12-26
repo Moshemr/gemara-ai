@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { brand, dedication } from './brand.ts'
+import { brand, dedication, slogan } from './brand.ts'
 import { tosafot } from './data/megillah/tosafot.ts'
 import { createRoot } from 'react-dom/client'
 import {
@@ -25,6 +25,7 @@ import '@fontsource-variable/heebo'
 import { pageName, steps, lessons, type Entry } from './data/megillah/lessons.ts'
 import { Panels, type Panel } from './features/Panels.tsx'
 import { Visuals } from './features/Visuals.tsx'
+import { LessonSummary } from './features/Summary.tsx'
 import { Reader } from './features/Reader.tsx'
 import { useProgress, type Change } from './utils/state.ts'
 import { Share } from './features/Share.tsx'
@@ -36,6 +37,7 @@ import { guideFor } from './data/megillah/dialogue.ts'
 import './styles/style.css'
 import './styles/guide.css'
 import './styles/print.css'
+import './styles/study.css'
 
 const navigation = [
   ['לימוד', BookOpen, null],
@@ -99,6 +101,8 @@ function App() {
   const active = guide.turns[turn] ? turn : 0
   const mode = state.mode ?? 'guided'
   const last = index === lesson.steps.length - 1
+  const endOfDaf =
+    entry.ref.split('.')[0].slice(0, -1) !== steps[pos + 1]?.ref.split('.')[0].slice(0, -1)
   function jump(target: string, index: number) {
     showFlow(false)
     if (target !== id) go(target)
@@ -124,7 +128,7 @@ function App() {
   }
   function advance() {
     if (!state.done.includes(id)) change({ done: [...state.done, id] })
-    if (pos === steps.length - 1) open('finish')
+    if (endOfDaf) open('finish')
     else go(steps[pos + 1].id)
   }
   useEffect(() => {
@@ -157,7 +161,10 @@ function App() {
             }}
           >
             <img src="/book.svg" alt="" />
-            {brand}
+            <span className="brandText">
+              <span className="brandName">{brand}</span>
+              <small>{slogan}</small>
+            </span>
           </button>
           <nav className={menu ? 'visible' : ''} aria-label="תפריט ראשי">
             {navigation.map(([name, Icon, target]) => (
@@ -266,6 +273,7 @@ function App() {
             </aside>
           )}
         </div>
+        {last && <LessonSummary lesson={lesson} finish={endOfDaf ? () => open('finish') : undefined} />}
         <div className="controls">
           <button className="secondary prev" disabled={pos === 0} onClick={() => go(steps[pos - 1].id)}>
             <ArrowRight />
@@ -286,7 +294,7 @@ function App() {
             <ChevronDown />
           </button>
           <button className="primary next" onClick={advance}>
-            {pos === steps.length - 1 ? (
+            {endOfDaf ? (
               <>
                 סיום הדף
                 <Check />

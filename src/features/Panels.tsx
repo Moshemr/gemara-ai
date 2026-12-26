@@ -1,3 +1,4 @@
+import { summaries, LessonSummary, DafSummary } from './Summary.tsx'
 import { tosafot } from '../data/megillah/tosafot.ts'
 import { ShareButton } from './Share.tsx'
 import { type Scope } from '../utils/sharing.ts'
@@ -41,7 +42,7 @@ const headings = {
   settings: 'הגדרות תצוגה',
   search: 'חיפוש בדפים ד׳–ה׳',
   sources: 'מקורות וקרדיטים',
-  finish: 'סיום דף ה׳',
+  finish: 'סיום הדף',
   page: 'בחירת עמוד',
 }
 export type Panel = keyof typeof headings
@@ -119,7 +120,30 @@ const normalized = (s: string) =>
     .trim()
 function Find({ go, goTosafot }: Pick<Props, 'go' | 'goTosafot'>) {
   const [query, set] = useState('')
+  const [selected, select] = useState<(typeof summaries)[number]>()
+  if (selected)
+    return (
+      <div className="summaryMatch">
+        <button className="textButton" onClick={() => select(undefined)}>
+          חזרה לתוצאות
+        </button>
+        {selected.lesson ? (
+          <>
+            <h3>{selected.title}</h3>
+            <LessonSummary lesson={selected.lesson} />
+            <button className="primary" onClick={() => go(selected.lesson!.steps[0].id)}>
+              לימוד הסוגיה <ArrowLeft />
+            </button>
+          </>
+        ) : (
+          <DafSummary daf={selected.daf} go={go} />
+        )}
+      </div>
+    )
   const key = normalized(query)
+  const summaryMatches = key
+    ? summaries.filter((s) => normalized([s.caption, s.title, s.text].join(' ')).includes(key))
+    : []
   const matches = key
     ? steps.filter((s) =>
         normalized(
@@ -154,7 +178,7 @@ function Find({ go, goTosafot }: Pick<Props, 'go' | 'goTosafot'>) {
         ).includes(key),
       )
     : []
-  const total = matches.length + commentMatches.length
+  const total = matches.length + commentMatches.length + summaryMatches.length
   return (
     <>
       <label className="search">
@@ -164,7 +188,7 @@ function Find({ go, goTosafot }: Pick<Props, 'go' | 'goTosafot'>) {
           aria-label="חיפוש"
           type="search"
           value={query}
-          placeholder="חיפוש בגמרא, ברש״י, בתוספות ובביאור"
+          placeholder="חיפוש מילה או ביטוי"
           onChange={(e) => set(e.target.value)}
         />
       </label>
@@ -191,16 +215,40 @@ function Find({ go, goTosafot }: Pick<Props, 'go' | 'goTosafot'>) {
               <ChevronLeft />
             </button>
           ))}
+          {summaryMatches.map((item) => (
+            <button
+              key={item.title}
+              className="listRow summaryResult"
+              onClick={(e) => {
+                e.currentTarget.closest('dialog')?.scrollTo(0, 0)
+                select(item)
+              }}
+            >
+              <span>
+                <small>{item.caption}</small>
+                <b>{item.title}</b>
+              </span>
+              <ChevronLeft />
+            </button>
+          ))}
         </>
       ) : (
         <div className="actions">
-          {['תוספות', 'מוקפות חומה', 'ולשנותה', 'יום הכניסה', 'רב יוסף', 'טבריא', 'עשרה בטלנין'].map(
-            (w) => (
-              <button key={w} className="secondary" onClick={() => set(w)}>
-                {w}
-              </button>
-            ),
-          )}
+          <p className="searchHelp">חיפוש בגמרא, ברש״י, בתוספות, בביאור ובסיכומים</p>
+          {[
+            'סיכום',
+            'תוספות',
+            'מוקפות חומה',
+            'ולשנותה',
+            'יום הכניסה',
+            'רב יוסף',
+            'טבריא',
+            'עשרה בטלנין',
+          ].map((w) => (
+            <button key={w} className="secondary" onClick={() => set(w)}>
+              {w}
+            </button>
+          ))}
         </div>
       )}
     </>
@@ -221,15 +269,38 @@ export function Panels({ panel, entry, open, share, state, change, go, goTosafot
   const currentSteps = steps.filter((s) => s.ref.split('.')[0].slice(0, -1) === daf)
   const currentLessons = [...new Set(currentSteps.map((s) => s.lesson))]
   const completed = currentSteps.filter((s) => state.done.includes(s.id)).length
+  const nextDaf = folios[folios.indexOf(daf) + 1]
+  const nextEntry = nextDaf && steps.find((s) => s.ref.startsWith(nextDaf + 'a.'))
+  const dafTitle = 'דף ' + dafNumber(Number(daf))
   const incomplete = currentSteps.find((s) => !state.done.includes(s.id))
   return (
-    <Modal key={panel} title={headings[panel]} close={close} wide={panel === 'full'}>
+    <Modal
+      key={panel}
+      title={panel === 'finish' ? 'סיום ' + dafTitle : headings[panel]}
+      close={close}
+      wide={panel === 'full'}
+    >
       {panel === 'map' && (
         <>
-          <div className="row">
-            <h3>מסכת מגילה</h3>
+          <h3>מסכת מגילה</h3>
+          <div className="studyTotals">
             <span>
-              {state.done.length} מתוך {steps.length} שלבים
+              גמרא{' '}
+              <b>
+                {state.done.length} מתוך {steps.length}
+              </b>
+              <progress max={steps.length} value={state.done.length} aria-label="התקדמות בשלבי הגמרא" />
+            </span>
+            <span>
+              תוספות{' '}
+              <b>
+                {state.tosafotDone.length} מתוך {tosafot.length}
+              </b>
+              <progress
+                max={tosafot.length}
+                value={state.tosafotDone.length}
+                aria-label="התקדמות בתוספות במסכת"
+              />
             </span>
           </div>
           <div className="options" role="group" aria-label="בחירת דף במפה">
@@ -328,10 +399,17 @@ export function Panels({ panel, entry, open, share, state, change, go, goTosafot
               </section>
             )
           })}
+          <LessonSummary lesson={entry.lesson} />
         </>
       )}
       {panel === 'review' && (
-        <Review currentSteps={currentSteps} state={state} go={go} change={change} />
+        <Review
+          goTosafot={goTosafot}
+          currentSteps={currentSteps}
+          state={state}
+          go={go}
+          change={change}
+        />
       )}
       {panel === 'notes' && (
         <Notebook
@@ -446,12 +524,18 @@ export function Panels({ panel, entry, open, share, state, change, go, goTosafot
       )}
       {panel === 'finish' && (
         <>
-          <h3>{incomplete ? 'הגעת לסוף דף ה׳' : 'יישר כוח! השלמת את דף ה׳'}</h3>
+          <h3>{incomplete ? 'הגעת לסוף ' + dafTitle : 'יישר כוח! השלמת את ' + dafTitle}</h3>
           <p>
             השלמת {completed} מתוך {currentSteps.length} שלבי לימוד בדף זה.
           </p>
           <progress max={currentSteps.length} value={completed} aria-label="התקדמות בדף" />
           <div className="actions">
+            {nextEntry && (
+              <button className="primary" onClick={() => go(nextEntry.id)}>
+                לדף {dafNumber(Number(nextDaf))}
+                <ArrowLeft aria-hidden="true" />
+              </button>
+            )}
             <ShareButton onClick={() => share('daf')} />
             {incomplete && (
               <button className="primary" onClick={() => go(incomplete.id)}>
@@ -465,6 +549,7 @@ export function Panels({ panel, entry, open, share, state, change, go, goTosafot
               לתחילת הדף
             </button>
           </div>
+          <DafSummary daf={daf} go={go} />
         </>
       )}
     </Modal>

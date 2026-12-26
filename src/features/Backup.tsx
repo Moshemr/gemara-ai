@@ -55,7 +55,7 @@ export function Backup({ state, change }: { state: Progress; change: Change }) {
       <h3>גיבוי והעברה</h3>
       <p className="muted">
         המחברת נשמרת בדפדפן הזה בלבד. למעבר למכשיר או לאתר אחר, ייצאו קובץ וייבאו אותו שם. הקובץ כולל את
-        ההתקדמות וההערות האישיות בגמרא ובתוספות.
+        ההתקדמות, הסימונים וההערות האישיות בגמרא ובתוספות.
       </p>
       <div className="actions">
         <button className="secondary" onClick={download}>
@@ -84,12 +84,16 @@ export function Backup({ state, change }: { state: Progress; change: Change }) {
           <p>
             {count(Object.keys(merge.data.notes).length, 'הערה אחת', 'הערות')} לגמרא ·{' '}
             {count(merge.data.saved.length, 'סימנייה אחת', 'סימניות')} ·{' '}
-            {count(merge.data.done.length, 'שלב אחד שנלמד', 'שלבים שנלמדו')} · {merge.data.review.length}{' '}
-            לחזרה
+            {count(merge.data.done.length, 'שלב אחד שנלמד', 'שלבים שנלמדו')}
           </p>
           <p>
             {count(Object.keys(merge.data.tosafotNotes).length, 'הערה אחת', 'הערות')} לתוספות ·{' '}
             {count(merge.data.tosafotDone.length, 'פירוש תוספות אחד שנלמד', 'פירושי תוספות שנלמדו')}
+          </p>
+          <p>
+            {count(merge.data.review.length, 'סימון אחד', 'סימונים')} לחזרה ·{' '}
+            {count(merge.data.unclear.length + merge.data.tosafotUnclear.length, 'סימון אחד', 'סימונים')}{' '}
+            ״לא הבנתי״
           </p>
           {merge.conflicts > 0 && <p>נמצאו הערות שונות לאותו קטע. שני הנוסחים יישמרו זה לצד זה.</p>}
           <p>הגדרות התצוגה ומקום הלימוד יילקחו מהגיבוי.</p>

@@ -32,7 +32,7 @@ export function parseBackup(text: string): Progress {
     throw new Error('Unsupported backup')
   }
   const { current, saved, done, review, notes, size, vowels, explain, mode } = file.data
-  const { tosafotDone = [], tosafotNotes = {} } = file.data
+  const { unclear = [], tosafotUnclear = [], tosafotDone = [], tosafotNotes = {} } = file.data
   if (
     !isStep(current) ||
     typeof size !== 'number' ||
@@ -47,6 +47,8 @@ export function parseBackup(text: string): Progress {
     current,
     saved: readList(saved),
     review: readList(review),
+    unclear: readList(unclear),
+    tosafotUnclear: readList(tosafotUnclear, isTosafot),
     done: readList(done),
     notes: readNotes(notes),
     tosafotDone: readList(tosafotDone, isTosafot),
@@ -84,6 +86,8 @@ export function mergeBackup(local: Progress, incoming: Progress) {
     saved: union(local.saved, incoming.saved),
     done: union(local.done, incoming.done),
     review: union(local.review, incoming.review),
+    unclear: union(local.unclear, incoming.unclear),
+    tosafotUnclear: union(local.tosafotUnclear, incoming.tosafotUnclear),
     tosafotDone: union(local.tosafotDone, incoming.tosafotDone),
     tosafotNotes: mergeNotes(local.tosafotNotes, incoming.tosafotNotes),
   }

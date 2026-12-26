@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react'
+import { tosafotFor } from '../data/megillah/tosafot.ts'
+import type { TosafotLevel, TosafotMode } from '../utils/printSheets.ts'
 import { ArrowLeft, BookOpen, Layers3, Files } from 'lucide-react'
 import { steps, pageName, type Entry } from '../data/megillah/lessons.ts'
 import {
@@ -61,17 +63,80 @@ function Choice({
   )
 }
 
+export type PrintOptions = { level: TosafotLevel; mode: TosafotMode }
+
+function counts(entries: Entry[]) {
+  const available = entries.flatMap((e) => tosafotFor(e.id))
+  return { total: available.length, recommended: available.filter((t) => t.recommended).length }
+}
+export function applicableLevel(entries: Entry[], level: TosafotLevel) {
+  const { total, recommended } = counts(entries)
+  return !total || (level === 'recommended' && !recommended) ? 'none' : level
+}
+export function TosafotOptions({
+  entries,
+  options,
+  onChange,
+  selecting = false,
+}: {
+  entries: Entry[]
+  options: PrintOptions
+  onChange: (value: PrintOptions) => void
+  selecting?: boolean
+}) {
+  const { total, recommended } = counts(entries)
+  if (!total && !selecting) return null
+  const include = applicableLevel(entries, options.level)
+  return (
+    <div className="printTosafot" role="group" aria-label="תוספות להדפסה">
+      <select
+        className="printTosafotLevel"
+        aria-label="בחירת תוספות"
+        disabled={!total}
+        value={include}
+        onChange={(e) => onChange({ ...options, level: e.target.value as TosafotLevel })}
+      >
+        <option value="none">
+          {total
+            ? 'ללא תוספות'
+            : entries.length
+              ? 'אין תוספות בבחירה זו'
+              : 'תוספות · בחרו תחילה חומר ללימוד'}
+        </option>
+        <option value="recommended" disabled={!recommended}>
+          מומלצים בלבד ({recommended})
+        </option>
+        <option value="all">כל התוספות ({total})</option>
+      </select>
+      {include !== 'none' && (
+        <select
+          className="printTosafotMode"
+          aria-label="תוכן התוספות"
+          value={options.mode}
+          onChange={(e) => onChange({ ...options, mode: e.target.value as TosafotMode })}
+        >
+          <option value="summary">תקציר</option>
+          <option value="full">מקור מלא וביאור</option>
+        </select>
+      )}
+    </div>
+  )
+}
+
 export function PrintSelection({
   initial,
   initialTab,
+  initialOptions,
   cancel,
   confirm,
 }: {
   initial: Entry[]
   initialTab: PrintTab
+  initialOptions: PrintOptions
   cancel: () => void
-  confirm: (entries: Entry[], tab: PrintTab) => void
+  confirm: (entries: Entry[], tab: PrintTab, options: PrintOptions) => void
 }) {
+  const [options, configure] = useState(initialOptions)
   const [tab, setTab] = useState(initialTab)
   const [selected, select] = useState<Set<string>>(() => new Set(initial.map((e) => e.id)))
   const [range, setRange] = useState<string | null>(null)
@@ -118,7 +183,7 @@ export function PrintSelection({
       </div>
       {tab === 2 && (
         <div className="rangeInput">
-          <label htmlFor="sheetNumbers">מספרי עמודים בחוברת המלאה ללא תוספות</label>
+          <label htmlFor="sheetNumbers">מספרי שלבי הלימוד בחוברת הבסיסית</label>
           <input
             className="selectionPages"
             id="sheetNumbers"
@@ -134,7 +199,7 @@ export function PrintSelection({
           <small id="rangeHint" role={invalid ? 'alert' : undefined}>
             {invalid
               ? 'יש להזין מספרים או טווחים בין 1 ל־' + steps.length + ' ולהפריד בפסיקים.'
-              : 'אפשר להקליד טווחים או לסמן שלבי לימוד ברשימה.'}
+              : 'המספרים ברשימה אינם כוללים שער, סיכומי דף ותוספות.'}
           </small>
         </div>
       )}
@@ -161,6 +226,7 @@ export function PrintSelection({
             </Choice>
           ))}
       </div>
+      <TosafotOptions entries={checked} options={options} onChange={configure} selecting />
       <div className="selectionFooter">
         <button className="secondary" onClick={cancel}>
           ביטול
@@ -168,7 +234,9 @@ export function PrintSelection({
         <button
           className="primary selectionConfirm"
           disabled={!checked.length || invalid}
-          onClick={() => confirm(checked, tab)}
+          onClick={() =>
+            confirm(checked, tab, { ...options, level: applicableLevel(checked, options.level) })
+          }
         >
           לתצוגה מקדימה
           <ArrowLeft aria-hidden="true" />

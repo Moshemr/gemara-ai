@@ -1,4 +1,4 @@
-import { brand } from '../src/brand.ts'
+import { brand, slogan, dedication } from '../src/brand.ts'
 // Static pages so link preview crawlers get the same lesson as the reader, without running JS.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createCanvas, GlobalFonts, loadImage } from '@napi-rs/canvas'
@@ -128,19 +128,21 @@ function card(target) {
   box(0, 0, 1200, 1200, cream)
   box(0, 0, 1200, 106, navy)
   ctx.drawImage(book, 1060, 16, 78, 70)
-  text(brand, 1036, 52, 330, 54, { align: 'right', color: cream, font: 'FrankShare', weight: 750 })
-  text(target.pageTitle, 60, 54, 650, 36, { align: 'left', color: gold })
+  text(brand, 1036, 34, 350, 48, { align: 'right', color: cream, font: 'FrankShare', weight: 750 })
+  text(slogan, 1036, 80, 534, 29, { align: 'right', color: cream, weight: 450 })
+  text(target.pageTitle, 60, 54, 425, 36, { align: 'left', color: gold })
   illustration(target)
   box(0, 504, 1200, 6, gold)
   text(target.title, 600, 582, 1100, 74, { font: 'FrankShare', weight: 750 })
   text(target.subtitle, 600, 656, 1080, 34, { color: '#896124' })
   text(target.quote, 600, 808, 1070, 55, { font: 'FrankShare', weight: 550, lines: 3 })
   box(0, 952, 1200, 248, navy)
-  text(target.explanation, 1142, 1050, 866, 36, { align: 'right', color: cream, weight: 400, lines: 3 })
-  text('גמרא מתוך ספריא · מהדורת ויליאם דוידסון · סרקו ללימוד', 1142, 1150, 866, 27, {
+  text(target.explanation, 1142, 1034, 866, 34, { align: 'right', color: cream, weight: 400, lines: 3 })
+  text('גמרא מתוך ספריא · מהדורת ויליאם דוידסון · סרקו ללימוד', 1142, 1126, 866, 26, {
     align: 'right',
     color: gold,
   })
+  text(dedication, 1142, 1168, 866, 30, { align: 'right', color: cream, font: 'FrankShare' })
   const qr = QRCode.create(target.url, { errorCorrectionLevel: 'M' }).modules
   const unit = Math.floor(214 / (qr.size + 8))
   const len = unit * (qr.size + 8)
@@ -165,7 +167,7 @@ for (const target of targets) {
   if (jpg.length > 300000) throw new Error('Image too large ' + path)
   writeFileSync('dist' + imagePath, jpg)
   const name = title + ' | ' + pageTitle
-  const description = subtitle + ' · ' + explanation
+  const description = slogan + ' · ' + subtitle + ' · ' + explanation
   const properties = {
     'og:type': 'article',
     'og:locale': 'he_IL',
@@ -177,7 +179,7 @@ for (const target of targets) {
     'og:image:type': 'image/jpeg',
     'og:image:width': '1200',
     'og:image:height': '1200',
-    'og:image:alt': title + ' · ' + quote,
+    'og:image:alt': title + ' · ' + quote + ' · ' + slogan + ' · ' + dedication,
   }
   const tags = [
     '<title>' + escape(name) + ' · ' + brand + '</title>',

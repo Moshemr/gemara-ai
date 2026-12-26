@@ -1,0 +1,100 @@
+.studyReview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-top: auto;
+}
+.studyReview .questionBox {
+  display: contents;
+}
+.studyReview .questionBox > button,
+.studyReview .questionBox > div {
+  background: var(--bluewash);
+  border-radius: 11px;
+}
+.studyReview .questionBox > div {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  padding-top: 14px;
+}
+.studyReview .unclearToggle {
+  grid-column: 2;
+  grid-row: 1;
+}
+.unclearToggle {
+  min-height: 42px;
+  gap: 6px;
+  padding: 7px 13px;
+  border: 1px solid #deceaf;
+  border-radius: 11px;
+  color: #755221;
+  background: #fffbf3;
+  font-size: 15px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.unclearToggle:hover {
+  background: #f8eedb;
+}
+.unclearToggle[aria-pressed='true'] {
+  background: #81551b;
+  color: white;
+  border-color: #81551b;
+}
+.unclearToggle .lucide {
+  width: 18px;
+  height: 18px;
+}
+.reviewBadges {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.reviewBadges span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 15px;
+  font-weight: 550;
+  border-radius: 20px;
+  padding: 4px 11px;
+  color: #254968;
+  background: var(--bluewash);
+}
+.reviewBadges .lucide {
+  width: 16px;
+  height: 16px;
+}
+.reviewBadges .unclearBadge {
+  color: #755221;
+  background: #f8eedb;
+}
+@media (max-width: 480px) {
+  .flash .actions:has(:nth-child(3)) {
+    gap: 8px 18px;
+    margin-block: 18px;
+  }
+  .studyReview .unclearToggle {
+    padding-inline: 9px;
+  }
+  .studyReview .questionBox > button {
+    gap: 4px;
+    padding-inline: 9px;
+  }
+  .studyReview .questionBox span {
+    gap: 5px;
+  }
+  .studyReview .questionBox > button .lucide {
+    width: 17px;
+    height: 17px;
+  }
+}
+@media (max-width: 365px) {
+  .studyReview .questionBox > button {
+    font-size: 15px;
+  }
+  .studyReview .questionBox span:has(.lucide-rotate-ccw) .lucide:first-child {
+    display: none;
+  }
+}

@@ -4,6 +4,8 @@ import { loadImage } from '@napi-rs/canvas'
 import { decodePDFRawStream, PDFArray, PDFDocument, PDFName } from 'pdf-lib'
 import { chromium } from 'playwright-core'
 import { steps } from '../src/data/megillah/lessons.ts'
+import { printSheets, studyMasters } from '../src/utils/printSheets.ts'
+import { brand } from '../src/brand.ts'
 import { allTargets, origin, printFor, scopes, targetFor } from '../src/utils/sharing.ts'
 
 const url = process.env.APP_URL ?? 'http://localhost:4173'
@@ -12,6 +14,14 @@ function embeddedFont(page) {
   const fonts = lookup(page.node.Resources(), 'Font')
   return fonts?.keys().some((key) => {
     const font = fonts.lookup(key)
+    // Chromium can embed the entire Hebrew face as Type 3 glyph streams.
+    if (lookup(font, 'Subtype')?.toString() === '/Type3') {
+      const glyphs = lookup(font, 'CharProcs')
+      return (
+        lookup(font, 'ToUnicode')?.getContentsSize() > 0 &&
+        glyphs?.keys().some((glyph) => glyphs.lookup(glyph).getContentsSize() > 0)
+      )
+    }
     const base = lookup(font, 'DescendantFonts')?.lookup(0) ?? font
     const descriptor = lookup(base, 'FontDescriptor')
     return ['FontFile', 'FontFile2', 'FontFile3'].some(
@@ -22,9 +32,23 @@ function embeddedFont(page) {
 
 async function checkPDF({ path, entries }) {
   const doc = await PDFDocument.load(readFileSync('dist' + path))
-  assert.equal(doc.getPageCount(), entries.length, path)
+  const packet = printSheets(entries)
+  assert.equal(doc.getPageCount(), packet.length, path)
+  assert.equal(packet.length, entries.length + (path.includes('/daf/') ? 2 : 0))
+  assert.ok(doc.getTitle().includes(brand))
   for (const [index, sheet] of doc.getPages().entries()) {
-    const label = path + ' ' + entries[index].id
+    const layout = packet[index]
+    const label = path + ' ' + layout.title
+    if (layout.kind === 'step' || layout.kind === 'lesson') {
+      const links = sheet.node.Annots()
+      const urls = Array.from({ length: links.size() }, (_, i) =>
+        lookup(lookup(links.lookup(i), 'A'), 'URI').decodeText(),
+      )
+      assert.ok(
+        urls.includes('https://www.sefaria.org/Megillah.' + layout.entry.ref + '?lang=he'),
+        label,
+      )
+    }
     const { width, height } = sheet.getSize()
     assert.ok(
       Math.abs(width - 595.28) < 2 && Math.abs(height - 841.89) < 2,
@@ -71,6 +95,8 @@ for (const { scope, entry } of allTargets()) {
 }
 assert.equal(files.size, 101)
 assert.equal(images.size, 74)
+for (const layout of studyMasters.flat()) images.add(layout.preview)
+assert.equal(images.size, 96)
 for (const path of images) {
   const bytes = readFileSync('dist' + path)
   assert.equal(bytes.readUInt16BE(), 0xffd8, path)
@@ -80,7 +106,7 @@ for (const path of images) {
     'Expected A4 preview in ' + path,
   )
 }
-console.log('Checked 101 PDF files, their page counts, embedded fonts and 74 JPEG previews')
+console.log('Checked 101 PDF files, their page counts, embedded fonts and 96 JPEG previews')
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',
@@ -126,15 +152,16 @@ try {
   await dialog.waitFor()
   assert.ok(!(await dialog.textContent()).includes(note))
   async function checkPreview(group, i) {
+    const packet = printSheets(group.entries)
     const preview = await el('.printPreview img').evaluate(async (img) => {
       await img.decode()
       return img.currentSrc
     })
-    assert.equal(preview, new URL(group.previews[i], url).href)
+    assert.equal(preview, new URL(packet[i].preview, url).href)
     assert.ok(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1))
     assert.deepEqual((await el('.printCount').textContent()).match(/\d+/g).map(Number), [
       i + 1,
-      group.entries.length,
+      packet.length,
     ])
   }
 
@@ -149,6 +176,21 @@ try {
         ['4a.11', '4b.1', '4b.2', '4b.3', '4b.4'],
       )
       assert.ok(await prev.isDisabled())
+      await el('.printPaper').click()
+      await el('.largePaper img').evaluate(async (img) => img.decode())
+      await btn('הגדלת עמוד').click()
+      assert.ok(await el('.largePaper').evaluate((node) => node.scrollWidth > node.clientWidth))
+      await btn('עמוד הבא').click()
+      assert.equal(
+        await el('.largePaper img').getAttribute('src'),
+        printSheets(group.entries)[1].preview,
+      )
+      await btn('התאמה לרוחב').click()
+      assert.equal(await el('.resetScale').textContent(), '100%')
+      await btn('עמוד קודם').click()
+      await page.keyboard.press('Escape')
+      await el('.printLarge').waitFor({ state: 'hidden' })
+      await checkPreview(group, 0)
       for (let i = 1; i < group.entries.length; i++) {
         await next.click()
         await checkPreview(group, i)
