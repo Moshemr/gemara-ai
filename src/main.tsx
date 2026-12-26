@@ -43,7 +43,7 @@ const navigation = [
   ['לימוד', BookOpen, null],
   ['מפת המסכת', Map, 'map'],
   ['המחברת שלי', NotebookPen, 'notes'],
-  ['חזרה', RotateCcw, 'review'],
+  ['חזרה על הלימוד', RotateCcw, 'review'],
 ] as const
 function useCompact() {
   const [query] = useState(() => window.matchMedia('(max-width: 790px)'))

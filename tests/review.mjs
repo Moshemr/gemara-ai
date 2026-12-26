@@ -32,7 +32,7 @@ async function check(width) {
   const question = () => dialog.locator('.flash h3').textContent()
   const layout = async () => {
     const selectors =
-      'body,.studyReview,.questionBox>button,.tosafotActions,.modalBody,.flash,.flash .row'
+      'body,.studyReview,.questionBox>button,.tosafotActions,.modalBody,.flash,.flash .row,.options,.unclearList,.unclearLink'
     const overflow = await page
       .locator(selectors)
       .evaluateAll((nodes) =>
@@ -44,7 +44,7 @@ async function check(width) {
   }
   async function openReview() {
     if (mobile) await click('תפריט')
-    await click('חזרה', page.locator('nav'))
+    await click('חזרה על הלימוד', page.locator('nav'))
     assert.equal(await button('מסומנים', dialog).getAttribute('aria-pressed'), 'true')
   }
 
@@ -104,6 +104,8 @@ async function check(width) {
   await openReview()
   await click('עכשיו הבנתי', dialog)
   await dialog.locator('.empty').waitFor()
+  await click('לא הבנתי', dialog)
+  await dialog.locator('.unclearEmpty').waitFor()
   assert.deepEqual((await state()).tosafotDone, [first.id])
   assert.deepEqual((await state()).tosafotUnclear, [])
   await click('סגירה', dialog)
@@ -122,6 +124,56 @@ async function check(width) {
   assert.equal(await comment.getAttribute('data-comment'), extra.id)
   await click('לא הבנתי', comment)
   assert.deepEqual((await state()).tosafotUnclear, [])
+  // Two lessons span sides of a daf. The list should follow the text, even
+  // when the marks were saved backwards, and omit review-only passages.
+  const marked = {
+    ...saved,
+    current: '5b.18',
+    unclear: ['5b.1', '5a.19', '4b.1', '4a.11', '4a.5-1'],
+    tosafotUnclear: [extra.id, '4a.5.3', '4a.5.1'],
+    review: ['4a.2', '4a.5-1'],
+    notes: { '4a.2': 'הערה פרטית' },
+  }
+  await page.evaluate(
+    (data) => localStorage.setItem('gemara-haya.megillah.v1', JSON.stringify(data)),
+    marked,
+  )
+  await page.reload()
+  await passage.waitFor()
+  await openReview()
+  await click('לא הבנתי', dialog)
+  const list = dialog.locator('.unclearList')
+  assert.deepEqual(
+    await list
+      .locator('.unclearDaf')
+      .evaluateAll((groups) =>
+        groups.map((g) => [g.getAttribute('aria-label'), g.querySelectorAll('button').length]),
+      ),
+    [
+      ['דף ד׳', 5],
+      ['דף ה׳', 3],
+    ],
+  )
+  assert.deepEqual(
+    await list.locator('.unclearLesson h4').allTextContents(),
+    ['4a.5-1', '4a.11', '5a.19', extra.stepId].map((id) => steps.find((s) => s.id === id).lesson.title),
+  )
+  assert.deepEqual(
+    await list
+      .locator('.unclearLink')
+      .evaluateAll((links) => links.map(({ dataset }) => dataset.comment ?? dataset.step)),
+    ['4a.5-1', '4a.5.1', '4a.5.3', '4a.11', '4b.1', '5a.19', '5b.1', extra.id],
+  )
+  await layout()
+  await list.locator('[data-step="4b.1"]').click()
+  await dialog.waitFor({ state: 'hidden' })
+  assert.equal(await button('לא הבנתי', passage).getAttribute('aria-pressed'), 'true')
+  assert.deepEqual(await state(), { ...marked, current: '4b.1' })
+  await openReview()
+  await click('לא הבנתי', dialog)
+  await list.locator('[data-comment="4a.5.3"]').click()
+  assert.equal(await comment.getAttribute('data-comment'), '4a.5.3')
+  assert.deepEqual(await state(), { ...marked, current: '4a.5-1' })
   assert.deepEqual(errors, [])
   await page.close()
   console.log('Review flags passed at ' + width + 'px')

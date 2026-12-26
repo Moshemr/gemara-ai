@@ -98,3 +98,114 @@
     display: none;
   }
 }
+
+.options.reviewFilters {
+  display: grid;
+  grid-template-columns: 1fr 0.9fr 1.06fr 1.22fr;
+  margin-bottom: 16px;
+}
+.reviewFilters button {
+  white-space: nowrap;
+  min-height: 40px;
+}
+.unclearEmpty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.unclearEmpty svg {
+  width: 30px;
+  height: 30px;
+  color: #906328;
+}
+.unclearEmpty b {
+  color: var(--navy);
+}
+.unclearDaf + .unclearDaf {
+  margin-top: 24px;
+}
+.unclearDaf h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 24px/1.35 var(--serif);
+  margin: 0 0 10px;
+}
+.unclearDaf h3 svg {
+  color: #996727;
+}
+.unclearDaf h3 small {
+  font:
+    500 14px 'Heebo Variable',
+    sans-serif;
+  color: #52677a;
+  margin-inline-start: auto;
+}
+.unclearLesson {
+  border: 1px solid #e6dfd3;
+  border-radius: 13px;
+  margin-top: 12px;
+  background: white;
+}
+.unclearLesson h4 {
+  background: #f6f3ec;
+  border-radius: 12px 12px 0 0;
+  margin: 0;
+  padding: 10px 14px;
+  font: 650 19px/1.35 var(--serif);
+}
+.unclearLink {
+  width: 100%;
+  text-align: start;
+  justify-content: space-between;
+  padding: 11px 14px;
+  font-weight: 500;
+  font-size: 16px;
+}
+.unclearLink:last-child {
+  border-radius: 0 0 12px 12px;
+}
+.unclearLink + .unclearLink {
+  border-top: 1px solid var(--line);
+}
+.unclearLink small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #566b7b;
+  font-weight: 400;
+  margin-bottom: 4px;
+}
+.unclearLink small b {
+  background: #edf3f8;
+  color: #284f70;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 1px 7px;
+}
+.unclearLink[data-comment] small b {
+  background: #fbf0da;
+  color: #79531d;
+}
+.unclearLink .lucide {
+  color: #91632c;
+  width: 18px;
+}
+.unclearLink:hover,
+.unclearLink:focus-visible {
+  background: #f3f8fc;
+}
+@media (max-width: 440px) {
+  .options.reviewFilters {
+    gap: 2px;
+    padding: 4px;
+  }
+  .options.reviewFilters button {
+    font-size: clamp(13px, 4vw, 16px);
+  }
+  .unclearLesson h4,
+  .unclearLink {
+    padding-inline: 11px;
+  }
+}

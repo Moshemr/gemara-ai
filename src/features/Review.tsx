@@ -1,12 +1,17 @@
 import { useState } from 'react'
+import { dafNumber } from '../data/megillah/folio.ts'
 import { steps, pageName, type Entry } from '../data/megillah/lessons.ts'
 import { tosafotFor } from '../data/megillah/tosafot.ts'
 import { toggle, type Change, type Progress } from '../utils/state.ts'
-import { ArrowLeft, Check, MessageCircleQuestion, RotateCcw } from 'lucide-react'
+import { ArrowLeft, BookOpen, Check, ChevronLeft, MessageCircleQuestion, RotateCcw } from 'lucide-react'
 import '../styles/review.css'
 
 type Controls = { state: Progress; change: Change }
-type Item = Pick<Entry, 'question' | 'answer' | 'ref'> & { id: string; comment?: boolean }
+type Item = Pick<Entry, 'ref' | 'lesson' | 'index' | 'title' | 'question' | 'answer'> & {
+  id: string
+  comment?: boolean
+}
+type Links = { go: (id: string) => void; goTosafot: (id: string) => void }
 
 // One position per passage or individual commentary, regardless of how many marks it carries.
 const items = steps.flatMap<Item>((step) => [
@@ -14,11 +19,76 @@ const items = steps.flatMap<Item>((step) => [
   ...tosafotFor(step.id).map((t) => ({
     id: t.id,
     ref: step.ref,
+    lesson: step.lesson,
+    index: step.index,
+    title: t.title,
     question: t.question ?? t.title,
     answer: t.answer ?? t.summary,
     comment: true,
   })),
 ])
+
+function UnclearList({ list, go, goTosafot }: Links & { list: Item[] }) {
+  if (!list.length)
+    return (
+      <div className="empty unclearEmpty">
+        <MessageCircleQuestion aria-hidden="true" />
+        <b>אין כרגע קטעים ברשימה</b>
+        <span>לחצו על ״לא הבנתי״ בגמרא או בתוספות כדי להוסיף לכאן קטע לחזרה.</span>
+      </div>
+    )
+
+  // Keep reading order, including a sugya that continues onto the next amud.
+  const groups = new Map<string, Map<Entry['lesson'], Item[]>>()
+  for (const item of list) {
+    const daf = item.ref.split('.')[0].slice(0, -1)
+    const topics = groups.get(daf) ?? new Map<Entry['lesson'], Item[]>()
+    const parts = topics.get(item.lesson) ?? []
+    parts.push(item)
+    topics.set(item.lesson, parts)
+    groups.set(daf, topics)
+  }
+  return (
+    <div className="unclearList">
+      {[...groups].map(([daf, topics]) => {
+        const title = 'דף ' + dafNumber(Number(daf))
+        const count = [...topics.values()].reduce((n, parts) => n + parts.length, 0)
+        return (
+          <section key={daf} className="unclearDaf" aria-label={title}>
+            <h3>
+              <BookOpen aria-hidden="true" />
+              {title}
+              <small>{count === 1 ? 'קטע אחד' : count + ' קטעים'}</small>
+            </h3>
+            {[...topics].map(([lesson, parts]) => (
+              <section key={lesson.steps[0].id} className="unclearLesson" aria-label={lesson.title}>
+                <h4>{lesson.title}</h4>
+                {parts.map((item) => (
+                  <button
+                    key={item.id}
+                    className="unclearLink"
+                    data-step={item.comment ? undefined : item.id}
+                    data-comment={item.comment ? item.id : undefined}
+                    onClick={() => (item.comment ? goTosafot(item.id) : go(item.id))}
+                  >
+                    <span>
+                      <small>
+                        <b>{item.comment ? 'תוספות' : 'גמרא'}</b>
+                        {pageName(item.ref)} · שלב {item.index + 1}
+                      </small>
+                      {item.title}
+                    </span>
+                    <ChevronLeft aria-hidden="true" />
+                  </button>
+                ))}
+              </section>
+            ))}
+          </section>
+        )
+      })}
+    </div>
+  )
+}
 
 export function UnclearButton({
   id,
@@ -50,16 +120,18 @@ export function Review({
   go,
   goTosafot,
   change,
-}: Controls & {
-  currentSteps: Entry[]
-  go: (id: string) => void
-  goTosafot: (id: string) => void
-}) {
-  const markedSteps = new Set([...state.review, ...state.unclear])
-  const markedComments = new Set(state.tosafotUnclear)
+}: Controls & Links & { currentSteps: Entry[] }) {
   const [filter, set] = useState(
-    markedSteps.size || markedComments.size ? 'מסומנים' : state.done.length ? 'למדתי' : 'כל הדף',
+    state.review.length || state.unclear.length || state.tosafotUnclear.length
+      ? 'מסומנים'
+      : state.done.length
+        ? 'למדתי'
+        : 'כל הדף',
   )
+  const markedSteps = new Set(
+    filter === 'לא הבנתי' ? state.unclear : [...state.review, ...state.unclear],
+  )
+  const markedComments = new Set(state.tosafotUnclear)
   const [pos, move] = useState(0)
   const [revealed, show] = useState(false)
   const list: Item[] =
@@ -87,8 +159,8 @@ export function Review({
 
   return (
     <>
-      <div className="options" role="group" aria-label="סינון שאלות חזרה">
-        {['כל הדף', 'למדתי', 'מסומנים'].map((x) => (
+      <div className="options reviewFilters" role="group" aria-label="סינון שאלות חזרה">
+        {['כל הדף', 'למדתי', 'מסומנים', 'לא הבנתי'].map((x) => (
           <button
             key={x}
             onClick={() => {
@@ -101,7 +173,9 @@ export function Review({
           </button>
         ))}
       </div>
-      {item ? (
+      {filter === 'לא הבנתי' ? (
+        <UnclearList list={list} go={go} goTosafot={goTosafot} />
+      ) : item ? (
         <div className="flash" key={item.id}>
           <p className="muted" aria-live="polite">
             שאלה {index + 1} מתוך {list.length} · {item.comment ? 'תוספות' : 'גמרא'} ·{' '}
