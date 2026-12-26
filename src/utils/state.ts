@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { steps } from '../data/megillah/lessons.ts'
+import { tosafot } from '../data/megillah/tosafot.ts'
 export const modes = ['guided', 'standard', 'independent'] as const
 export type Mode = (typeof modes)[number]
 export type Settings = { size: number; vowels: boolean; explain: boolean; mode?: Mode }
@@ -9,7 +10,10 @@ export type Progress = Settings & {
   notes: Record<string, string>
   done: string[]
   review: string[]
+  tosafotDone: string[]
+  tosafotNotes: Record<string, string>
 }
+// Keep the original key across name changes and additive upgrades.
 export const storageKey = 'gemara-haya.megillah.v1'
 const initial: Progress = {
   current: steps[0].id,
@@ -17,30 +21,53 @@ const initial: Progress = {
   notes: {},
   done: [],
   review: [],
+  tosafotDone: [],
+  tosafotNotes: {},
   size: 1,
   vowels: true,
   explain: true,
 }
-const known = (v: any) => steps.some((s) => s.id === v)
+
+function knownId(items: readonly { id: string }[]) {
+  const ids = new Set(items.map(({ id }) => id))
+  return (id: unknown): id is string => typeof id === 'string' && ids.has(id)
+}
+export const isStep = knownId(steps)
+export const isTosafot = knownId(tosafot)
+
+// Local storage may contain part of an older notebook. Recover each valid item
+// independently, while uploaded files are checked in full before importing.
+export function restoreProgress(value: unknown): Progress {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return initial
+  const saved = value as Record<string, unknown>
+  function list(v: unknown, valid = isStep) {
+    return Array.isArray(v) ? [...new Set(v.filter(valid))] : []
+  }
+  function notes(v: unknown, valid = isStep) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return {}
+    return Object.fromEntries(
+      Object.entries(v).filter(([id, note]) => valid(id) && typeof note === 'string' && note.trim()),
+    )
+  }
+  return {
+    ...initial,
+    current: isStep(saved.current) ? saved.current : initial.current,
+    saved: list(saved.saved),
+    done: list(saved.done),
+    review: list(saved.review),
+    notes: notes(saved.notes),
+    tosafotDone: list(saved.tosafotDone, isTosafot),
+    tosafotNotes: notes(saved.tosafotNotes, isTosafot),
+    size: typeof saved.size === 'number' && [0, 1, 2, 3].includes(saved.size) ? saved.size : 1,
+    ...(modes.includes(saved.mode as Mode) ? { mode: saved.mode as Mode } : {}),
+    vowels: saved.vowels !== false,
+    explain: saved.explain !== false,
+  }
+}
+
 function read() {
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null')
-    if (!saved) return initial
-    const list = (v: unknown) => (Array.isArray(v) ? v.filter(known) : [])
-    return {
-      ...initial,
-      current: known(saved.current) ? saved.current : initial.current,
-      saved: list(saved.saved),
-      done: list(saved.done),
-      review: list(saved.review),
-      size: [0, 1, 2, 3].includes(saved.size) ? saved.size : 1,
-      ...(modes.includes(saved.mode) ? { mode: saved.mode as Mode } : {}),
-      vowels: saved.vowels !== false,
-      explain: saved.explain !== false,
-      notes: Object.fromEntries(
-        Object.entries(saved.notes ?? {}).filter(([id, v]) => known(id) && typeof v === 'string'),
-      ) as Record<string, string>,
-    }
+    return restoreProgress(JSON.parse(localStorage.getItem(storageKey) ?? 'null'))
   } catch {
     return initial
   }

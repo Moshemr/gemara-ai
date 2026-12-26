@@ -1,0 +1,112 @@
+.tosafot .right {
+  color: var(--gold);
+  gap: 7px;
+  font-size: 11.5pt;
+  font-weight: 650;
+}
+.tosafot .right svg {
+  width: 19px;
+}
+.tosafot .kicker {
+  padding-left: 160px;
+}
+.tosafot .opening {
+  font: 600 15pt/1.35 f;
+}
+.opening b {
+  font: 600 11pt h;
+  color: #526477;
+  margin-inline-end: 8px;
+}
+.original {
+  padding: 14px 18px 16px;
+  border-radius: 10px;
+  border: 1px solid #d5c7ad;
+  background: #fdfbf6;
+  margin-bottom: 18px;
+}
+.tosafot h2 {
+  font: 700 15pt/1.25 f;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.tosafot h2 svg {
+  width: 21px;
+  height: 21px;
+}
+.original h2 {
+  color: var(--gold);
+  margin-bottom: 6px;
+}
+.original p {
+  font: 500 15.5pt/1.48 f;
+  color: #141e2c;
+}
+.explanations {
+  border-top: 1px solid #a6b2bc;
+}
+.explain {
+  display: grid;
+  grid-template-columns: 145px 1fr;
+  align-items: baseline;
+  padding-block: 15px;
+  gap: 16px;
+  line-height: 1.5;
+  font-size: 12.5pt;
+}
+.explain + .explain {
+  border-top: 1px solid var(--line);
+}
+.explain h2 {
+  font-size: 14pt;
+}
+.explain p {
+  padding-right: 15px;
+  border-right: 1px solid var(--line);
+}
+.question h2 {
+  color: #923c32;
+}
+.answer h2 {
+  color: var(--green);
+}
+.insight h2 {
+  color: var(--gold);
+}
+.no-rashi {
+  color: #4d6274;
+  font-size: 11pt;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.roomy .explain {
+  padding-block: 21px;
+  line-height: 1.6;
+  font-size: 13.5pt;
+}
+.roomy .original p {
+  font-size: 16.5pt;
+}
+.tight .explain {
+  gap: 8px;
+  padding-block: 10px;
+  line-height: 1.4;
+  font-size: 12pt;
+}
+.tight .original {
+  padding: 10px 13px;
+  margin-bottom: 12px;
+}
+.tight .original p {
+  font-size: 14pt;
+  line-height: 1.38;
+}
+.compact .explain {
+  padding-block: 7px;
+  font-size: 11.8pt;
+}
+.compact .original p {
+  font-size: 13.5pt;
+  line-height: 1.32;
+}

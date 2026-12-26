@@ -1,3 +1,4 @@
+import { tosafot } from '../data/megillah/tosafot.ts'
 import { ShareButton } from './Share.tsx'
 import { type Scope } from '../utils/sharing.ts'
 import { Notebook } from './Notebook.tsx'
@@ -52,6 +53,7 @@ type Props = {
   state: Progress
   change: Change
   go: (id: string) => void
+  goTosafot: (id: string) => void
   error: boolean
 }
 function Sources({ entry }: { entry: Entry }) {
@@ -90,11 +92,19 @@ function Sources({ entry }: { entry: Entry }) {
       <p>
         לשימוש לא מסחרי ובמתן קרדיט. הנוסח חולק לשלבי לימוד ונוספו סימוני מילון. אפשר להסתיר את הניקוד.
       </p>
-      <h3>רש״י וביאורים</h3>
+      <h3>רש״י, תוספות וביאורים</h3>
       <p>
-        רש״י על מגילה, מהדורת וילנא, נחלת הכלל, דרך{' '}
+        רש״י ותוספות על מגילה, מהדורת וילנא, נחלת הכלל. המקורות בספריא ·{' '}
         <a href={sourceUrl(entry.ref.split('.')[0], true)} target="_blank" rel="noreferrer">
-          ספריא
+          רש״י
+        </a>
+        {' · '}
+        <a
+          href={'https://www.sefaria.org/Tosafot_on_Megillah.' + entry.ref.split('.')[0] + '?lang=he'}
+          target="_blank"
+          rel="noreferrer"
+        >
+          תוספות
         </a>
         . הביאורים בעברית, שאלות החזרה והתרשימים נכתבו עבור אתר זה בסיוע בינה מלאכותית. האיורים הם המחשות
         אמנותיות. התוכן מיועד ללימוד ואינו פסק הלכה.
@@ -107,7 +117,7 @@ const normalized = (s: string) =>
     .replace(/["'׳״]/g, '')
     .replace(/[^א-ת0-9]+/g, ' ')
     .trim()
-function Find({ go }: { go: Props['go'] }) {
+function Find({ go, goTosafot }: Pick<Props, 'go' | 'goTosafot'>) {
   const [query, set] = useState('')
   const key = normalized(query)
   const matches = key
@@ -127,6 +137,24 @@ function Find({ go }: { go: Props['go'] }) {
         ).includes(key),
       )
     : []
+  const commentMatches = key
+    ? tosafot.filter((t) =>
+        normalized(
+          [
+            'תוספות',
+            t.title,
+            t.heading,
+            t.text,
+            t.summary,
+            t.question,
+            t.answer,
+            t.insight,
+            t.rashi,
+          ].join(' '),
+        ).includes(key),
+      )
+    : []
+  const total = matches.length + commentMatches.length
   return (
     <>
       <label className="search">
@@ -136,15 +164,13 @@ function Find({ go }: { go: Props['go'] }) {
           aria-label="חיפוש"
           type="search"
           value={query}
-          placeholder="מילה בגמרא, ברש״י או בביאור"
+          placeholder="חיפוש בגמרא, ברש״י, בתוספות ובביאור"
           onChange={(e) => set(e.target.value)}
         />
       </label>
       {key ? (
         <>
-          <p className="muted">
-            {matches.length ? matches.length + ' תוצאות' : 'לא נמצאו תוצאות. נסו ביטוי קצר יותר.'}
-          </p>
+          <p className="muted">{total ? total + ' תוצאות' : 'לא נמצאו תוצאות. נסו ביטוי קצר יותר.'}</p>
           {matches.map((s) => (
             <button className="listRow" key={s.id} onClick={() => go(s.id)}>
               <span>
@@ -155,20 +181,32 @@ function Find({ go }: { go: Props['go'] }) {
               <ChevronLeft />
             </button>
           ))}
+          {commentMatches.map((item) => (
+            <button className="listRow tosafotResult" key={item.id} onClick={() => goTosafot(item.id)}>
+              <span>
+                <small>תוספות · מגילה {pageName(item.id)}</small>
+                <b>{item.title}</b>
+                <span className="excerpt">{item.heading ?? item.summary}</span>
+              </span>
+              <ChevronLeft />
+            </button>
+          ))}
         </>
       ) : (
         <div className="actions">
-          {['מוקפות חומה', 'ולשנותה', 'יום הכניסה', 'רב יוסף', 'טבריא', 'עשרה בטלנין'].map((w) => (
-            <button key={w} className="secondary" onClick={() => set(w)}>
-              {w}
-            </button>
-          ))}
+          {['תוספות', 'מוקפות חומה', 'ולשנותה', 'יום הכניסה', 'רב יוסף', 'טבריא', 'עשרה בטלנין'].map(
+            (w) => (
+              <button key={w} className="secondary" onClick={() => set(w)}>
+                {w}
+              </button>
+            ),
+          )}
         </div>
       )}
     </>
   )
 }
-export function Panels({ panel, entry, open, share, state, change, go, error }: Props) {
+export function Panels({ panel, entry, open, share, state, change, go, goTosafot, error }: Props) {
   const [draft, edit] = useState(state.notes[entry.id] ?? '')
   const [confirm, ask] = useState(false)
   const close = () => open(null)
@@ -296,9 +334,15 @@ export function Panels({ panel, entry, open, share, state, change, go, error }: 
         <Review currentSteps={currentSteps} state={state} go={go} change={change} />
       )}
       {panel === 'notes' && (
-        <Notebook state={state} go={go} change={change} write={() => open('note')} />
+        <Notebook
+          goTosafot={goTosafot}
+          state={state}
+          go={go}
+          change={change}
+          write={() => open('note')}
+        />
       )}
-      {panel === 'search' && <Find go={go} />}
+      {panel === 'search' && <Find go={go} goTosafot={goTosafot} />}
       {panel === 'sources' && <Sources entry={entry} />}
       {panel === 'note' && (
         <>

@@ -118,7 +118,7 @@ export function PrintSelection({
       </div>
       {tab === 2 && (
         <div className="rangeInput">
-          <label htmlFor="sheetNumbers">מספרי עמודים בחוברת המלאה</label>
+          <label htmlFor="sheetNumbers">מספרי עמודים בחוברת המלאה ללא תוספות</label>
           <input
             className="selectionPages"
             id="sheetNumbers"

@@ -1,0 +1,315 @@
+.reader .tabs {
+  gap: clamp(8px, 1.35vw, 23px);
+  justify-content: space-between;
+}
+.reader .tabs button:not(.icon) {
+  flex: none;
+  min-height: 42px;
+  gap: 6px;
+}
+.reader .tabs .fold {
+  margin-inline-start: 0;
+}
+.reader .tabs .hasTosafot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: #b6802f;
+  border-radius: 50%;
+  position: absolute;
+  top: 5px;
+  right: -3px;
+}
+.tosafotPanel {
+  color: #34495a;
+  line-height: 1.55;
+}
+.tosafotProgress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  font-size: 14px;
+  color: #495e72;
+  margin-bottom: 15px;
+}
+.tosafotProgress progress {
+  width: 100%;
+  height: 5px;
+  margin: 0;
+  accent-color: #267565;
+}
+.tosafotProgress progress::-webkit-progress-value {
+  background: #267565;
+}
+.tosafotCard {
+  border: 1px solid #e4dccd;
+  border-radius: 12px;
+  margin: 9px 0;
+  overflow: hidden;
+}
+.tosafotCard[data-open='true'] {
+  border-color: #d5bd94;
+}
+.tosafotToggle,
+.tosafotLink,
+.tosafotPage summary,
+.tosafotOriginal summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 9px;
+  color: var(--navy);
+  text-align: start;
+  cursor: pointer;
+  min-height: 44px;
+}
+.tosafotToggle {
+  padding: 12px 15px;
+  scroll-margin-block: 90px;
+}
+.tosafotToggle:focus-visible {
+  outline-offset: -3px;
+}
+.tosafotToggle[aria-expanded='true'],
+.tosafotToggle:hover {
+  background: #fcf7ed;
+}
+.tosafotToggle > span,
+.tosafotLink > span {
+  flex: 1;
+}
+.tosafotToggle strong {
+  display: block;
+  font-family: var(--serif);
+  font-size: 1.14em;
+  line-height: 1.34;
+  font-weight: 680;
+}
+.tosafotToggle .tosafotPick {
+  color: #835712;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  margin-bottom: 3px;
+  font-weight: 600;
+}
+.tosafotPick svg,
+.tosafotStar {
+  width: 14px;
+  height: 14px;
+  color: #b17a22;
+}
+.tosafotPanel .readCheck {
+  color: #217462;
+  width: 18px;
+}
+.tosafotPanel [aria-expanded='true'] > .lucide-chevron-down,
+.tosafotPanel details[open] > summary > .lucide-chevron-down {
+  transform: rotate(180deg);
+}
+.tosafotContent {
+  padding: 14px 16px 9px;
+  overflow-wrap: anywhere;
+}
+.tosafotHeading {
+  margin-bottom: 10px;
+  font-size: 1.05em;
+  font-family: var(--serif);
+  color: var(--ink);
+  font-weight: 640;
+}
+.tosafotHeading span {
+  font:
+    500 14px 'Heebo Variable',
+    sans-serif;
+  color: #596978;
+}
+.tosafotField {
+  margin-top: 12px;
+  padding-inline-start: 10px;
+  border-inline-start: 3px solid #869db6;
+}
+.tosafotField b {
+  font-size: 0.9em;
+  color: #35577a;
+  margin-inline-end: 3px;
+}
+.tosafotField.question {
+  border-color: #d69489;
+}
+.tosafotField.question b {
+  color: #963e34;
+}
+.tosafotField.answer {
+  border-color: #75ad9d;
+}
+.tosafotField.answer b {
+  color: #1e6957;
+}
+.tosafotField.insight {
+  border-color: #d6b77f;
+}
+.tosafotField.insight b {
+  color: #835714;
+}
+.tosafotPanel .tosafotField.rashi {
+  font-family: inherit;
+  font-size: inherit;
+}
+.tosafotAside {
+  display: block;
+  color: #576a7c;
+  font-size: 14px;
+  margin-top: 12px;
+}
+.tosafotOriginal {
+  border-block: 1px solid var(--line);
+  margin-top: 14px;
+}
+.tosafotPanel summary::-webkit-details-marker {
+  display: none;
+}
+.tosafotPanel summary,
+.tosafotMore,
+.tosafotLabel {
+  font-size: 16px;
+  font-weight: 600;
+}
+.tosafotOriginal summary {
+  justify-content: flex-start;
+}
+.tosafotOriginal summary svg:last-child {
+  margin-inline-start: auto;
+}
+.tosafotOriginal p {
+  font: 480 1.14em/1.65 var(--serif);
+  color: var(--ink);
+}
+.tosafotOriginal .link {
+  font-size: 14px;
+  margin: 7px 0 10px;
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+.tosafotOriginal .link svg {
+  width: 15px;
+}
+.tosafotActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 15px;
+  color: var(--navy);
+  margin-top: 8px;
+}
+.tosafotActions button {
+  min-height: 40px;
+  padding-inline: 10px;
+  font-size: 15px;
+  font-weight: 550;
+  border-radius: 9px;
+  gap: 6px;
+}
+.tosafotActions svg {
+  width: 17px;
+  height: 17px;
+}
+.tosafotActions .tosafotDone {
+  border: 1px solid #c8d5d0;
+  color: #265b50;
+}
+.tosafotActions .tosafotDone[aria-pressed='true'] {
+  color: white;
+  background: #226454;
+}
+.tosafotActions .deleteNote {
+  color: #983d32;
+}
+.tosafotNote:hover,
+.tosafotLink:hover {
+  background: var(--bluewash);
+}
+.tosafotSaved {
+  white-space: pre-wrap;
+  background: #f1f5f7;
+  border-radius: 8px;
+  margin: 8px 0;
+  padding: 11px;
+  font-size: 0.95em;
+}
+.tosafotEditor textarea {
+  width: 100%;
+  margin: 8px 0 0;
+  border: 1px solid #b3c1c8;
+  border-radius: 10px;
+  resize: vertical;
+  padding: 9px;
+  font: inherit;
+}
+.tosafotLabel,
+.tosafotMore {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  color: #415973;
+}
+.tosafotLink {
+  font-size: 16px;
+  padding: 10px 5px;
+  border-top: 1px solid var(--line);
+}
+.tosafotPage {
+  margin-top: 8px;
+}
+.tosafotPanel .noTosafot {
+  font-size: 16px;
+}
+@media (max-width: 1050px) {
+  .reader .tabs {
+    gap: 6px;
+  }
+  .reader .tabs button:not(.icon) {
+    padding-inline: 0;
+    gap: 4px;
+  }
+}
+@media (min-width: 791px) and (max-width: 980px), (max-width: 460px) {
+  .reader .tabs button:not(.icon) svg {
+    display: none;
+  }
+  .reader .tabs button:not(.icon) {
+    font-size: 16px;
+  }
+  .reader .tabs .fold {
+    width: 30px;
+  }
+  .tosafotContent {
+    padding: 12px 11px 8px;
+  }
+  .tosafotToggle {
+    padding: 11px;
+  }
+  .tosafotActions button {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 365px) {
+  .reader .tabs button:not(.icon) {
+    font-size: 15px;
+  }
+  .reader .tabs {
+    gap: 4px;
+  }
+  .tosafotActions {
+    gap: 5px;
+  }
+  .tosafotProgress {
+    font-size: 13px;
+  }
+}

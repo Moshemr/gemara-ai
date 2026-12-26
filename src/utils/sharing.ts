@@ -1,3 +1,4 @@
+import { brand } from '../brand.ts'
 import { pageName, steps, type Entry } from '../data/megillah/lessons.ts'
 
 export const origin = 'https://gemara-ai.moshikorr.workers.dev'
@@ -81,7 +82,7 @@ export function targetFor(scope: Scope, current: Entry) {
   const url = origin + path
   const imagePath = path + 'card.jpg'
   const message = [
-    '📖 *גמרא חיה | ' + pageTitle + '*',
+    '📖 *' + brand + ' | ' + pageTitle + '*',
     '*' + title + '*\n' + subtitle,
     '״' + quote + '״',
     '💡 ' + explanation,
