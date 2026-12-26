@@ -223,7 +223,7 @@ header {
 }
 .top {
   height: 76px;
-  gap: clamp(38px, 6vw, 85px);
+  gap: clamp(28px, 3vw, 45px);
 }
 .brand {
   font-size: 32px;
@@ -236,10 +236,11 @@ header {
   width: 51px;
 }
 .top nav {
-  gap: clamp(24px, 3vw, 46px);
+  gap: clamp(20px, 2.2vw, 32px);
   align-self: stretch;
 }
 .top nav button {
+  white-space: nowrap;
   font-size: 17px;
   font-weight: 450;
   position: relative;
@@ -1184,13 +1185,21 @@ textarea:focus {
     font-size: 16px;
   }
 }
+@media (max-width: 990px) {
+  .top nav button svg {
+    display: none;
+  }
+}
+@media (max-width: 880px) {
+  .fontButton span:nth-child(2),
+  .fontButton svg {
+    display: none;
+  }
+}
 @media (max-width: 940px) {
   .top {
     height: 66px;
     gap: 24px;
-  }
-  .top nav button svg {
-    display: none;
   }
   .brand {
     font-size: 29px;
@@ -1269,10 +1278,6 @@ textarea:focus {
   }
   .menu {
     margin-inline-start: -6px;
-  }
-  .fontButton span:nth-child(2),
-  .fontButton svg {
-    display: none;
   }
   .fontButton {
     min-width: 32px;
