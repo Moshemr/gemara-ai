@@ -25,7 +25,7 @@ try {
     const overflow = await page.evaluate(() =>
       Array.from(
         document.querySelectorAll(
-          'body,dialog,.card,.tabs,.controls,.cardTop,.options,.calendarGrid,.questionBox,.modalBody',
+          'body,dialog,.card,.tabs,.controls,.cardTop,.options,.calendarGrid,.questionBox,.modalBody,footer,.dedication,.footerLinks',
         ),
       )
         .filter((x) => x.scrollWidth > x.clientWidth + 2)
@@ -44,6 +44,10 @@ try {
   await page.goto(url)
   await page.waitForSelector('.reader')
   await page.evaluate(() => document.fonts.ready)
+  assert.deepEqual(await el('footer .dedication strong span').allTextContents(), [
+    'יפה בת דבורה ז״ל',
+    'ורחמים בן ממה ז״ל',
+  ])
   console.log('Reading aids and images')
   await el('.word').last().click()
   assert.ok((await text('.definition')).includes('היו'))
@@ -98,7 +102,7 @@ try {
   await btn('הסרה מהחזרה').click()
   await close()
   console.log('Navigation, search, full lesson and calendars')
-  await btn('חיפוש בדף').click()
+  await btn('חיפוש בדפים').click()
   await el('input').fill('וּלשנותה')
   await el('dialog .listRow').first().click()
   assert.equal(await text('h1'), steps.find((s) => s.id === '4a.8').lesson.title)
@@ -115,9 +119,19 @@ try {
   assert.deepEqual(await el('.calendarGrid strong').allTextContents(), ['י״ג', 'י״ד', 'י״ג'])
   await el('.dates summary').click()
   assert.equal(await el('tbody tr').count(), 4)
+  await btn('דף ד׳ ע״ב').click()
+  await btn('מגילה דף ה׳ ע״ב').click()
+  assert.equal(await source(), steps.find((s) => s.id === '5b.1').text)
+  await btn('חיפוש בדפים').click()
+  await el('input').fill('מיגניא')
+  await el('dialog .listRow').first().click()
+  assert.equal(await source(), steps.find((s) => s.id === '5b.16').text)
+  await btn('הגנה מאויב').click()
+  assert.match(await text('.fiveAnswer'), /העיר מוגנת/)
   await btn('מפת המסכת').click()
+  await btn('דף ד׳').click()
   await el('.listRow').first().click()
-  console.log('Walking all 37 steps and checking every dictionary link on a mobile viewport')
+  console.log('Walking all 74 steps and checking every dictionary link on a mobile viewport')
   await page.setViewportSize({ width: 360, height: 780 })
   await btn('תפריט').click()
   await btn('מפת המסכת').click()
@@ -129,6 +143,13 @@ try {
       plain(w).replace(/[^א-ת ]/g, ''),
     )
     for (const t in s.words) assert.ok(words.includes(t), s.id + ' ' + t)
+    if (s.id.startsWith('5')) {
+      await el('.visualToggle').click()
+      await el('.fiveChoices button').last().click()
+      assert.ok((await text('.fiveAnswer')).length > 10, s.id)
+      await layout(s.id + ' diagram')
+      await el('.visualToggle').click()
+    }
     await layout(s.id)
     await btn('רש״י').click()
     assert.equal(await el('.rashi p').count(), s.comments.length)

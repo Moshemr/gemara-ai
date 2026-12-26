@@ -674,9 +674,42 @@ dt {
 }
 footer {
   margin-top: auto;
-  padding: 16px 0 20px;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
   color: #68747e;
+}
+.dedication {
+  text-align: center;
+  padding: 6px 0 18px;
+}
+.dedicationTitle {
+  white-space: nowrap;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  color: #795423;
+  font-size: 15px;
+  font-weight: 500;
+}
+.dedicationTitle::before,
+.dedicationTitle::after {
+  content: '';
+  width: min(12vw, 68px);
+  height: 1px;
+  background: #d5bc92;
+}
+.dedication strong {
+  display: block;
+  margin-top: 6px;
+  font: 650 clamp(20px, 3vw, 24px)/1.4 var(--serif);
+  color: var(--navy);
+}
+.dedication strong span {
+  white-space: nowrap;
+}
+.footerLinks {
   border-top: 1px solid #e3dfd6;
+  padding-top: 14px;
 }
 footer button {
   font-size: 14px;
@@ -1436,8 +1469,11 @@ textarea:focus {
   .controls .lucide {
     width: 17px;
   }
-  footer {
+  .footerLinks {
     flex-direction: column;
+  }
+  .dedication strong span {
+    display: block;
   }
   .modalHeader {
     padding: 13px 16px;

@@ -113,11 +113,24 @@ try {
   await page.goto(url + targetFor('daf', cross.entry).path)
   await el('dialog .listRow').first().waitFor()
   assert.equal(await el('dialog .listRow').count(), 9)
+  await page.locator('dialog').getByRole('button', { name: 'דף ה׳', exact: true }).click()
+  assert.equal(await el('dialog .listRow').count(), 12)
+  await el('dialog .shareButton').click()
+  await el('.shareSample img').waitFor()
+  assert.ok(
+    decodeURIComponent(await el('.sendWhatsApp').getAttribute('href')).endsWith('/s/megillah/daf/5/'),
+  )
+  await page.keyboard.press('Escape')
+  await page.goto(url + '/s/megillah/page/5a/')
+  await el('.reader').waitFor()
+  assert.equal(await source(), resolveTarget('/s/megillah/page/5a/').entry.text)
   const after = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key)
   assert.deepEqual(after.notes, stored.notes)
   assert.deepEqual(after.saved, stored.saved)
   assert.deepEqual(errors, [])
-  console.log('Verified 49 link previews, share actions, mobile layout, deep links and private progress')
+  console.log(
+    'Verified 101 link previews, share actions, mobile layout, deep links and private progress',
+  )
 } finally {
   await browser.close()
 }

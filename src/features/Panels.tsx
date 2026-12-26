@@ -15,7 +15,17 @@ import {
   Search,
   Trash2,
 } from 'lucide-react'
-import { lessons, plain, steps, pageName, sourceUrl, type Entry } from '../data/megillah/lessons.ts'
+import { dafNumber } from '../data/megillah/folio.ts'
+import {
+  lessons,
+  pages,
+  folios,
+  plain,
+  steps,
+  pageName,
+  sourceUrl,
+  type Entry,
+} from '../data/megillah/lessons.ts'
 import { modes, type Progress, type Change } from '../utils/state.ts'
 import { Modal } from '../components/ui.tsx'
 import { guideFor } from '../data/megillah/dialogue.ts'
@@ -28,15 +38,15 @@ const headings = {
   note: 'הערה אישית',
   full: 'הסוגיה המלאה',
   settings: 'הגדרות תצוגה',
-  search: 'חיפוש בדף ד׳',
+  search: 'חיפוש בדפים ד׳–ה׳',
   sources: 'מקורות וקרדיטים',
-  finish: 'סיום דף ד׳',
+  finish: 'סיום דף ה׳',
   page: 'בחירת עמוד',
 }
 export type Panel = keyof typeof headings
 type Props = {
   panel: Panel
-  share: (scope: Scope) => void
+  share: (scope: Scope, target?: Entry) => void
   open: (name: Panel | null) => void
   entry: Entry
   state: Progress
@@ -52,20 +62,20 @@ function Sources({ entry }: { entry: Entry }) {
         מגילה {pageName(entry.ref)}, קטע {entry.ref.split('.')[1]} בספריא <ExternalLink />
       </a>
       <p>
-        הלימוד מקיף את דף ד׳, שני העמודים. דברי רבי יהושע בן לוי בתחילת הלימוד מתחילים ב
+        הלימוד מקיף את דפים ד׳ וה׳ על שני עמודיהם. דברי רבי יהושע בן לוי בתחילת הלימוד מתחילים ב
         <a href={sourceUrl('3b.17')} target="_blank" rel="noreferrer">
           סוף ג׳ ע״ב
         </a>
-        . סיום המשפט על שמחת פורים מובא מ
-        <a href={sourceUrl('5a.1')} target="_blank" rel="noreferrer">
-          תחילת ה׳ ע״א
+        . סיום המשפט של רבי יוחנן מובא מ
+        <a href={sourceUrl('6a.1')} target="_blank" rel="noreferrer">
+          תחילת ו׳ ע״א
         </a>
         .
       </p>
       <h3>נוסח הגמרא</h3>
       <p>
         מתוך{' '}
-        <a href="https://www.sefaria.org/Megillah.4a?lang=he" target="_blank" rel="noreferrer">
+        <a href={sourceUrl(entry.ref.split('.')[0])} target="_blank" rel="noreferrer">
           ספריא
         </a>
         , מהדורת ויליאם דוידסון הדיגיטלית של תלמוד קורן נואֶה עם פירוש הרב עדין אבן־ישראל שטיינזלץ. ניקוד
@@ -83,7 +93,7 @@ function Sources({ entry }: { entry: Entry }) {
       <h3>רש״י וביאורים</h3>
       <p>
         רש״י על מגילה, מהדורת וילנא, נחלת הכלל, דרך{' '}
-        <a href={sourceUrl('4a', true)} target="_blank" rel="noreferrer">
+        <a href={sourceUrl(entry.ref.split('.')[0], true)} target="_blank" rel="noreferrer">
           ספריא
         </a>
         . הביאורים בעברית, שאלות החזרה והתרשימים נכתבו עבור אתר זה בסיוע בינה מלאכותית. האיורים הם המחשות
@@ -148,7 +158,7 @@ function Find({ go }: { go: Props['go'] }) {
         </>
       ) : (
         <div className="actions">
-          {['מוקפות חומה', 'ולשנותה', 'יום הכניסה', 'רב יוסף'].map((w) => (
+          {['מוקפות חומה', 'ולשנותה', 'יום הכניסה', 'רב יוסף', 'טבריא', 'עשרה בטלנין'].map((w) => (
             <button key={w} className="secondary" onClick={() => set(w)}>
               {w}
             </button>
@@ -169,56 +179,77 @@ export function Panels({ panel, entry, open, share, state, change, go, error }: 
     change({ notes })
     close()
   }
-  const incomplete = steps.find((s) => !state.done.includes(s.id))
+  const [daf, selectDaf] = useState(entry.ref.split('.')[0].slice(0, -1))
+  const currentSteps = steps.filter((s) => s.ref.split('.')[0].slice(0, -1) === daf)
+  const currentLessons = [...new Set(currentSteps.map((s) => s.lesson))]
+  const completed = currentSteps.filter((s) => state.done.includes(s.id)).length
+  const incomplete = currentSteps.find((s) => !state.done.includes(s.id))
   return (
     <Modal key={panel} title={headings[panel]} close={close} wide={panel === 'full'}>
       {panel === 'map' && (
         <>
           <div className="row">
-            <h3>מסכת מגילה · דף ד׳</h3>
+            <h3>מסכת מגילה</h3>
             <span>
               {state.done.length} מתוך {steps.length} שלבים
             </span>
           </div>
-          <progress max={steps.length} value={state.done.length} aria-label="התקדמות בדף" />
-          {lessons.map((lesson, i) => {
+          <div className="options" role="group" aria-label="בחירת דף במפה">
+            {folios.map((n) => (
+              <button key={n} aria-pressed={daf === n} onClick={() => selectDaf(n)}>
+                דף {dafNumber(Number(n))}
+              </button>
+            ))}
+          </div>
+          <div className="row">
+            <span>
+              {completed} מתוך {currentSteps.length} שלבים בדף {dafNumber(Number(daf))}
+            </span>
+            <ShareButton onClick={() => share('daf', currentSteps[0])} />
+          </div>
+          <progress max={currentSteps.length} value={completed} aria-label="התקדמות בדף" />
+          {currentLessons.map((lesson) => {
             const count = lesson.steps.filter((s) => state.done.includes(s.id)).length
             return (
               <button
-                className={'listRow ' + (i === entry.unit ? 'current' : '')}
+                className={'listRow ' + (lesson === entry.lesson ? 'current' : '')}
                 key={lesson.title}
                 onClick={() => go(lesson.steps[0].id)}
               >
-                <span className="num">{count === lesson.steps.length ? <Check /> : i + 1}</span>
+                <span className="num">
+                  {count === lesson.steps.length ? <Check /> : lessons.indexOf(lesson) + 1}
+                </span>
                 <span>
                   <b>{lesson.title}</b>
                   <small>
                     {pageName(lesson.steps[0].ref)}
-                    {lesson.steps[0].ref[1] !== lesson.steps.at(-1)!.ref[1] ? ' – ד׳ ע״ב' : ''} · {count}{' '}
-                    מתוך {lesson.steps.length} שלבים
+                    {pageName(lesson.steps[0].ref) !== pageName(lesson.steps.at(-1)!.ref)
+                      ? ' – ' + pageName(lesson.steps.at(-1)!.ref)
+                      : ''}{' '}
+                    · {count} מתוך {lesson.steps.length} שלבים
                   </small>
                 </span>
                 <ChevronLeft />
               </button>
             )
           })}
-          <div className="row">
-            <p className="muted">במהדורה הנוכחית זמינים שני העמודים של דף ד׳.</p>
-            <ShareButton onClick={() => share('daf')} />
-          </div>
         </>
       )}
       {panel === 'page' && (
         <>
-          {['4a', '4b'].map((page) => (
-            <button key={page} className="listRow" onClick={() => go(page + '.1')}>
+          {pages.map((page) => (
+            <button
+              key={page}
+              className="listRow"
+              onClick={() => go(steps.find((s) => s.ref.startsWith(page + '.'))!.id)}
+            >
               <b>מגילה דף {pageName(page)}</b>
               {entry.ref.startsWith(page) && <Check />}
               <ChevronLeft />
             </button>
           ))}
           <button className="link" onClick={() => open('map')}>
-            לכל הסוגיות בדף <ArrowLeft />
+            למפת המסכת <ArrowLeft />
           </button>
         </>
       )}
@@ -261,7 +292,9 @@ export function Panels({ panel, entry, open, share, state, change, go, error }: 
           })}
         </>
       )}
-      {panel === 'review' && <Review state={state} go={go} change={change} />}
+      {panel === 'review' && (
+        <Review currentSteps={currentSteps} state={state} go={go} change={change} />
+      )}
       {panel === 'notes' && (
         <Notebook state={state} go={go} change={change} write={() => open('note')} />
       )}
@@ -369,11 +402,11 @@ export function Panels({ panel, entry, open, share, state, change, go, error }: 
       )}
       {panel === 'finish' && (
         <>
-          <h3>{incomplete ? 'הגעת לסוף דף ד׳' : 'יישר כוח! השלמת את דף ד׳'}</h3>
+          <h3>{incomplete ? 'הגעת לסוף דף ה׳' : 'יישר כוח! השלמת את דף ה׳'}</h3>
           <p>
-            השלמת {state.done.length} מתוך {steps.length} שלבי לימוד.
+            השלמת {completed} מתוך {currentSteps.length} שלבי לימוד בדף זה.
           </p>
-          <progress max={steps.length} value={state.done.length} aria-label="התקדמות בדף" />
+          <progress max={currentSteps.length} value={completed} aria-label="התקדמות בדף" />
           <div className="actions">
             <ShareButton onClick={() => share('daf')} />
             {incomplete && (
@@ -384,7 +417,7 @@ export function Panels({ panel, entry, open, share, state, change, go, error }: 
             <button className="secondary" onClick={() => open('review')}>
               שאלות חזרה
             </button>
-            <button className="secondary" onClick={() => go(steps[0].id)}>
+            <button className="secondary" onClick={() => go(currentSteps[0].id)}>
               לתחילת הדף
             </button>
           </div>

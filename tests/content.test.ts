@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { lessons, steps, plain } from '../src/data/megillah/lessons.ts'
+import { lessons, steps, plain, pages, folios, pageName } from '../src/data/megillah/lessons.ts'
 import data from '../src/data/megillah/texts.json' with { type: 'json' }
 import { defaultOpinion, friday, sabbath, schedule } from '../src/data/megillah/calendar.ts'
 
-test('The guided steps reproduce all 35 Sefaria segments and Rashi in order', () => {
-  assert.equal(lessons.length, 9)
-  assert.equal(steps.length, 37)
+test('The guided steps reproduce all 72 Sefaria segments and Rashi in order', () => {
+  assert.equal(lessons.length, 21)
+  assert.equal(steps.length, 74)
   assert.equal(new Set(steps.map((s) => s.id)).size, steps.length)
   assert.equal(steps.map((s) => s.before).join(''), data.prev)
   assert.equal(steps.map((s) => s.after).join(''), data.next)
   const refs = Object.keys(data.texts)
-  assert.equal(refs.length, 35)
+  assert.equal(refs.length, 72)
   assert.deepEqual(Array.from(new Set(steps.map((s) => s.ref))), refs)
   for (const [ref, { source, rashi }] of Object.entries(data.texts)) {
     const matches = steps.filter((s) => s.ref === ref)
@@ -49,4 +49,19 @@ test('Friday and Sabbath calendars preserve the two different Tanna Kamma opinio
     const sat = s.lesson.visual === 'sabbath'
     assert.ok((sat ? sabbath : friday)[defaultOpinion(sat, s.index)])
   }
+})
+
+test('Dapim 4 and 5 are consecutive and the boundary between 5a and 5b stays in the same lesson', () => {
+  assert.deepEqual(folios, ['4', '5'])
+  assert.deepEqual(pages.map(pageName), ['ד׳ ע״א', 'ד׳ ע״ב', 'ה׳ ע״א', 'ה׳ ע״ב'])
+  assert.deepEqual(
+    steps.slice(36, 39).map((s) => s.id),
+    ['4b.24', '5a.1', '5a.2'],
+  )
+  assert.deepEqual(
+    steps.find((s) => s.id === '5b.1')!.lesson.steps.map((s) => s.id),
+    ['5a.19', '5b.1', '5b.2'],
+  )
+  assert.equal(steps.at(-1)!.id, '5b.18')
+  assert.equal(plain(steps.at(-1)!.after), 'ואישתכח כוותי.')
 })

@@ -176,7 +176,7 @@ export function Passage({
               {i === turns.length - 1 && entry.after && (
                 <>
                   {' '}
-                  <button className="context" onClick={origin} title="השלמה מדף ה׳ ע״א">
+                  <button className="context" onClick={origin} title="השלמה מדף ו׳ ע״א">
                     {show(entry.after)}
                   </button>
                 </>

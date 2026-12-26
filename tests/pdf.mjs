@@ -55,7 +55,7 @@ for (const { scope, entry } of allTargets()) {
     if (scope === 'step') return s.id === entry.id
     if (scope === 'lesson') return s.lesson === entry.lesson
     if (scope === 'page') return s.ref.split('.')[0] === entry.ref.split('.')[0]
-    return true
+    return s.ref.match(/^\d+/)[0] === entry.ref.match(/^\d+/)[0]
   })
   assert.deepEqual(
     set.entries.map((s) => s.id),
@@ -69,8 +69,8 @@ for (const { scope, entry } of allTargets()) {
   await checkPDF(set)
   for (const path of set.previews) images.add(path)
 }
-assert.equal(files.size, 49)
-assert.equal(images.size, 37)
+assert.equal(files.size, 101)
+assert.equal(images.size, 74)
 for (const path of images) {
   const bytes = readFileSync('dist' + path)
   assert.equal(bytes.readUInt16BE(), 0xffd8, path)
@@ -80,7 +80,7 @@ for (const path of images) {
     'Expected A4 preview in ' + path,
   )
 }
-console.log('Checked 49 PDF files, their page counts, embedded fonts and 37 JPEG previews')
+console.log('Checked 101 PDF files, their page counts, embedded fonts and 74 JPEG previews')
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',
@@ -171,6 +171,39 @@ try {
   await page.setViewportSize({ width: 1280, height: 840 })
   await open.click()
   await checkPreview(printFor('lesson', lesson), 0)
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'hidden' })
+
+  // On daf 5 this lesson starts on amud A and continues on B. Scope changes
+  // must resolve against the current reading rather than the lesson's first step.
+  const five = steps.find((e) => e.id === '5b.2')
+  await page.goto(new URL(targetFor('step', five).path, url).href)
+  await open.click()
+  for (const [scope, count] of [
+    ['lesson', 3],
+    ['page', 18],
+    ['daf', 37],
+  ]) {
+    const group = printFor(scope, five)
+    if (scope !== 'lesson') await btn(scopes[scope]).click()
+    assert.equal(group.entries.length, count)
+    assert.equal(await href.evaluate((a) => a.href), new URL(group.path, url).href)
+    await checkPreview(group, 0)
+    if (scope === 'lesson') {
+      assert.deepEqual(
+        group.entries.map((e) => e.id),
+        ['5a.19', '5b.1', '5b.2'],
+      )
+      await next.click()
+      await checkPreview(group, 1)
+    } else {
+      assert.equal(group.entries[0].id, scope === 'page' ? '5b.1' : '5a.1')
+      assert.equal(group.entries.at(-1).id, '5b.18')
+    }
+  }
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'hidden' })
+  assert.equal(await page.evaluate((k) => localStorage.getItem(k), key), before)
   // The standalone file must not request external assets until a preview is opened.
   const portable = await browser.newPage()
   portable.setDefaultTimeout(8000)

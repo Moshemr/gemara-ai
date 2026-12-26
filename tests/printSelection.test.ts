@@ -3,7 +3,7 @@ import test from 'node:test'
 import { steps, lessons, type Entry } from '../src/data/megillah/lessons.ts'
 import { printGroups, parsePages, formatPages, togglePrintGroup } from '../src/utils/printSelection.ts'
 
-test('The real daf retains both parts of split sources and all steps in cross-page topics', () => {
+test('Both daf groups retain split sources and all steps in cross-page topics', () => {
   const { topics, dafs } = printGroups(steps)
   assert.deepEqual(
     topics.map((t) => t.title),
@@ -13,31 +13,47 @@ test('The real daf retains both parts of split sources and all steps in cross-pa
     topics.flatMap((t) => t.ids),
     steps.map((e) => e.id),
   )
+  assert.equal(topics.length, 21)
   assert.deepEqual(
     dafs.map((d) => d.title),
-    ['דף ד׳'],
+    ['דף ד׳', 'דף ה׳'],
   )
   assert.deepEqual(
-    dafs[0].sides.map((s) => s.title),
-    ['עמוד א׳', 'עמוד ב׳'],
+    dafs.map((d) => d.ids.length),
+    [37, 37],
   )
   assert.deepEqual(
-    dafs[0].sides.map((s) => s.ids.length),
-    [13, 24],
+    dafs.map((d) => d.sides.map((s) => s.ids.length)),
+    [
+      [13, 24],
+      [19, 18],
+    ],
   )
   assert.deepEqual(
-    dafs[0].sides.flatMap((s) => s.ids),
-    dafs[0].ids,
+    dafs.map((d) => topics.filter((t) => d.ids.includes(t.ids[0])).length),
+    [9, 12],
   )
+  for (const daf of dafs) {
+    assert.deepEqual(
+      daf.sides.map((s) => s.title),
+      ['עמוד א׳', 'עמוד ב׳'],
+    )
+    assert.deepEqual(
+      daf.sides.flatMap((s) => s.ids),
+      daf.ids,
+    )
+  }
   assert.deepEqual(
-    dafs[0].ids,
+    dafs.flatMap((d) => d.ids),
     steps.map((e) => e.id),
   )
+  assert.deepEqual(topics[9].ids, ['5a.1'])
+  assert.deepEqual(topics[15].ids, ['5a.19', '5b.1', '5b.2'])
   assert.deepEqual(topics[4].ids, ['4a.11', '4b.1', '4b.2', '4b.3', '4b.4'])
   assert.deepEqual(printGroups([]), { topics: [], dafs: [] })
 })
 
-// The current corpus types only admit refs from Megillah 4; emulate future dapim.
+// Emulate dapim beyond the current corpus.
 function entry(ref: string, unit: number): Entry {
   return { ...steps[0], ref, id: ref, unit } as Entry
 }
@@ -89,7 +105,10 @@ test('Overlapping topic, side and whole-daf toggles fill partial selections and 
   assert.equal(remaining.size, 1 + 12)
   assert.ok(!remaining.has('4a.11') && !remaining.has('4b.2'))
   const all = togglePrintGroup(remaining, dafs[0].ids)
-  assert.deepEqual(all, new Set([outside, ...steps.map((e) => e.id)]))
+  assert.deepEqual(all, new Set([outside, ...dafs[0].ids]))
+  const both = togglePrintGroup(all, dafs[1].ids)
+  assert.deepEqual(both, new Set(steps.map((e) => e.id)))
+  assert.deepEqual(togglePrintGroup(both, dafs[0].ids), new Set(dafs[1].ids))
   assert.deepEqual(togglePrintGroup(all, dafs[0].ids), original)
   assert.deepEqual(togglePrintGroup(original, []), original)
 })
@@ -101,13 +120,14 @@ test('A4 ranges accept RTL separators, trim spaces, deduplicate and sort numeric
     [2, 3, 4, 5, 7, 8, 10],
   )
   assert.deepEqual(parsePages('\u20661-2\u2069, 3−4, 6‑6', 6), [1, 2, 3, 4, 6])
-  assert.deepEqual(parsePages('', 37), [])
+  assert.deepEqual(parsePages('', steps.length), [])
+  assert.deepEqual(parsePages('74,37-39,38', steps.length), [37, 38, 39, 74])
   assert.deepEqual(parsePages('  \u200f ', 0), [])
   for (const input of [
     '0',
     '0-3',
-    '1,38',
-    '2-38',
+    '1,75',
+    '2-75',
     '6-5',
     '-3',
     '4-',
@@ -122,7 +142,7 @@ test('A4 ranges accept RTL separators, trim spaces, deduplicate and sort numeric
     '1e1',
     '99999999999999999999999',
   ]) {
-    assert.equal(parsePages(input, 37), null, input)
+    assert.equal(parsePages(input, steps.length), null, input)
   }
   assert.equal(parsePages('1', 0), null)
   assert.equal(parsePages('1-2', NaN), null)
@@ -137,5 +157,5 @@ test('Canonical compact ranges round trip without mutating the provided array', 
   assert.deepEqual(parsePages(text, 15), [1, 3, 4, 5, 6, 9, 10, 15])
   assert.equal(formatPages([]), '')
   assert.equal(formatPages([4, 4]), '4')
-  assert.equal(formatPages(steps.map((_, i) => i + 1)), '1-37')
+  assert.equal(formatPages(steps.map((_, i) => i + 1)), '1-74')
 })

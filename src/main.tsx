@@ -20,7 +20,7 @@ import {
 } from 'lucide-react'
 import '@fontsource-variable/frank-ruhl-libre'
 import '@fontsource-variable/heebo'
-import { pageName, steps, lessons } from './data/megillah/lessons.ts'
+import { pageName, steps, lessons, type Entry } from './data/megillah/lessons.ts'
 import { Panels, type Panel } from './features/Panels.tsx'
 import { Visuals } from './features/Visuals.tsx'
 import { Reader } from './features/Reader.tsx'
@@ -61,7 +61,7 @@ function App() {
   const [hideLater, toggleLater] = useState(false)
   const [topic, showTopic] = useState<string | null>(null)
   const [turn, selectTurn] = useState(0)
-  const [sharing, share] = useState<Scope | null>(null)
+  const [sharing, share] = useState<{ scope: Scope; entry: Entry } | null>(null)
   const [printing, showPrint] = useState(
     () => location.hash === '#print' && (!incoming || incoming.scope === 'step'),
   )
@@ -164,8 +164,8 @@ function App() {
           <div className="flex utilities">
             <button
               className="icon"
-              title="חיפוש בדף"
-              aria-label="חיפוש בדף"
+              title="חיפוש בדפים"
+              aria-label="חיפוש בדפים"
               onClick={() => {
                 toggle(false)
                 open('search')
@@ -237,7 +237,7 @@ function App() {
             state={state}
             change={change}
             note={() => open('note')}
-            share={() => share('step')}
+            share={() => share({ scope: 'step', entry })}
             origin={() => open('sources')}
             active={active}
             select={selectTurn}
@@ -277,19 +277,50 @@ function App() {
               </>
             ) : (
               <>
-                {last ? 'לסוגיה הבאה' : 'השלב הבא'}
+                {steps[pos + 1].ref.split('.')[0] !== entry.ref.split('.')[0]
+                  ? 'לדף ' + pageName(steps[pos + 1].ref)
+                  : last
+                    ? 'לסוגיה הבאה'
+                    : 'השלב הבא'}
                 <ArrowLeft />
               </>
             )}
           </button>
         </div>
       </main>
-      <footer className="wrap row">
-        <button onClick={() => open('sources')}>
-          <BookOpenText />
-          מקורות וקרדיטים
-        </button>
-        <small>ללימוד בלבד · אין לפסוק הלכה מהביאורים</small>
+      <footer className="wrap">
+        <p className="dedication">
+          <span className="dedicationTitle">
+            <svg aria-hidden="true" width="18" height="24" viewBox="0 0 18 24" fill="none">
+              <path
+                d="M9 1c.4 3.6-3.9 4.7-3.9 8.2a3.9 3.9 0 0 0 7.8 0C12.9 6 10.5 3 9 1Z"
+                fill="#b58236"
+              />
+              <path
+                d="M9 7c0 1.6-1.6 2.4-1.6 4a1.6 1.6 0 0 0 3.2 0C10.6 9.3 9.6 8 9 7Z"
+                fill="#fff1c4"
+              />
+              <path
+                d="M9 13v2m-5 0h10l-1 6H5l-1-6Zm-2 7h14"
+                stroke="#996728"
+                strokeWidth="1.3"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+            </svg>
+            האתר מוקדש לעילוי נשמת הוריי
+          </span>
+          <strong>
+            <span>יפה בת דבורה ז״ל</span> <span>ורחמים בן ממה ז״ל</span>
+          </strong>
+        </p>
+        <div className="row footerLinks">
+          <button onClick={() => open('sources')}>
+            <BookOpenText />
+            מקורות וקרדיטים
+          </button>
+          <small>ללימוד בלבד · אין לפסוק הלכה מהביאורים</small>
+        </div>
       </footer>
       {topic !== null && (
         <Concepts
@@ -323,12 +354,12 @@ function App() {
           }}
         />
       )}
-      {sharing && <Share entry={entry} initial={sharing} close={() => share(null)} />}
+      {sharing && <Share entry={sharing.entry} initial={sharing.scope} close={() => share(null)} />}
       {panel && (
         <Panels
           key={panel}
           panel={panel}
-          share={share}
+          share={(scope, target = entry) => share({ scope, entry: target })}
           entry={entry}
           open={open}
           state={state}

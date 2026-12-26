@@ -1,23 +1,10 @@
+import { dafNumber } from '../data/megillah/folio.ts'
 import type { Entry } from '../data/megillah/lessons.ts'
 
 export type Group = { key: string; title: string; ids: string[] }
 type DafGroup = Group & { sides: Group[] }
 
 // A daf is numbered independently of the A4 pages created for the teaching steps.
-function dafNumber(number: number) {
-  const hundreds = Math.floor(number / 100)
-  const rest = number % 100
-  const prefix = 'ת'.repeat(Math.floor(hundreds / 4)) + ['', 'ק', 'ר', 'ש'][hundreds % 4]
-  const letters =
-    prefix +
-    (rest === 15
-      ? 'טו'
-      : rest === 16
-        ? 'טז'
-        : 'יכלמנסעפצ'.charAt(Math.floor(rest / 10) - 1) + 'אבגדהוזחט'.charAt((rest % 10) - 1))
-  return letters.length === 1 ? letters + '׳' : letters.slice(0, -1) + '״' + letters.slice(-1)
-}
-
 export function printGroups(entries: Entry[]): { topics: Group[]; dafs: DafGroup[] } {
   const topics = new Map<number, Group>()
   const dafs = new Map<string, DafGroup>()
