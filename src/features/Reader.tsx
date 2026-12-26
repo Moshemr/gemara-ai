@@ -4,6 +4,7 @@ import {
   SquarePen,
   BookOpen,
   BookMarked,
+  Library,
   Lightbulb,
   ChevronDown,
   Languages,
@@ -16,6 +17,8 @@ import {
   ArrowUpLeft,
 } from 'lucide-react'
 import { sourceUrl, type Entry } from '../data/megillah/lessons.ts'
+import { TosafotPanel } from './TosafotPanel.tsx'
+import { tosafotFor } from '../data/megillah/tosafot.ts'
 import { ShareButton } from './Share.tsx'
 import { Passage } from './Passage.tsx'
 import { Visuals } from './Visuals.tsx'
@@ -25,7 +28,8 @@ import { toggle, type Progress, type Change } from '../utils/state.ts'
 const tabs = [
   ['ביאור', Lightbulb],
   ['רש״י', BookMarked],
-  ['מילון ארמי', Languages],
+  ['תוספות', Library],
+  ['מילון', Languages],
 ] as const
 
 export function Reader({
@@ -39,6 +43,8 @@ export function Reader({
   select,
   more,
   compact,
+  initialTosafot,
+  goTosafot,
 }: {
   entry: Entry
   state: Progress
@@ -50,9 +56,11 @@ export function Reader({
   select: (index: number) => void
   more: (name: string) => void
   compact: boolean
+  initialTosafot?: string
+  goTosafot: (id: string) => void
 }) {
-  const [tab, setTab] = useState(0)
-  const [aids, revealAids] = useState(false)
+  const [tab, setTab] = useState(initialTosafot ? 2 : 0)
+  const [aids, revealAids] = useState(!!initialTosafot)
   const guided = !state.mode || state.mode === 'guided'
   const quiet = state.mode === 'independent' && !aids
   const multiple = guideFor(entry).turns.length > 1
@@ -132,7 +140,12 @@ export function Reader({
           )}
           <div className="tabs" role="group" aria-label="שכבות לימוד">
             {tabs.map(([name, Icon], i) => (
-              <button key={name} aria-pressed={explain && tab === i} onClick={() => showTab(i)}>
+              <button
+                key={name}
+                className={i === 2 && tosafotFor(id).length ? 'hasTosafot' : undefined}
+                aria-pressed={explain && tab === i}
+                onClick={() => showTab(i)}
+              >
                 <Icon />
                 {name}
               </button>
@@ -196,6 +209,14 @@ export function Reader({
                     </a>
                   </>
                 )
+              ) : tab === 2 ? (
+                <TosafotPanel
+                  entry={entry}
+                  state={state}
+                  change={change}
+                  initial={initialTosafot}
+                  goTosafot={goTosafot}
+                />
               ) : (
                 <dl>
                   {Object.entries(words).map(([term, meaning]) => (

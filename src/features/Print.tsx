@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
@@ -13,7 +13,14 @@ import {
 import { Modal } from '../components/ui.tsx'
 import { steps, pageName, type Entry } from '../data/megillah/lessons.ts'
 import { PrintSelection, type PrintTab } from './PrintSelection.tsx'
-import { origin, printFor, previewPath, targetFor, scopes, type Scope } from '../utils/sharing.ts'
+import { tosafotFor } from '../data/megillah/tosafot.ts'
+import {
+  printSheets,
+  type PrintSheet,
+  type TosafotLevel,
+  type TosafotMode,
+} from '../utils/printSheets.ts'
+import { origin, printFor, targetFor, scopes, type Scope } from '../utils/sharing.ts'
 
 export function PrintButton({ open }: { open: () => void }) {
   return (
@@ -94,7 +101,7 @@ function FileActions({
   )
 }
 
-function CustomFile({ entries, filename }: { entries: Entry[]; filename: string }) {
+function CustomFile({ sheets, filename }: { sheets: PrintSheet[]; filename: string }) {
   const [url, setUrl] = useState('')
   const [failed, fail] = useState(false)
   const [attempt, retry] = useState(0)
@@ -105,7 +112,7 @@ function CustomFile({ entries, filename }: { entries: Entry[]; filename: string 
     async function prepare() {
       try {
         const { composePdf } = await import('../utils/composePdf.ts')
-        const pdf = await composePdf(entries, steps, signal)
+        const pdf = await composePdf(sheets, signal)
         if (signal.aborted) return
         objectUrl = URL.createObjectURL(pdf)
         setUrl(objectUrl)
@@ -118,7 +125,7 @@ function CustomFile({ entries, filename }: { entries: Entry[]; filename: string 
       controller.abort()
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [entries, attempt])
+  }, [sheets, attempt])
   if (failed)
     return (
       <div className="printError" role="alert">
@@ -172,7 +179,16 @@ export function Print({
   const [chosen, choose] = useState<Entry[]>([])
   const [tab, setTab] = useState<PrintTab>(0)
   const custom = scope === 'custom'
-  const { entries, path } = custom ? { entries: chosen, path: '' } : printFor(scope, entry)
+  const [level, setLevel] = useState<TosafotLevel>('none')
+  const [mode, setMode] = useState<TosafotMode>('summary')
+  const { entries, path } = useMemo(
+    () => (scope === 'custom' ? { entries: chosen, path: '' } : printFor(scope, entry)),
+    [scope, chosen, entry],
+  )
+  const available = entries.flatMap((e) => tosafotFor(e.id))
+  const recommended = available.filter((t) => t.recommended).length
+  const include = !available.length || (level === 'recommended' && !recommended) ? 'none' : level
+  const sheets = useMemo(() => printSheets(entries, include, mode), [entries, include, mode])
   if (editing)
     return (
       <Modal key="selection" title="בחירה אישית להדפסה" close={close}>
@@ -192,7 +208,7 @@ export function Print({
     )
   const first = entries[0],
     last = entries.at(-1)!,
-    current = entries[index]
+    current = sheets[index]
   const from = pageName(first.ref),
     to = pageName(last.ref)
   const range = from === to ? from : from + '–' + to
@@ -203,17 +219,18 @@ export function Print({
       : scope === 'lesson'
         ? first.lesson.title
         : 'מסכת מגילה · דף ' + range
-  const count = entries.length
+  const count = sheets.length
   const pageCount = count === 1 ? 'עמוד אחד' : count + ' עמודים'
   const label =
     'מגילה ' +
     (custom ? 'בחירה אישית - ' + pageCount : range) +
     (scope === 'step' || scope === 'lesson' ? ' - ' + first.lesson.title : '') +
-    (scope === 'step' ? ' - שלב ' + (first.index + 1) : '')
+    (scope === 'step' ? ' - שלב ' + (first.index + 1) : '') +
+    (include === 'none' ? '' : ' - תוספות ' + (mode === 'summary' ? 'בתקציר' : 'עם מקור מלא'))
   const filename = label.replace(/[\\/:*?"<>|]/g, '') + '.pdf'
   const base = portable ? origin : ''
-  const alt = 'מגילה ' + pageName(current.ref) + ' · ' + current.title
-  const preview = base + previewPath(current)
+  const alt = 'מגילה ' + pageName(current.entry.ref) + ' · ' + current.title
+  const preview = base + current.preview
 
   return (
     <Modal key="preview" title="דפי לימוד להדפסה" close={close}>
@@ -242,7 +259,7 @@ export function Print({
             rel="noreferrer"
           >
             <ListChecks aria-hidden="true" />
-            בחירה אישית באתר
+            בחירה אישית ותוספות באתר
             <ChevronLeft aria-hidden="true" />
           </a>
         ) : (
@@ -252,6 +269,39 @@ export function Print({
             <small>נושאים, דפים וטווחים</small>
             <ChevronLeft aria-hidden="true" />
           </button>
+        )}
+        {!portable && available.length > 0 && (
+          <div className="printTosafot" role="group" aria-label="תוספות להדפסה">
+            <select
+              className="printTosafotLevel"
+              aria-label="בחירת תוספות"
+              value={include}
+              onChange={(e) => {
+                setLevel(e.target.value as TosafotLevel)
+                show(0)
+              }}
+            >
+              <option value="none">ללא תוספות</option>
+              <option value="recommended" disabled={!recommended}>
+                מומלצים בלבד ({recommended})
+              </option>
+              <option value="all">כל התוספות ({available.length})</option>
+            </select>
+            {include !== 'none' && (
+              <select
+                className="printTosafotMode"
+                aria-label="תוכן התוספות"
+                value={mode}
+                onChange={(e) => {
+                  setMode(e.target.value as TosafotMode)
+                  show(0)
+                }}
+              >
+                <option value="summary">תקציר</option>
+                <option value="full">מקור מלא וביאור</option>
+              </select>
+            )}
+          </div>
         )}
         <div className="printDetails">
           <h3>{title}</h3>
@@ -287,8 +337,8 @@ export function Print({
             <ChevronLeft />
           </button>
         </div>
-        {custom ? (
-          <CustomFile entries={entries} filename={filename} />
+        {custom || include !== 'none' ? (
+          <CustomFile key={[scope, include, mode].join('-')} sheets={sheets} filename={filename} />
         ) : (
           <FileActions url={base + path} filename={filename} portable={portable} />
         )}

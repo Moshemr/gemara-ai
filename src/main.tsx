@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { brand, dedication } from './brand.ts'
+import { tosafot } from './data/megillah/tosafot.ts'
 import { createRoot } from 'react-dom/client'
 import {
   BookOpen,
@@ -60,6 +62,7 @@ function App() {
   const [flow, showFlow] = useState(false)
   const [hideLater, toggleLater] = useState(false)
   const [topic, showTopic] = useState<string | null>(null)
+  const [reading, setReading] = useState<{ id: string; visit: number }>()
   const [turn, selectTurn] = useState(0)
   const [sharing, share] = useState<{ scope: Scope; entry: Entry } | null>(null)
   const [printing, showPrint] = useState(
@@ -82,7 +85,10 @@ function App() {
       history.replaceState(null, '', '/')
       setIncoming(undefined)
     }
-    if (patch.current || patch.mode) selectTurn(0)
+    if (patch.current || patch.mode) {
+      selectTurn(0)
+      setReading(undefined)
+    }
     update(patch)
   }
   const [menu, toggle] = useState(false)
@@ -109,13 +115,20 @@ function App() {
     change({ current: target })
     window.scrollTo(0, 0)
   }
+  function goTosafot(commentId: string) {
+    const item = tosafot.find((t) => t.id === commentId)
+    if (!item) return
+    open(null)
+    change({ current: item.stepId, explain: true })
+    setReading({ id: commentId, visit: (reading?.visit ?? 0) + 1 })
+  }
   function advance() {
     if (!state.done.includes(id)) change({ done: [...state.done, id] })
     if (pos === steps.length - 1) open('finish')
     else go(steps[pos + 1].id)
   }
   useEffect(() => {
-    document.title = lesson.title + ' | מגילה ' + pageName(entry.ref) + ' · גמרא חיה'
+    document.title = lesson.title + ' | מגילה ' + pageName(entry.ref) + ' · ' + brand
   }, [entry])
   useEffect(() => {
     function escape(e: KeyboardEvent) {
@@ -144,7 +157,7 @@ function App() {
             }}
           >
             <img src="/book.svg" alt="" />
-            גמרא חיה
+            {brand}
           </button>
           <nav className={menu ? 'visible' : ''} aria-label="תפריט ראשי">
             {navigation.map(([name, Icon, target]) => (
@@ -233,6 +246,9 @@ function App() {
         </div>
         <div className="workspace" key={id + mode}>
           <Reader
+            key={reading?.visit}
+            initialTosafot={reading?.id}
+            goTosafot={goTosafot}
             entry={entry}
             state={state}
             change={change}
@@ -290,29 +306,21 @@ function App() {
       </main>
       <footer className="wrap">
         <p className="dedication">
-          <span className="dedicationTitle">
-            <svg aria-hidden="true" width="18" height="24" viewBox="0 0 18 24" fill="none">
-              <path
-                d="M9 1c.4 3.6-3.9 4.7-3.9 8.2a3.9 3.9 0 0 0 7.8 0C12.9 6 10.5 3 9 1Z"
-                fill="#b58236"
-              />
-              <path
-                d="M9 7c0 1.6-1.6 2.4-1.6 4a1.6 1.6 0 0 0 3.2 0C10.6 9.3 9.6 8 9 7Z"
-                fill="#fff1c4"
-              />
-              <path
-                d="M9 13v2m-5 0h10l-1 6H5l-1-6Zm-2 7h14"
-                stroke="#996728"
-                strokeWidth="1.3"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-            </svg>
-            האתר מוקדש לעילוי נשמת הוריי
-          </span>
-          <strong>
-            <span>יפה בת דבורה ז״ל</span> <span>ורחמים בן ממה ז״ל</span>
-          </strong>
+          <svg aria-hidden="true" width="14" height="19" viewBox="0 0 18 24" fill="none">
+            <path
+              d="M9 1c.4 3.6-3.9 4.7-3.9 8.2a3.9 3.9 0 0 0 7.8 0C12.9 6 10.5 3 9 1Z"
+              fill="#b58236"
+            />
+            <path d="M9 7c0 1.6-1.6 2.4-1.6 4a1.6 1.6 0 0 0 3.2 0C10.6 9.3 9.6 8 9 7Z" fill="#fff1c4" />
+            <path
+              d="M9 13v2m-5 0h10l-1 6H5l-1-6Zm-2 7h14"
+              stroke="#996728"
+              strokeWidth="1.3"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+          </svg>
+          <span>{dedication}</span>
         </p>
         <div className="row footerLinks">
           <button onClick={() => open('sources')}>
@@ -359,6 +367,7 @@ function App() {
         <Panels
           key={panel}
           panel={panel}
+          goTosafot={goTosafot}
           share={(scope, target = entry) => share({ scope, entry: target })}
           entry={entry}
           open={open}

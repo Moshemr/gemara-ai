@@ -1,3 +1,4 @@
+import { brand } from '../src/brand.ts'
 // Static pages so link preview crawlers get the same lesson as the reader, without running JS.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createCanvas, GlobalFonts, loadImage } from '@napi-rs/canvas'
@@ -127,7 +128,7 @@ function card(target) {
   box(0, 0, 1200, 1200, cream)
   box(0, 0, 1200, 106, navy)
   ctx.drawImage(book, 1060, 16, 78, 70)
-  text('גמרא חיה', 1036, 52, 330, 54, { align: 'right', color: cream, font: 'FrankShare', weight: 750 })
+  text(brand, 1036, 52, 330, 54, { align: 'right', color: cream, font: 'FrankShare', weight: 750 })
   text(target.pageTitle, 60, 54, 650, 36, { align: 'left', color: gold })
   illustration(target)
   box(0, 504, 1200, 6, gold)
@@ -168,7 +169,7 @@ for (const target of targets) {
   const properties = {
     'og:type': 'article',
     'og:locale': 'he_IL',
-    'og:site_name': 'גמרא חיה',
+    'og:site_name': brand,
     'og:url': url,
     'og:title': name,
     'og:description': description,
@@ -179,7 +180,7 @@ for (const target of targets) {
     'og:image:alt': title + ' · ' + quote,
   }
   const tags = [
-    '<title>' + escape(name) + ' · גמרא חיה</title>',
+    '<title>' + escape(name) + ' · ' + brand + '</title>',
     '<link rel="canonical" href="' + url + '">',
     '<meta name="description" content="' + escape(description) + '">',
     ...Object.entries(properties).map(

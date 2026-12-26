@@ -44,17 +44,15 @@ try {
   await page.goto(url)
   await page.waitForSelector('.reader')
   await page.evaluate(() => document.fonts.ready)
-  assert.deepEqual(await el('footer .dedication strong span').allTextContents(), [
-    'יפה בת דבורה ז״ל',
-    'ורחמים בן ממה ז״ל',
-  ])
+  assert.equal(await text('footer .dedication'), 'לעילוי נשמת יפה בת דבורה ורחמים בן ממה ז״ל')
+  assert.equal(await text('.brand'), 'אור הסוגיה')
   console.log('Reading aids and images')
   await el('.word').last().click()
   assert.ok((await text('.definition')).includes('היו'))
   await btn('סגירת פירוש').click()
   await btn('רש״י').click()
   assert.ok((await text('.rashi')).includes('בנימין'))
-  await btn('מילון ארמי').click()
+  await btn('מילון').click()
   assert.equal(await el('dt').count(), 3)
   await btn('ביאור').click()
   await btn('מפת האזור').click()
@@ -162,6 +160,11 @@ try {
   for (const width of [320, 390, 768, 820, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 800 })
     await layout(width)
+    const height = await el('.dedication').evaluate((node) => node.offsetHeight)
+    assert.ok(
+      height <= 38,
+      'Dedication should fit a single line at ' + width + 'px, got ' + height + 'px',
+    )
   }
   assert.deepEqual(errors, [])
   console.log('All browser checks passed')

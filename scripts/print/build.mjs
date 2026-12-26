@@ -2,9 +2,11 @@ import { mkdirSync, existsSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { chromium } from 'playwright-core'
 import { PDFDocument } from 'pdf-lib'
+import { brand } from '../../src/brand.ts'
 import { allTargets, printFor } from '../../src/utils/sharing.ts'
 import { steps } from '../../src/data/megillah/lessons.ts'
-import { sheet, styles } from './template.mjs'
+import { tosafot } from '../../src/data/megillah/tosafot.ts'
+import { sheet, styles, tosafotSheet } from './template.mjs'
 
 function save(path, buffer) {
   const file = 'dist' + path
@@ -28,8 +30,8 @@ async function launch() {
   return chromium.launch({ executablePath: await serverless.executablePath(), args: serverless.args })
 }
 
-// Use the same layout for individual and combined downloads. Fit whitespace
-// around the text, never split a speaker's words or shrink the source type.
+// Use the same layout for individual and combined downloads. Keep every
+// study step or commentary together on one sheet, with room for credits.
 function typeset() {
   const sheets = [...document.querySelectorAll('.sheet')]
   for (const element of sheets) {
@@ -50,17 +52,41 @@ function typeset() {
   }
   window.sheets = new Map(sheets.map((s) => [s.dataset.id, s]))
 }
-const browser = await launch()
-try {
-  const page = await browser.newPage({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 1.35 })
-  await page.emulateMedia({ media: 'print' })
+async function arrange(page, sheets) {
   await page.setContent(
-    `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><style>${styles}</style></head><body>${steps.map(sheet).join('')}</body></html>`,
+    `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><style>${styles}</style></head><body>${sheets.join('')}</body></html>`,
   )
   await page.evaluate(async () => {
     await document.fonts.ready
   })
   await page.evaluate(typeset)
+}
+
+// The client copies insert pages by their index in the canonical Tosafot array.
+// Keep them unnumbered, as with the daf masters used for custom collections.
+async function printInserts(page, mode) {
+  const entries = new Map(steps.map((e) => [e.id, e]))
+  await arrange(
+    page,
+    tosafot.map((item) => tosafotSheet(item, entries.get(item.stepId), mode)),
+  )
+  const title = brand + ' · תוספות על מסכת מגילה · ' + (mode === 'full' ? 'מקור וביאור' : 'ביאור')
+  await page.evaluate((title) => {
+    document.title = title
+  }, title)
+  const sheets = page.locator('.sheet')
+  for (const [index, item] of tosafot.entries()) {
+    const preview = await sheets.nth(index).screenshot({ type: 'jpeg', quality: 84 })
+    save('/pdf/megillah/preview/tosafot-' + mode + '-' + item.id + '.jpg', preview)
+  }
+  await print(page, '/pdf/megillah/source/tosafot-' + mode + '.pdf', tosafot.length)
+}
+
+const browser = await launch()
+try {
+  const page = await browser.newPage({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 1.35 })
+  await page.emulateMedia({ media: 'print' })
+  await arrange(page, steps.map(sheet))
   const targets = allTargets()
   for (const target of targets) {
     const { entries, previews, path } = printFor(target.scope, target.entry)
@@ -77,7 +103,7 @@ try {
         )
       },
       {
-        title: 'גמרא חיה · ' + target.pageTitle + ' · ' + target.title,
+        title: brand + ' · ' + target.pageTitle + ' · ' + target.title,
         ids: entries.map((e) => e.id),
         preview,
       },
@@ -97,7 +123,17 @@ try {
       await print(page, path.replace('/daf/', '/source/'), entries.length)
     }
   }
-  console.log('Printed ' + targets.length + ' A4 study PDFs and ' + steps.length + ' previews')
+  await printInserts(page, 'summary')
+  await printInserts(page, 'full')
+  console.log(
+    'Printed ' +
+      targets.length +
+      ' A4 study PDFs, ' +
+      steps.length +
+      ' study previews and two sets of ' +
+      tosafot.length +
+      ' Tosafot inserts',
+  )
 } finally {
   await browser.close()
 }

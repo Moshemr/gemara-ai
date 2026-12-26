@@ -1,0 +1,13 @@
+.noteItem.tosafotNoteItem {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.tosafotNoteItem small strong {
+  display: inline-block;
+  background: #f5efe3;
+  color: #79551e;
+  font-weight: 600;
+  padding: 1px 7px;
+  margin-bottom: 4px;
+  border-radius: 5px;
+}

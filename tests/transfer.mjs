@@ -16,11 +16,26 @@ async function addNote(page, note) {
   await page.locator('textarea').fill(note)
   await button(page, 'שמירת הערה').click()
 }
+const comment = '4a.1.1'
+async function annotateTosafot(page, note, markDone = false) {
+  await button(page, 'תוספות').click()
+  const card = page.locator(`.tosafotPanel [data-comment="${comment}"]`)
+  const toggle = card.locator('.tosafotToggle')
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
+  await button(card, 'הערה לתוספות').click()
+  await card.locator('textarea').fill(note)
+  await button(card, 'שמירה').click()
+  if (markDone) await button(card, 'למדתי').click()
+  await button(page, 'ביאור').click()
+}
 try {
   const source = await browser.newPage()
   await source.goto(from)
   await button(source, 'סימנייה').click()
   await addNote(source, 'הערה מהמחשב')
+  // SOURCE_URL may still serve the version released before Tosafot support.
+  const legacy = from !== to && !(await button(source, 'תוספות').count())
+  if (!legacy) await annotateTosafot(source, 'תוספות מהמחשב', true)
   await button(source, 'שאלת חזרה').click()
   await button(source, 'סימון לחזרה').click()
   await source.locator('.next').click()
@@ -38,6 +53,10 @@ try {
     buffer: readFileSync(await download.path()),
   }
   const old = await readState(source)
+  if (!legacy) {
+    assert.deepEqual(old.tosafotDone, [comment])
+    assert.deepEqual(old.tosafotNotes, { [comment]: 'תוספות מהמחשב' })
+  }
   assert.deepEqual(JSON.parse(file.buffer.toString()).data, old)
   const target = await browser.newPage({
     viewport: { width: 360, height: 780 },
@@ -46,6 +65,7 @@ try {
   })
   await target.goto(to)
   await addNote(target, 'הערה מהטלפון')
+  await annotateTosafot(target, 'תוספות מהטלפון')
   const before = await readState(target)
   await button(target, 'תפריט').click()
   await button(target, 'המחברת שלי').click()
@@ -59,6 +79,9 @@ try {
   for (let n = 0; n < 2; n++) {
     await input.setInputFiles(file)
     await target.locator('.importSummary').waitFor()
+    const summary = await target.locator('.importSummary').innerText()
+    assert.ok(summary.includes('הערה אחת לתוספות'))
+    assert.ok(summary.includes(legacy ? '0 פירושי תוספות שנלמדו' : 'פירוש תוספות אחד שנלמד'))
     assert.ok(await target.locator('.modalBody').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
     await button(target, 'אישור ומיזוג').click()
     await target.getByText(/הייבוא הושלם/).waitFor()
@@ -66,8 +89,30 @@ try {
   await target.reload()
   await target.waitForSelector('.reader')
   const result = await readState(target)
-  const expected = { ...old, notes: { '4a.1': 'הערה מהטלפון\n\n──── הערה נוספת ────\n\nהערה מהמחשב' } }
+  const separator = '\n\n──── הערה נוספת ────\n\n'
+  const note = 'תוספות מהטלפון' + (legacy ? '' : separator + 'תוספות מהמחשב')
+  const expected = {
+    ...old,
+    notes: { '4a.1': 'הערה מהטלפון' + separator + 'הערה מהמחשב' },
+    tosafotDone: legacy ? [] : [comment],
+    tosafotNotes: { [comment]: note },
+  }
   assert.deepEqual(result, expected)
+  await button(target, 'תפריט').click()
+  await button(target, 'המחברת שלי').click()
+  const filters = target.getByRole('group', { name: 'סינון המחברת' })
+  await button(filters, 'סימניות').click()
+  assert.equal(await target.locator('.tosafotNoteItem').count(), 0)
+  await button(filters, 'הערות').click()
+  assert.equal(await target.locator('.noteItem').count(), 2)
+  await button(filters, 'תוספות').click()
+  assert.equal(await target.locator('.noteItem').count(), 1)
+  assert.equal(await target.locator('.tosafotNoteItem span').textContent(), note)
+  await target.locator('.tosafotNoteItem').click()
+  const card = target.locator(`.tosafotPanel [data-comment="${comment}"]`)
+  assert.equal(await card.locator('.tosafotSaved').textContent(), note)
+  assert.equal(await card.locator('.tosafotDone').getAttribute('aria-pressed'), String(!legacy))
+  assert.equal((await readState(target)).current, '4a.1')
   console.log('Verified notebook transfer:', from, '->', to)
 } finally {
   await browser.close()

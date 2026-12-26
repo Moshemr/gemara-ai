@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { decodePDFRawStream, PDFArray, PDFDocument } from 'pdf-lib'
 import { chromium } from 'playwright-core'
 import { steps } from '../src/data/megillah/lessons.ts'
+import { tosafot } from '../src/data/megillah/tosafot.ts'
 import { previewPath } from '../src/utils/sharing.ts'
 
 const url = process.env.APP_URL ?? 'http://localhost:4173'
@@ -196,6 +197,100 @@ try {
   assert.deepEqual(errors, [])
   console.log(
     'Verified custom PDFs, selection, deduplication, preview and text order, cancellation, reading state, direct links and retries',
+  )
+
+  // Include both halves of 4a.5, the step with a private note, and a step on the next daf.
+  const mixed = [5, 6, 16, 39]
+  assert.deepEqual(
+    mixed.map((n) => steps[n - 1].id),
+    ['4a.5-1', '4a.5-2', '4b.3', '5a.2'],
+  )
+  const level = el('select.printTosafotLevel')
+  const mode = el('select.printTosafotMode')
+  await tab('עמודי הדפסה')
+  await ranges.fill('39, 16, 5-6, 5')
+  await confirm.click()
+  assert.equal(await level.inputValue(), 'none')
+  assert.ok(await mode.isHidden())
+  await preview(mixed)
+
+  // Check that the text signatures distinguish both modes even for the same commentary.
+  const identify = new Map(originals.map((value, i) => [value, previewPath(steps[i])]))
+  const insertPath = (kind, item) => '/pdf/megillah/preview/tosafot-' + kind + '-' + item.id + '.jpg'
+  for (const kind of ['summary', 'full']) {
+    const source = await PDFDocument.load(
+      readFileSync('dist/pdf/megillah/source/tosafot-' + kind + '.pdf'),
+    )
+    assert.equal(source.getPageCount(), tosafot.length)
+    tosafot.forEach((item, i) => identify.set(signature(source.getPage(i)), insertPath(kind, item)))
+  }
+  assert.equal(identify.size, originals.length + 2 * tosafot.length)
+
+  async function checkInserts(choice, kind) {
+    await level.selectOption(choice)
+    if (kind === 'full') await mode.selectOption(kind)
+    assert.equal(await mode.inputValue(), kind)
+    const paths = mixed.flatMap((n) => {
+      const entry = steps[n - 1]
+      const comments = tosafot.filter(
+        (item) => item.stepId === entry.id && (choice === 'all' || item.recommended),
+      )
+      return [previewPath(entry), ...comments.map((item) => insertPath(kind, item))]
+    })
+    assert.ok(await el('dialog[open]').evaluate((d) => d.scrollWidth <= d.clientWidth + 1))
+    for (const [i, path] of paths.entries()) {
+      if (i) await click('העמוד הבא בתצוגה')
+      assert.deepEqual((await el('.printCount').textContent()).match(/\d+/g).map(Number), [
+        i + 1,
+        paths.length,
+      ])
+      assert.equal(
+        await el('.printPreview img').evaluate(async (img) => {
+          await img.decode()
+          return img.currentSrc
+        }),
+        new URL(path, url).href,
+      )
+    }
+    const link = el('.printDownload[download]')
+    await link.waitFor({ timeout: 30000 })
+    const [file] = await Promise.all([page.waitForEvent('download'), link.click()])
+    const doc = await PDFDocument.load(readFileSync(await file.path()))
+    assert.deepEqual(
+      doc.getPages().map((p) => identify.get(signature(p))),
+      paths,
+    )
+    for (const [index, sheet] of doc.getPages().entries()) {
+      // pdf-lib appends the new running number as a separate text stream.
+      const streams = sheet.node.Contents()
+      const label = Buffer.from(
+        decodePDFRawStream(streams.lookup(streams.size() - 1)).decode(),
+      ).toString('latin1')
+      const number = Buffer.from(index + 1 + ' / ' + paths.length).toString('hex')
+      assert.match(label, new RegExp('<' + number + '> Tj', 'i'))
+    }
+  }
+
+  await checkInserts('recommended', 'summary')
+  await checkInserts('all', 'full')
+  await level.selectOption('none')
+  assert.ok(await mode.isHidden())
+  await preview(mixed, true)
+  await download(mixed)
+  await edit()
+  assert.equal(await ranges.inputValue(), '5-6,16,39')
+  assert.equal(await checks.count(), 74)
+  await ranges.fill('16')
+  await confirm.click()
+  await preview([16])
+  assert.ok(await level.isHidden())
+  assert.ok(await mode.isHidden())
+  await page.keyboard.press('Escape')
+  await el('dialog[open]').waitFor({ state: 'hidden' })
+  assert.equal(await stored(), before)
+  assert.deepEqual(errors, [])
+  console.log(
+    'Verified Tosafot controls, preview and PDF order, numbering, original selection and privacy',
   )
 } finally {
   await browser.close()

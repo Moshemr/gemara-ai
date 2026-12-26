@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import * as icons from 'lucide-react'
+import { brand, dedication } from '../../src/brand.ts'
 import { plain, pageName } from '../../src/data/megillah/lessons.ts'
 import { guideFor, turnKinds } from '../../src/data/megillah/dialogue.ts'
 import { topicFor } from '../../src/data/megillah/concepts.ts'
@@ -48,7 +49,8 @@ export const styles =
   font('h', 'heebo') +
   font('f', 'frank-ruhl-libre') +
   asset('print.css') +
-  asset('diagrams.css')
+  asset('diagrams.css') +
+  asset('tosafot.css')
 const esc = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const icon = (name) => renderToStaticMarkup(createElement(icons[name], { strokeWidth: 1.75 }))
 const motifs = {
@@ -144,6 +146,17 @@ function notes(e) {
  <div class="mini"><h3>${icon('Languages')}מילים מהקטע</h3><div class="wordlist">${vocabulary(e)}</div></div>
  </section>`
 }
+function header(name, label) {
+  return `<header><div class="logo">${logo}${esc(brand)}</div><div class="divider"></div>מסכת מגילה &nbsp;·&nbsp; דף ${name}<div class="right">${label}</div></header>`
+}
+
+function footer(credits) {
+  return `<footer>
+  <div class="dedication">${esc(dedication)}</div>
+  <div class="credits"><span>${credits}</span><b></b></div>
+  </footer>`
+}
+
 export function sheet(entry) {
   const { turns } = guideFor(entry)
   const { id, index, lesson } = entry
@@ -151,8 +164,10 @@ export function sheet(entry) {
     .map((_, i) => '<i class="' + (index === i ? 'current' : '') + '"></i>')
     .join('')
   const name = pageName(entry.ref)
+  const label = `שלב ${index + 1} מתוך ${lesson.steps.length}<span class="dots">${dots}</span>`
+  const credits = `מגילה ${name} · נוסח הגמרא מתוך <a href="https://www.sefaria.org/Megillah.${entry.ref}?lang=he">ספריא</a>, מהדורת ויליאם דוידסון · ניקוד דיקטה · <a href="https://creativecommons.org/licenses/by-nc/4.0/" dir="ltr">CC BY-NC 4.0</a><br>רש״י במהדורת וילנא · חלוקה, ביאורים והמחשות מאת ${esc(brand)} · ללימוד בלבד`
   return `<article class="sheet" data-id="${id}">
- <header><div class="logo">${logo}גמרא חיה</div><div class="divider"></div>מסכת מגילה &nbsp;·&nbsp; דף ${name}<div class="right">שלב ${index + 1} מתוך ${lesson.steps.length}<span class="dots">${dots}</span></div></header>
+ ${header(name, label)}
  <main>
  <section class="title">${art(lesson.visual)}
  <div class="kicker">${esc(entry.title)}</div>
@@ -163,6 +178,43 @@ export function sheet(entry) {
  ${notes(entry)}
  <div class="quiz"><b>שאלת חזרה</b><span>${esc(entry.question)}</span></div>
  </main>
- <footer><span>מגילה ${name} · נוסח הגמרא מתוך <a href="https://www.sefaria.org/Megillah.${entry.ref}?lang=he">ספריא</a>, מהדורת ויליאם דוידסון · ניקוד דיקטה · <a href="https://creativecommons.org/licenses/by-nc/4.0/" dir="ltr">CC BY-NC 4.0</a><br>רש״י במהדורת וילנא · חלוקה, ביאורים והמחשות מאת גמרא חיה · ללימוד בלבד</span><b></b></footer>
+ ${footer(credits)}
  </article>`
+}
+
+export function tosafotSheet(item, entry, mode) {
+  const full = mode === 'full'
+  const name = pageName(entry.ref)
+  const label = icon('Feather') + (full ? 'תוספות · מקור וביאור' : 'תוספות · ביאור')
+  const heading = item.heading ? `<p class="opening"><b>דיבור המתחיל</b> ${esc(item.heading)}</p>` : ''
+  const source = full
+    ? `<section class="original"><h2>${icon('ScrollText')}לשון התוספות</h2><p>${esc(item.text)}</p></section>`
+    : ''
+  const rows = [
+    ['summary', 'BookOpen', 'עיקר הדברים'],
+    ['question', 'CircleHelp', 'הקושיה'],
+    ['answer', 'CornerDownLeft', 'התירוץ'],
+    ['insight', 'Lightbulb', 'החידוש'],
+    ['rashi', 'BookOpenText', 'הקשר לרש״י'],
+  ]
+    .filter(([key]) => item[key])
+    .map(
+      ([key, symbol, caption]) =>
+        `<section class="explain ${key}"><h2>${icon(symbol)}${caption}</h2><p>${esc(item[key])}</p></section>`,
+    )
+    .join('')
+  const credits = `תוספות על מגילה ${name} · <a href="${esc(item.url).replaceAll('"', '&quot;')}">ספריא</a> · מהדורת וילנא · נחלת הכלל<br>ביאור מאת ${esc(brand)} · ללימוד בלבד`
+  return `<article class="sheet tosafot" data-id="${item.id}">
+    ${header(name, label)}
+    <main>
+      <section class="title">${art(entry.lesson.visual)}
+        <div class="kicker">${esc(entry.lesson.title)}</div>
+        <h1>${esc(item.title)}</h1>${heading}
+      </section>
+      ${source}
+      <div class="explanations">${rows}</div>
+      ${item.rashi ? '' : '<p class="no-rashi">אין התייחסות ישירה לרש״י</p>'}
+    </main>
+    ${footer(credits)}
+  </article>`
 }
