@@ -5,6 +5,7 @@ import { chromium } from 'playwright-core'
 import { steps } from '../src/data/megillah/lessons.ts'
 import { tosafot } from '../src/data/megillah/tosafot.ts'
 import { previewPath } from '../src/utils/sharing.ts'
+import { printSheets, studyMasters } from '../src/utils/printSheets.ts'
 
 const url = process.env.APP_URL ?? 'http://localhost:4173'
 assert.equal(steps.length, 74)
@@ -17,21 +18,26 @@ function signature(page) {
     content instanceof PDFArray
       ? Array.from({ length: content.size() }, (_, i) => content.lookup(i))
       : [content]
-  const text = streams
-    .map((stream) => Buffer.from(decodePDFRawStream(stream).decode()).toString('latin1'))
-    .join('\n')
-  const operators = text.match(/[^\r\n]+ T[jJ]\b/g)
-  assert.ok(operators?.length, 'The downloaded sheet should contain printed text')
-  return operators.slice(0, 180).join('')
+  const operators = streams.flatMap((stream) => {
+    const text = Buffer.from(decodePDFRawStream(stream).decode()).toString('latin1')
+    const lines = text.match(/[^\r\n]+ T[jJ]\b/g) ?? []
+    // Exclude the page-number stream, but include the embedded lesson summary
+    // because the header and the first paragraphs match the regular sheet.
+    return lines.length > 1 ? lines : []
+  })
+  assert.ok(operators.length, 'The downloaded sheet should contain printed text')
+  return operators.join('')
 }
-// Each master starts again at page one. The picker numbers them consecutively.
-const originals = []
-for (const daf of [4, 5]) {
-  const master = await PDFDocument.load(readFileSync('dist/pdf/megillah/source/' + daf + '.pdf'))
-  assert.equal(master.getPageCount(), 37)
-  originals.push(...master.getPages().map(signature))
+
+const identify = new Map()
+for (const layouts of studyMasters) {
+  const source = layouts[0].source
+  const master = await PDFDocument.load(readFileSync('dist/pdf/megillah/source/' + source + '.pdf'))
+  assert.equal(master.getPageCount(), layouts.length)
+  for (const layout of layouts) identify.set(signature(master.getPage(layout.index)), layout.preview)
 }
-assert.equal(new Set(originals).size, 74)
+assert.equal(identify.size, studyMasters.flat().length)
+const expected = (numbers) => printSheets(numbers.map((n) => steps[n - 1]))
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',
@@ -90,18 +96,19 @@ try {
         )
   }
   async function preview(numbers, walk = false) {
-    for (let i = 0; i < (walk ? numbers.length : 1); i++) {
+    const layouts = expected(numbers)
+    for (let i = 0; i < (walk ? layouts.length : 1); i++) {
       if (i) await click('העמוד הבא בתצוגה')
       assert.deepEqual((await el('.printCount').textContent()).match(/\d+/g).map(Number), [
         i + 1,
-        numbers.length,
+        layouts.length,
       ])
       assert.equal(
         await el('.printPreview img').evaluate(async (img) => {
           await img.decode()
           return img.currentSrc
         }),
-        new URL(previewPath(steps[numbers[i] - 1]), url).href,
+        new URL(layouts[i].preview, url).href,
       )
     }
   }
@@ -111,10 +118,11 @@ try {
     const [file] = await Promise.all([page.waitForEvent('download'), link.click()])
     assert.match(file.suggestedFilename(), /\.pdf$/i)
     const doc = await PDFDocument.load(readFileSync(await file.path()))
-    assert.equal(doc.getPageCount(), numbers.length)
+    const layouts = expected(numbers)
+    assert.equal(doc.getPageCount(), layouts.length)
     assert.deepEqual(
-      doc.getPages().map((p) => originals.indexOf(signature(p)) + 1),
-      numbers,
+      doc.getPages().map((p) => identify.get(signature(p))),
+      layouts.map((s) => s.preview),
     )
   }
 
@@ -173,6 +181,7 @@ try {
   await click('בחירת הכול')
   await confirm.click()
   await preview(all)
+  assert.equal(expected(all).length, 77)
   await download(all)
   await page.keyboard.press('Escape')
   await el('dialog[open]').waitFor({ state: 'hidden' })
@@ -208,14 +217,24 @@ try {
   const level = el('select.printTosafotLevel')
   const mode = el('select.printTosafotMode')
   await tab('עמודי הדפסה')
+  assert.ok(await level.isDisabled())
   await ranges.fill('39, 16, 5-6, 5')
+  assert.ok(await level.isEnabled())
+  await level.selectOption('all')
+  await mode.selectOption('full')
+  await confirm.click()
+  assert.equal(await level.inputValue(), 'all')
+  assert.equal(await mode.inputValue(), 'full')
+  await edit()
+  assert.equal(await mode.inputValue(), 'full')
+  await mode.selectOption('summary')
+  await level.selectOption('none')
   await confirm.click()
   assert.equal(await level.inputValue(), 'none')
   assert.ok(await mode.isHidden())
   await preview(mixed)
 
   // Check that the text signatures distinguish both modes even for the same commentary.
-  const identify = new Map(originals.map((value, i) => [value, previewPath(steps[i])]))
   const insertPath = (kind, item) => '/pdf/megillah/preview/tosafot-' + kind + '-' + item.id + '.jpg'
   for (const kind of ['summary', 'full']) {
     const source = await PDFDocument.load(
@@ -224,7 +243,7 @@ try {
     assert.equal(source.getPageCount(), tosafot.length)
     tosafot.forEach((item, i) => identify.set(signature(source.getPage(i)), insertPath(kind, item)))
   }
-  assert.equal(identify.size, originals.length + 2 * tosafot.length)
+  assert.equal(identify.size, studyMasters.flat().length + 2 * tosafot.length)
 
   async function checkInserts(choice, kind) {
     await level.selectOption(choice)

@@ -12,6 +12,7 @@ import {
 import { pageName, type Entry } from '../data/megillah/lessons.ts'
 import { tosafot, tosafotFor, type Tosafot } from '../data/megillah/tosafot.ts'
 import { toggle, type Change, type Progress } from '../utils/state.ts'
+import { UnclearButton } from './Review.tsx'
 import '../styles/tosafot.css'
 
 type Props = {
@@ -41,7 +42,7 @@ function Annotation({ id, state, change }: Pick<Props, 'state' | 'change'> & { i
   }
   return (
     <>
-      <div className="tosafotActions">
+      <div className="tosafotActions" role="group" aria-label="פעולות לפירוש התוספות">
         <button
           className="tosafotDone"
           aria-pressed={done}
@@ -50,6 +51,7 @@ function Annotation({ id, state, change }: Pick<Props, 'state' | 'change'> & { i
           <Check aria-hidden="true" />
           למדתי
         </button>
+        <UnclearButton id={id} state={state} change={change} comment />
         <button
           className="tosafotNote"
           aria-label="הערה לתוספות"

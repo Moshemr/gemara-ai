@@ -3,7 +3,7 @@ import test from 'node:test'
 import { exportProgress, parseBackup, mergeBackup } from '../src/utils/backup.ts'
 import { restoreProgress, storageKey, type Progress } from '../src/utils/state.ts'
 
-const legacy = {
+const preTosafot = {
   current: '4a.5-2',
   saved: ['4a.2'],
   notes: { '4a.1': 'שלי' },
@@ -13,21 +13,55 @@ const legacy = {
   vowels: false,
   explain: false,
 }
-const copy: Progress = {
-  ...legacy,
+const preFlags = {
+  ...preTosafot,
   tosafotDone: ['4a.1.1'],
   tosafotNotes: { '4a.1.1': 'שאלה על תוספות' },
 }
 
-test('Original notebooks and version 1 files still open and cannot erase new comment notes', () => {
-  const backup = { app: 'gemara-haya.megillah', version: 1, data: legacy }
-  const expected = { ...legacy, tosafotDone: [], tosafotNotes: {} }
-  assert.equal(storageKey, 'gemara-haya.megillah.v1')
-  assert.deepEqual(restoreProgress(legacy), expected)
-  const restored = parseBackup(JSON.stringify(backup))
-  assert.deepEqual(restored, expected)
-  assert.deepEqual(parseBackup(exportProgress(restored)), expected)
-  assert.deepEqual(mergeBackup(copy, restored), { data: copy, conflicts: 0 })
+const copy: Progress = {
+  ...preFlags,
+  unclear: ['4a.5-2'],
+  tosafotUnclear: ['4a.1.1'],
+}
+
+for (const [era, data] of [
+  ['pre-Tosafot', preTosafot],
+  ['Tosafot before unclear flags', preFlags],
+] as const) {
+  test(
+    era + ' local notebooks and v1 backups keep prior marks and merge without clearing new ones',
+    () => {
+      const backup = { app: 'gemara-haya.megillah', version: 1, data }
+      const expected = { tosafotDone: [], tosafotNotes: {}, ...data, unclear: [], tosafotUnclear: [] }
+      assert.equal(storageKey, 'gemara-haya.megillah.v1')
+      assert.deepEqual(restoreProgress(data), expected)
+      const restored = parseBackup(JSON.stringify(backup))
+      assert.deepEqual(restored, expected)
+      assert.deepEqual(parseBackup(exportProgress(restored)), expected)
+      assert.deepEqual(mergeBackup(copy, restored), { data: copy, conflicts: 0 })
+    },
+  )
+}
+
+test('Unclear flags merge independently of review and completion and do not accumulate duplicates', () => {
+  const incoming = parseBackup(
+    exportProgress({
+      ...copy,
+      review: ['4a.1'],
+      unclear: ['4a.2', '4a.2', '4a.5-2'],
+      tosafotUnclear: ['4a.2.1', '4a.2.1'],
+    }),
+  )
+  assert.deepEqual(incoming.unclear, ['4a.2', '4a.5-2'])
+  assert.deepEqual(incoming.tosafotUnclear, ['4a.2.1'])
+  const { data } = mergeBackup(copy, incoming)
+  assert.deepEqual(data.review, ['4a.5-2', '4a.1'])
+  assert.deepEqual(data.unclear, ['4a.5-2', '4a.2'])
+  assert.deepEqual(data.tosafotUnclear, ['4a.1.1', '4a.2.1'])
+  assert.deepEqual(data.done, copy.done)
+  assert.deepEqual(data.tosafotDone, copy.tosafotDone)
+  assert.deepEqual(mergeBackup(data, incoming), { data, conflicts: 0 })
 })
 
 test('Local recovery keeps valid entries and separates step and comment identifiers', () => {
@@ -37,6 +71,8 @@ test('Local recovery keeps valid entries and separates step and comment identifi
       notes: { ...copy.notes, '4a.1.1': 'wrong category' },
       tosafotNotes: { ...copy.tosafotNotes, '4a.1': 'wrong category', '4a.2.1': false },
       tosafotDone: ['4a.1.1', '4a.1.1', '4a.1', null],
+      unclear: ['4a.5-2', null, '4a.1.1', '4a.5-2'],
+      tosafotUnclear: ['4a.1', '4a.1.1', '4a.1.1', 'missing'],
     }),
     copy,
   )
@@ -90,6 +126,12 @@ test('Invalid files are rejected before any writes', () => {
     { saved: ['4b.0'] },
     { done: [null] },
     { review: 1 },
+    { unclear: null },
+    { unclear: ['4a.1.1'] },
+    { unclear: ['4a.1', '__proto__'] },
+    { tosafotUnclear: {} },
+    { tosafotUnclear: ['4a.1'] },
+    { tosafotUnclear: ['4a.1.1', false] },
     { notes: { foo: 'bad' } },
     { notes: { '4a.1': {} } },
     { notes: { '4a.1.1': 'wrong category' } },

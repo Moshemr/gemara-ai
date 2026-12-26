@@ -2,8 +2,10 @@ import { readFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import * as icons from 'lucide-react'
-import { brand, dedication } from '../../src/brand.ts'
-import { plain, pageName } from '../../src/data/megillah/lessons.ts'
+import { brand, dedication, slogan } from '../../src/brand.ts'
+import { plain, pageName, steps } from '../../src/data/megillah/lessons.ts'
+import { dafNumber } from '../../src/data/megillah/folio.ts'
+import { dafPoints, lessonSummaries } from '../../src/data/megillah/summaries.ts'
 import { guideFor, turnKinds } from '../../src/data/megillah/dialogue.ts'
 import { topicFor } from '../../src/data/megillah/concepts.ts'
 import { illustrations } from '../../src/data/megillah/art.ts'
@@ -50,7 +52,8 @@ export const styles =
   font('f', 'frank-ruhl-libre') +
   asset('print.css') +
   asset('diagrams.css') +
-  asset('tosafot.css')
+  asset('tosafot.css') +
+  asset('summaries.css')
 const esc = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const icon = (name) => renderToStaticMarkup(createElement(icons[name], { strokeWidth: 1.75 }))
 const motifs = {
@@ -147,7 +150,7 @@ function notes(e) {
  </section>`
 }
 function header(name, label) {
-  return `<header><div class="logo">${logo}${esc(brand)}</div><div class="divider"></div>מסכת מגילה &nbsp;·&nbsp; דף ${name}<div class="right">${label}</div></header>`
+  return `<header><div class="logo">${logo}<div>${esc(brand)}<small>${esc(slogan)}</small></div></div><div class="divider"></div>מסכת מגילה &nbsp;·&nbsp; דף ${name}<div class="right">${label}</div></header>`
 }
 
 function footer(credits) {
@@ -157,7 +160,16 @@ function footer(credits) {
   </footer>`
 }
 
-export function sheet(entry) {
+function recap(lesson) {
+  const { question, conclusion, open } = lessonSummaries[lesson.steps[0].id]
+  return `<section class="recap">
+    <h2>${icon('BookCheck')}סיכום הסוגיה</h2>
+    <p><b>${esc(question)}</b></p>
+    <p>${esc(conclusion)} ${esc(open)}</p>
+  </section>`
+}
+
+export function sheet(entry, summary = false) {
   const { turns } = guideFor(entry)
   const { id, index, lesson } = entry
   const dots = lesson.steps
@@ -166,7 +178,7 @@ export function sheet(entry) {
   const name = pageName(entry.ref)
   const label = `שלב ${index + 1} מתוך ${lesson.steps.length}<span class="dots">${dots}</span>`
   const credits = `מגילה ${name} · נוסח הגמרא מתוך <a href="https://www.sefaria.org/Megillah.${entry.ref}?lang=he">ספריא</a>, מהדורת ויליאם דוידסון · ניקוד דיקטה · <a href="https://creativecommons.org/licenses/by-nc/4.0/" dir="ltr">CC BY-NC 4.0</a><br>רש״י במהדורת וילנא · חלוקה, ביאורים והמחשות מאת ${esc(brand)} · ללימוד בלבד`
-  return `<article class="sheet" data-id="${id}">
+  return `<article class="sheet${summary ? ' concluding' : ''}" data-id="${id}">
  ${header(name, label)}
  <main>
  <section class="title">${art(lesson.visual)}
@@ -176,10 +188,61 @@ export function sheet(entry) {
  <section class="read">${turns.map((t, i) => passage(entry, t, i, turns.length)).join('')}</section>
  ${id === '4b.1' ? monday() : diagram(entry)}
  ${notes(entry)}
+ ${summary ? recap(lesson) : ''}
  <div class="quiz"><b>שאלת חזרה</b><span>${esc(entry.question)}</span></div>
  </main>
  ${footer(credits)}
  </article>`
+}
+
+function cover(title) {
+  const [, tractate, daf] = title.split(' · ')
+  return `<article class="sheet cover" data-id="cover">
+    <main>
+      <div class="emblem">${logo}</div>
+      <div class="imprint">${esc(brand)}</div>
+      <p class="motto">${esc(slogan)}</p>
+      <div class="panorama">${village}</div>
+      <div class="series">תלמוד בבלי · סדר מועד</div>
+      <h1>${esc(tractate)}</h1>
+      <p class="volume">${daf ? esc(daf) : 'חוברת לימוד וחזרה'}</p>
+    </main>
+    ${footer('נוסח הגמרא מתוך ספריא · מהדורת ויליאם דוידסון · ניקוד דיקטה<br>ביאורים והמחשות מאת ' + esc(brand) + ' · ללימוד בלבד')}
+  </article>`
+}
+
+function review(entry) {
+  const daf = entry.ref.match(/^\d+/)[0]
+  const name = dafNumber(Number(daf))
+  const topics = steps.filter((e) => !e.index && e.ref.match(/^\d+/)[0] === daf)
+  const points = dafPoints[daf].map((p) => '<li>' + esc(p) + '</li>').join('')
+  const questions = topics
+    .map(
+      (e) =>
+        `<li><span>${esc(lessonSummaries[e.id].review)}</span><small>${pageName(e.ref)}</small></li>`,
+    )
+    .join('')
+  return `<article class="sheet review" data-id="review-${daf}">
+    ${header(name, icon('BookCheck') + 'סיכום וחזרה')}
+    <main>
+      <h1>סיכום דף ${name}</h1>
+      <section class="takeaways">
+        <h2>${icon('Lightbulb')}חמש נקודות לזכור</h2>
+        <ol>${points}</ol>
+      </section>
+      <section class="practice">
+        <h2>${icon('CircleHelp')}שאלות חזרה לפי הסוגיות</h2>
+        <ol>${questions}</ol>
+      </section>
+    </main>
+    ${footer('מגילה דף ' + name + ' · סיכום ושאלות חזרה מאת ' + esc(brand) + '<br>ללימוד בלבד')}
+  </article>`
+}
+
+export function studySheet(layout) {
+  if (layout.kind === 'cover') return cover(layout.title)
+  if (layout.kind === 'review') return review(layout.entry)
+  return sheet(layout.entry, layout.kind === 'lesson')
 }
 
 export function tosafotSheet(item, entry, mode) {

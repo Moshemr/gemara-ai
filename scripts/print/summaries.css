@@ -1,0 +1,186 @@
+.logo {
+  font-size: 17pt;
+  line-height: 1;
+}
+.logo small {
+  display: block;
+  margin-top: 2px;
+  color: #45596b;
+  font: 500 9.8pt/1.2 h;
+}
+
+.recap {
+  margin-top: 17px;
+  background: #f3f8f5;
+  border-inline-start: 3px solid var(--green);
+  padding: 10px 14px;
+  font: 440 11.8pt/1.45 h;
+}
+.recap h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--green);
+  font: 720 15pt/1.25 f;
+  margin-bottom: 4px;
+}
+.recap svg,
+.review h2 svg {
+  width: 21px;
+  height: 21px;
+}
+.recap p + p {
+  margin-top: 3px;
+}
+.recap + .quiz {
+  margin-top: 6px;
+}
+.tight .recap {
+  margin-top: 10px;
+  padding: 7px 12px;
+}
+.compact .recap {
+  margin-top: 7px;
+  padding: 6px 10px;
+  line-height: 1.34;
+  font-size: 11.4pt;
+}
+.compact .recap h2 {
+  float: right;
+  font-size: 13pt;
+  margin: 0 0 0 12px;
+}
+.compact.concluding .pd-diagram {
+  padding-block: 7px;
+}
+.compact.concluding .pd-heading {
+  margin-bottom: 5px;
+}
+.compact.concluding .pd-cell > svg {
+  width: 17px;
+  height: 17px;
+  margin: 0 0 0 5px;
+  vertical-align: -3px;
+}
+.compact.concluding .pd-cell > svg + .pd-label {
+  display: inline;
+}
+
+.cover main {
+  align-items: center;
+  justify-content: center;
+  margin-top: 18px;
+  height: 232mm;
+  border: 1px solid #c9aa76;
+  outline: 2px solid #284961;
+  outline-offset: 8px;
+  background: linear-gradient(white, #fcf8ee 56%, white);
+}
+.emblem svg {
+  width: 93px;
+  height: 86px;
+}
+.imprint {
+  font: 800 32pt/1.2 f;
+  margin: 10px 0 2px;
+}
+.motto {
+  font-size: 15pt;
+  font-weight: 500;
+  color: #37546a;
+}
+.panorama {
+  margin: 51px 0;
+}
+.panorama .landscape {
+  position: static;
+  width: 456px;
+}
+.series {
+  display: flex;
+  align-items: center;
+  color: var(--gold);
+  font-weight: 600;
+  font-size: 15pt;
+  gap: 16px;
+}
+.series::before,
+.series::after {
+  content: '';
+  width: 53px;
+  border-block-start: 1px solid #bc985f;
+}
+.cover h1 {
+  font-size: 54pt;
+  font-weight: 800;
+  margin-block: 9px;
+}
+.volume {
+  font: 650 25pt/1.25 f;
+}
+.cover .dedication {
+  font-size: 14pt;
+}
+
+.review h1 {
+  margin-block: 18px 11px;
+}
+.review h2 {
+  font: 700 17pt f;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.review h2 svg {
+  color: var(--gold);
+}
+.review ol {
+  margin: 7px 0 0;
+  padding: 0;
+  counter-reset: point;
+  list-style: none;
+}
+.review li {
+  display: flex;
+  gap: 11px;
+  padding-block: 6px;
+  font-size: 11.8pt;
+  align-items: baseline;
+}
+.review li::before {
+  counter-increment: point;
+  content: counter(point);
+  flex: 0 0 23px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--gold);
+}
+.takeaways {
+  padding: 14px 18px;
+  border: 1px solid #d5c7ad;
+  border-radius: 10px;
+  background: #fdfbf6;
+}
+.practice {
+  margin-top: 22px;
+}
+.practice li + li {
+  border-top: 1px solid var(--line);
+}
+.practice li::before {
+  color: var(--green);
+}
+.practice small {
+  margin-inline-start: auto;
+  color: #435466;
+  font-size: 10.5pt;
+  white-space: nowrap;
+}
+.tight.review li {
+  padding-block: 4px;
+  line-height: 1.34;
+}
+.compact.review li {
+  padding-block: 3px;
+  font-size: 11.3pt;
+}

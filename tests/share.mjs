@@ -1,3 +1,4 @@
+import { slogan, dedication } from '../src/brand.ts'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { readFileSync } from 'node:fs'
@@ -10,6 +11,11 @@ for (const t of allTargets()) {
   assert.ok(html.includes('property="og:image" content="' + origin + t.imagePath + '"'))
   assert.ok(html.includes('property="og:title" content="' + t.title))
   assert.ok(html.includes('property="og:description"'))
+  assert.ok(html.includes('name="description" content="' + slogan))
+  for (const text of [slogan, dedication]) {
+    assert.ok(html.includes(text))
+    assert.ok(t.message.includes(text))
+  }
   const jpeg = readFileSync('dist' + t.imagePath)
   assert.equal(jpeg[0], 255)
   assert.equal(jpeg[1], 216)

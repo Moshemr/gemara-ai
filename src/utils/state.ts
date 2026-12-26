@@ -10,6 +10,8 @@ export type Progress = Settings & {
   notes: Record<string, string>
   done: string[]
   review: string[]
+  unclear: string[]
+  tosafotUnclear: string[]
   tosafotDone: string[]
   tosafotNotes: Record<string, string>
 }
@@ -21,6 +23,8 @@ const initial: Progress = {
   notes: {},
   done: [],
   review: [],
+  unclear: [],
+  tosafotUnclear: [],
   tosafotDone: [],
   tosafotNotes: {},
   size: 1,
@@ -55,6 +59,8 @@ export function restoreProgress(value: unknown): Progress {
     saved: list(saved.saved),
     done: list(saved.done),
     review: list(saved.review),
+    unclear: list(saved.unclear),
+    tosafotUnclear: list(saved.tosafotUnclear, isTosafot),
     notes: notes(saved.notes),
     tosafotDone: list(saved.tosafotDone, isTosafot),
     tosafotNotes: notes(saved.tosafotNotes, isTosafot),
