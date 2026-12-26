@@ -1,61 +1,7 @@
-import data from './texts.json' with { type: 'json' }
-
-export const kinds = {
-  statement: 'מימרה',
-  question: 'קושיה',
-  answer: 'תירוץ',
-  proof: 'ראיה',
-  result: 'מסקנה',
-  idea: 'הבנה ראשונה',
-  reason: 'טעם',
-  dispute: 'מחלוקת',
-}
-type Kind = keyof typeof kinds
-type Ref = keyof typeof data.texts
-type Words = Record<string, string>
-export const plain = (s: string) => s.replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]/g, '')
-export const pageName = (ref: string) => (ref.startsWith('4a') ? 'ד׳ ע״א' : 'ד׳ ע״ב')
-export const sourceUrl = (ref: string, rashi = false) =>
-  'https://www.sefaria.org/' + (rashi ? 'Rashi_on_' : '') + 'Megillah.' + ref + '?lang=he'
-
-// A period separates the teaching units in these two Sefaria segments.
-function step(
-  id: Ref | '4a.5-1' | '4a.5-2' | '4a.9-1' | '4a.9-2',
-  kind: Kind,
-  title: string,
-  explanation: string,
-  words: Words,
-  question: string,
-  answer: string,
-  rashiGuide?: string,
-) {
-  const [key, part] = id.split('-')
-  const ref = key as Ref
-  const { source, rashi } = data.texts[ref]
-  const cut = source.indexOf('. ') + 1
-  const split = ref === '4a.5' ? 1 : 2
-  return {
-    id,
-    ref,
-    kind,
-    title,
-    explanation,
-    words,
-    question,
-    answer,
-    rashiGuide,
-    text: part === '1' ? source.slice(0, cut) : part === '2' ? source.slice(cut).trim() : source,
-    before: ref === '4a.1' ? data.prev : '',
-    after: ref === '4b.24' ? data.next : '',
-    comments: part === '1' ? rashi.slice(0, split) : part === '2' ? rashi.slice(split) : rashi,
-  }
-}
-export type Step = ReturnType<typeof step>
-type Lesson = {
-  title: string
-  visual: 'walls' | 'esther' | 'study' | 'scroll' | 'village' | 'order' | 'friday' | 'sabbath' | 'road'
-  steps: Step[]
-}
+import { step, type Lesson } from './model.ts'
+import { fiveA } from './fiveA.ts'
+import { fiveB } from './fiveB.ts'
+export { kinds, plain, pageName, sourceUrl, type Step } from './model.ts'
 
 export const lessons: Lesson[] = [
   {
@@ -611,9 +557,32 @@ export const lessons: Lesson[] = [
       ),
     ],
   },
+  {
+    title: 'מתי מקיימים את סעודת פורים?',
+    visual: 'feast',
+    steps: [
+      step(
+        '5a.1',
+        'result',
+        'שמחה בזמנה',
+        'המילה ״אבל״ שבסוף דף ד׳ מחברת את המשפט לשאלה על בני הכפרים. הם מקדימים את קריאת המגילה ואת המתנות לאביונים ליום הכניסה. האם גם הסעודה עוברת לאותו יום? את סעודת פורים אוכלים בי״ד באדר, יום הפורים של הכפרים.',
+        { שמחה: 'כאן, השמחה בסעודה', 'אינה נוהגת': 'אינה מתקיימת', בזמנה: 'במועד שנקבע לה' },
+        'אם בני הכפר הקדימו לקרוא ביום שני, י״ב באדר, מתי יסעדו?',
+        'ביום רביעי, י״ד באדר. ביום שני הם קראו במגילה וחילקו מתנות לאביונים.',
+        'רש״י מפרש שהשמחה כאן היא שמחה של מאכל ומשתה.',
+      ),
+    ],
+  },
+  ...fiveA.slice(0, -1),
+  // One account starts on 5a and continues on 5b.
+  { ...fiveA.at(-1)!, steps: [...fiveA.at(-1)!.steps, ...fiveB[0].steps] },
+  ...fiveB.slice(1),
 ]
 
 export const steps = lessons.flatMap((lesson, unit) =>
   lesson.steps.map((s, index) => ({ ...s, index, unit, lesson })),
 )
 export type Entry = (typeof steps)[number]
+
+export const pages = [...new Set(steps.map((s) => s.ref.split('.')[0]))]
+export const folios = [...new Set(pages.map((page) => page.slice(0, -1)))]

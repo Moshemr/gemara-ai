@@ -64,8 +64,21 @@ export function TurnTag({ kind, help }: { kind: Turn['kind']; help?: (name: stri
 export function voice(speaker: string) {
   if (speaker === 'הגמרא') return { tone: 'navy', Icon: MessagesSquare }
   if (speaker === 'המשנה' || speaker === 'הברייתא') return { tone: 'umber', Icon: ScrollText }
-  if (speaker === 'בני הישיבה' || speaker === 'תנא קמא') return { tone: 'umber', Icon: UsersRound }
-  if (['רבי יוסי', 'רב יוסף', 'רבי ירמיה', 'רבי אלעזר', 'רבי חלבו'].includes(speaker))
+  if (speaker === 'בני הישיבה' || speaker === 'תנא קמא' || speaker === 'בית הלל')
+    return { tone: 'umber', Icon: UsersRound }
+  if (
+    [
+      'רב אסי',
+      'בית שמאי',
+      'רבי אבא בר זבדא',
+      'רבא',
+      'רבי יוסי',
+      'רב יוסף',
+      'רבי ירמיה',
+      'רבי אלעזר',
+      'רבי חלבו',
+    ].includes(speaker)
+  )
     return { tone: 'plum', Icon: UserRound }
   return { tone: 'jade', Icon: UserRound }
 }

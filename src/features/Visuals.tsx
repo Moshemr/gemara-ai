@@ -39,6 +39,9 @@ import { guideFor } from '../data/megillah/dialogue.ts'
 import '../styles/visuals.css'
 import { Modal } from '../components/ui.tsx'
 
+import { illustrated, illustrations } from '../data/megillah/art.ts'
+import { FiveScene, sceneTitle } from './FiveScene.tsx'
+
 const scenes = {
   walls: 'עיר מוקפת חומה בארץ ישראל, איור להמחשה',
   esther: 'אסתר ונשות שושן',
@@ -740,6 +743,7 @@ function Illustration({ entry, turnIndex }: Omit<Props, 'compact'>) {
     lesson: { visual },
     index,
   } = entry
+  if (illustrated(visual)) return <FiveScene entry={entry} scene={visual} turnIndex={turnIndex} />
   if (visual === 'walls') return <Walls index={index} turnIndex={turnIndex} />
   if (visual === 'friday' || visual === 'sabbath') {
     const turn = guideFor(entry).turns[turnIndex]
@@ -761,6 +765,16 @@ function Illustration({ entry, turnIndex }: Omit<Props, 'compact'>) {
 function Preview({ entry, turnIndex, expanded }: Omit<Props, 'compact'> & { expanded: boolean }) {
   const { visual } = entry.lesson
   const action = expanded ? 'סגירת ההמחשה' : 'המחשה'
+  if (illustrated(visual))
+    return (
+      <>
+        <span aria-hidden="true" className={'visualThumb dafArt ' + illustrations[visual]} />
+        <span className="visualPreview">
+          <b>{action}</b>
+          {sceneTitle(entry, visual)}
+        </span>
+      </>
+    )
   if (visual === 'friday' || visual === 'sabbath') {
     const sat = visual === 'sabbath'
     const op = guideFor(entry).turns[turnIndex]?.opinion

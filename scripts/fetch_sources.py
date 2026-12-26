@@ -16,13 +16,21 @@ def fetch(ref):
     assert v["license"] == ("Public Domain" if rashi else "CC-BY-NC")
     return v["text"]
 
-refs = ["Megillah.3b", "Megillah.4a", "Megillah.4b", "Megillah.5a", "Rashi_on_Megillah.4a", "Rashi_on_Megillah.4b"]
+pages = {"4a": (11, 10), "4b": (24, 24), "5a": (19, 18), "5b": (18, 18)}
+refs = ["Megillah.3b", "Megillah.6a"]
+for page in pages:
+    refs.extend(["Megillah." + page, "Rashi_on_Megillah." + page])
 with ThreadPoolExecutor(3) as pool:
-    prev, a, b, nxt, ra, rb = pool.map(fetch, refs)
-assert [len(x) for x in (prev, a, b, ra, rb)] == [17, 11, 24, 10, 24]
+    sources = dict(zip(refs, pool.map(fetch, refs)))
+prev, nxt = (sources[ref] for ref in refs[:2])
+assert len(prev) == 17 and len(nxt) == 19
 texts = {}
-for page, sources, comments in [("4a", a, ra), ("4b", b, rb)]:
-    for i, source in enumerate(sources):
+for page, lengths in pages.items():
+    lines = sources["Megillah." + page]
+    comments = sources["Rashi_on_Megillah." + page]
+    assert (len(lines), len(comments)) == lengths, page
+    for i, source in enumerate(lines):
         texts[f"{page}.{i+1}"] = {"source": source, "rashi": comments[i] if i < len(comments) else []}
-data = {"prev": prev[-1], "next": nxt[0], "texts": texts}
+# Only finish the sentence of R. Yohanan at the end of 5b.
+data = {"prev": prev[-1], "next": nxt[0].split(". ")[0] + ".", "texts": texts}
 (Path(__file__).resolve().parents[1] / "src/data/megillah/texts.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

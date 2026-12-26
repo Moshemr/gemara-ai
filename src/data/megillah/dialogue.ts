@@ -1,30 +1,13 @@
-import { kinds, plain, type Entry } from './lessons.ts'
-
-export const turnKinds = {
-  ...kinds,
-  inquiry: 'בירור',
-  objection: 'קושיה נגדית',
-  quote: 'ציטוט',
-  clarify: 'הבהרה',
-  proposal: 'הצעה',
-  refute: 'דחייה',
-}
-
-export type Kind = keyof typeof turnKinds
-export type Turn = {
-  text: string
-  speaker: string
-  kind: Kind
-  summary: string
-  about?: string
-  source?: string
-  opinion?: number
-  relatesTo?: string
-}
-export type Guide = { question: string; turns: Turn[] }
-
+import { plain, type Entry } from './lessons.ts'
+import { type Marker, type Guide, t } from './turns.ts'
+import { focusA, movesA } from './fiveA.ts'
+import { focusB, movesB } from './fiveB.ts'
+export { turnKinds, type Turn, type Guide, type Kind } from './turns.ts'
 // Key each focus question by the first stable step in the sugya, including across amudim.
 const focus: Record<string, string> = {
+  '5a.1': 'כשמקדימים את הקריאה במגילה, מה קורה לסעודת פורים?',
+  ...focusA,
+  ...focusB,
   '4a.1': 'ממתי היו לוד, אונו וגיא החרשים מוקפות חומה?',
   '4a.5-1': 'למה התכוון רבי יהושע בן לוי במילים ״אף הן היו באותו הנס״?',
   '4a.5-2': 'מה החידוש בדרשה על פורים בשבת?',
@@ -36,19 +19,17 @@ const focus: Record<string, string> = {
   '4b.21': 'ממה חושש רבה, ומה מוסיף רב יוסף על מתנות לאביונים?',
 }
 
-// Each subsequent turn starts at a unique phrase in the original text. Markers
-// omit vowels so an editorial change to the niqqud cannot shift a speaker.
-type Marker = Omit<Turn, 'text'> & { from?: string }
-function t(
-  speaker: string,
-  kind: Kind,
-  summary: string,
-  details: Omit<Marker, 'speaker' | 'kind' | 'summary'> = {},
-): Marker {
-  return { speaker, kind, summary, ...details }
-}
-
 const moves: Record<string, Marker[]> = {
+  '5a.1': [
+    t(
+      'הברייתא',
+      'result',
+      'בני הכפרים מקדימים את הקריאה ואת המתנות לאביונים, ואת הסעודה מקיימים בפורים עצמו.',
+      { relatesTo: '4b.24' },
+    ),
+  ],
+  ...movesA,
+  ...movesB,
   '4a.1': [t('רבי יהושע בן לוי', 'statement', 'לשלוש הערים הייתה חומה כבר בימי יהושע בן נון.')],
   '4a.2': [
     t('הגמרא', 'question', 'איך ייתכן שהערים עמדו בימי יהושע אם אלפעל בנה אותן אחר כך?', {

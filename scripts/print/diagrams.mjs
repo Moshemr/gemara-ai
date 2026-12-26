@@ -34,6 +34,7 @@ import {
 } from 'lucide-react'
 import { dates, friday, places, sabbath, schedule } from '../../src/data/megillah/calendar.ts'
 import { guideFor } from '../../src/data/megillah/dialogue.ts'
+import { five } from './dafFive.mjs'
 
 const esc = (str) => str.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const icon = (Icon) =>
@@ -167,6 +168,8 @@ function comparison(entry) {
 }
 
 export function diagram(entry) {
+  const panel = five[entry.id]
+  if (panel) return sequence(BookOpenText, panel.title, panel.cells, null, panel.joined)
   if (entry.id === '4b.1') return ''
   if (entry.lesson.visual === 'friday' || entry.lesson.visual === 'sabbath') return comparison(entry)
   switch (entry.id) {

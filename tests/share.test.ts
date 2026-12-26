@@ -5,8 +5,8 @@ import { allTargets, targetFor, resolveTarget, origin } from '../src/utils/shari
 
 test('All public destinations are stable and return to the intended reading', () => {
   const targets = allTargets()
-  assert.equal(targets.length, steps.length + lessons.length + 2 + 1)
-  assert.equal(new Set(targets.map((t) => t.url)).size, 49)
+  assert.equal(targets.length, steps.length + lessons.length + 4 + 2)
+  assert.equal(new Set(targets.map((t) => t.url)).size, 101)
   for (const target of targets) {
     assert.equal(resolveTarget(target.path)?.entry.id, target.entry.id)
     assert.ok(target.entry.text.includes(target.quote.replace(/…$/, '')))

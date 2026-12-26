@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { steps } from '../data/megillah/lessons.ts'
+import { steps, pageName, type Entry } from '../data/megillah/lessons.ts'
 import { toggle, type Change, type Progress } from '../utils/state.ts'
 import { ArrowLeft, RotateCcw } from 'lucide-react'
 export function Review({
+  currentSteps,
   state,
   go,
   change,
 }: {
+  currentSteps: Entry[]
   state: Progress
   go: (id: string) => void
   change: Change
@@ -16,9 +18,10 @@ export function Review({
   )
   const [pos, move] = useState(0),
     [revealed, show] = useState(false)
-  const list = steps.filter(
-    (s) => filter === 'כל הדף' || (filter === 'למדתי' ? state.done : state.review).includes(s.id),
-  )
+  const list =
+    filter === 'כל הדף'
+      ? currentSteps
+      : steps.filter((s) => (filter === 'למדתי' ? state.done : state.review).includes(s.id))
   const index = Math.min(pos, list.length - 1),
     item = list[index]
   const marked = item && state.review.includes(item.id)
@@ -42,7 +45,7 @@ export function Review({
       {item ? (
         <div className="flash" key={item.id}>
           <p className="muted">
-            שאלה {index + 1} מתוך {list.length}
+            שאלה {index + 1} מתוך {list.length} · {pageName(item.ref)}
           </p>
           <h3>{item.question}</h3>
           {revealed ? (

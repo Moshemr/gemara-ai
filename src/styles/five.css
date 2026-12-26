@@ -1,0 +1,101 @@
+.dafArt {
+  background: #faf6e9 center center / cover no-repeat;
+}
+.dafArt.assembly {
+  background-image: url('/art/assembly.svg');
+}
+.dafArt.moon {
+  background-image: url('/art/moon.svg');
+}
+.dafArt.grove {
+  background-image: url('/art/grove.svg');
+}
+.dafArt.lake {
+  background-image: url('/art/lake.svg');
+}
+.fiveScene {
+  padding: clamp(14px, 5cqi, 26px);
+  color: var(--v-ink);
+}
+.fiveScene .dafArt {
+  width: 100%;
+  aspect-ratio: 2;
+  border-radius: 12px;
+  border: 1px solid var(--v-border);
+}
+.fiveScene h3 {
+  margin: 18px 0 14px;
+  font-size: clamp(19px, 5.4cqi, 25px);
+  text-align: center;
+}
+.fiveChoices {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+.fiveChoices button {
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid #d6dfe3;
+  border-radius: 11px;
+  font-weight: 600;
+  color: #214763;
+  background: white;
+  font-size: clamp(14px, 3.9cqi, 17px);
+  line-height: 1.3;
+  padding: 11px 3px;
+}
+.fiveChoices button:hover {
+  background: #f2f7f9;
+}
+.fiveChoices button[aria-pressed='true'] {
+  color: white;
+  background: var(--navy);
+  border-color: var(--navy);
+}
+.fiveChoices button[aria-pressed='true'] svg {
+  color: #e9c181;
+}
+.fiveChoices svg {
+  width: 23px;
+  height: 23px;
+}
+.fiveAnswer {
+  background: var(--v-sand);
+  border-radius: 11px;
+  margin-top: 14px;
+  padding: 14px 16px;
+  font-size: clamp(16px, 4.4cqi, 18px);
+  line-height: 1.55;
+}
+.fiveAnswer strong {
+  color: #79521d;
+}
+.fiveAnswer p {
+  margin: 5px 0 0;
+}
+.fivePeople {
+  display: flex;
+  margin-top: 18px;
+  justify-content: center;
+  color: #206453;
+}
+.fivePeople svg {
+  width: 10%;
+  height: auto;
+  max-width: 36px;
+  stroke-width: 2.6;
+}
+.fivePeople .missing {
+  color: #cdd3d7;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fiveChoices button,
+  .fivePeople svg {
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+}

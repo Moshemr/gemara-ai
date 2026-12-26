@@ -4,6 +4,7 @@ import { createCanvas, GlobalFonts, loadImage } from '@napi-rs/canvas'
 import QRCode from 'qrcode'
 import woff from 'wawoff2'
 import { allTargets, origin } from '../src/utils/sharing.ts'
+import { illustrations } from '../src/data/megillah/art.ts'
 import { dates } from '../src/data/megillah/calendar.ts'
 
 for (const [family, name] of [
@@ -22,6 +23,14 @@ for (const [family, name] of [
     if (!GlobalFonts.register(Buffer.from(await woff.decompress(readFileSync(path))), family))
       throw new Error('Cannot load ' + path)
   }
+}
+const drawings = new Map()
+for (const name of new Set(Object.values(illustrations))) {
+  const svg = readFileSync('public/art/' + name + '.svg', 'utf8').replace(
+    '<svg ',
+    '<svg width="1200" height="600" ',
+  )
+  drawings.set(name, await loadImage(Buffer.from(svg)))
 }
 const art = await loadImage('public/art/scenes.webp')
 const city = await loadImage('public/art/city.webp')
@@ -83,6 +92,12 @@ function text(str, x, y, width, size, opts = {}) {
 
 function illustration({ entry }) {
   const visual = entry.lesson.visual
+  const drawing = drawings.get(illustrations[visual])
+  if (drawing) {
+    box(0, 106, 1200, 398, '#faf6e9')
+    ctx.drawImage(drawing, 202, 106, 796, 398)
+    return
+  }
   const calendar = ['order', 'friday', 'sabbath'].includes(visual)
   const scene = calendar ? 'scroll' : visual === 'road' && entry.index >= 2 ? 'village' : visual
   const sheet = ['esther', 'study', 'scroll', 'village'].indexOf(scene)

@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs'
 import { decodePDFRawStream, PDFArray, PDFDocument } from 'pdf-lib'
 import { chromium } from 'playwright-core'
 import { steps } from '../src/data/megillah/lessons.ts'
-import { printFor } from '../src/utils/sharing.ts'
+import { previewPath } from '../src/utils/sharing.ts'
 
 const url = process.env.APP_URL ?? 'http://localhost:4173'
-const all = Array.from({ length: 37 }, (_, i) => i + 1)
-const sheets = printFor('daf', steps[0])
+assert.equal(steps.length, 74)
+const all = steps.map((_, i) => i + 1)
 
 // Identify a sheet by the text operators in its heading and source, ignoring footer numbering.
 function signature(page) {
@@ -23,9 +23,14 @@ function signature(page) {
   assert.ok(operators?.length, 'The downloaded sheet should contain printed text')
   return operators.slice(0, 180).join('')
 }
-const master = await PDFDocument.load(readFileSync('dist/pdf/megillah/source/4.pdf'))
-const originals = master.getPages().map(signature)
-assert.equal(new Set(originals).size, 37)
+// Each master starts again at page one. The picker numbers them consecutively.
+const originals = []
+for (const daf of [4, 5]) {
+  const master = await PDFDocument.load(readFileSync('dist/pdf/megillah/source/' + daf + '.pdf'))
+  assert.equal(master.getPageCount(), 37)
+  originals.push(...master.getPages().map(signature))
+}
+assert.equal(new Set(originals).size, 74)
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',
@@ -95,7 +100,7 @@ try {
           await img.decode()
           return img.currentSrc
         }),
-        new URL(sheets.previews[numbers[i] - 1], url).href,
+        new URL(previewPath(steps[numbers[i] - 1]), url).href,
       )
     }
   }
@@ -113,42 +118,53 @@ try {
   }
 
   await edit()
-  assert.equal(await checks.count(), 9)
+  assert.equal(await checks.count(), 21)
   assert.ok(await confirm.isDisabled())
   await layout()
+  // Select daf 5 first to verify that the PDF still follows tractate order.
+  await checks.nth(15).check()
   await checks.nth(4).check()
   await checks.first().check()
   await confirm.click()
-  const topics = [1, 2, 3, 4, 13, 14, 15, 16, 17]
+  const topics = [1, 2, 3, 4, 13, 14, 15, 16, 17, 56, 57, 58]
   await download(topics)
   await preview(topics, true)
 
   await edit()
   await tab('נושאים')
   assert.ok((await checks.first().isChecked()) && (await checks.nth(4).isChecked()))
+  assert.ok(await checks.nth(15).isChecked())
   await click('ניקוי')
   assert.ok(await confirm.isDisabled())
   await click('ביטול')
   await download(topics)
 
-  // Add side A to the two topics. Page 13 belongs to both side A and topic five.
+  // Both cross-amud topics overlap their own side A by one page (13 and 56).
   await edit()
   await tab('דפים')
-  assert.equal(await checks.count(), 3)
-  await checks.nth(1).check()
+  assert.equal(await checks.count(), 6)
+  assert.deepEqual(await el('.dafFamily > .selectionItem .sheetRange').allTextContents(), [
+    '1-37',
+    '38-74',
+  ])
+  for (const i of [1, 4]) {
+    assert.ok(await checks.nth(i).evaluate((input) => input.indeterminate))
+    await checks.nth(i).check()
+  }
   await confirm.click()
-  await download(all.slice(0, 17))
+  await download([...all.slice(0, 17), ...all.slice(37, 58)])
 
   await edit()
   await tab('עמודי הדפסה')
-  assert.equal(await checks.count(), 37)
+  assert.equal(await checks.count(), 74)
   await layout()
   const ranges = el('.selectionPages')
-  await ranges.fill('0,38')
+  assert.equal(await ranges.inputValue(), '1-17,38-58')
+  await ranges.fill('75')
   assert.ok(await confirm.isDisabled())
-  await ranges.fill('17, 1-3, 2, 14')
+  await ranges.fill('74, 37–39, 1-3, 2, 38, 14')
   await confirm.click()
-  const sorted = [1, 2, 3, 14, 17]
+  const sorted = [1, 2, 3, 14, 37, 38, 39, 74]
   await preview(sorted, true)
   await download(sorted)
 
@@ -164,14 +180,16 @@ try {
   // The print link should work both from the reader and on first load.
   await page.goto(new URL('/#print', url).href)
   await checks.nth(1).check()
-  await page.route('**/pdf/megillah/source/4.pdf', (r) => r.fulfill({ status: 503 }), { times: 1 })
+  await checks.nth(9).check()
+  // Failure of the second source must preserve the entire selection for retry.
+  await page.route('**/pdf/megillah/source/5.pdf', (r) => r.fulfill({ status: 503 }), { times: 1 })
   await confirm.click()
   await el('.printError button').click()
-  await download([5])
+  await download([5, 38])
   await page.keyboard.press('Escape')
   await el('dialog[open]').waitFor({ state: 'hidden' })
   assert.equal(new URL(page.url()).hash, '')
-  await page.goto(new URL('/s/megillah/step/4b-3/#print', url).href)
+  await page.goto(new URL('/s/megillah/step/5b-2/#print', url).href)
   await checks.first().waitFor()
   assert.ok(await confirm.isDisabled())
   assert.equal(await stored(), before)

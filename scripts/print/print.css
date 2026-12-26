@@ -110,6 +110,10 @@ h1 {
   top: 13px;
   width: 159px;
 }
+.landscape.scene {
+  width: 137px;
+  border-radius: 9px;
+}
 .title p {
   font-size: 12.2pt;
   line-height: 1.45;

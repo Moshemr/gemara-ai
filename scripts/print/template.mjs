@@ -5,6 +5,7 @@ import * as icons from 'lucide-react'
 import { plain, pageName } from '../../src/data/megillah/lessons.ts'
 import { guideFor, turnKinds } from '../../src/data/megillah/dialogue.ts'
 import { topicFor } from '../../src/data/megillah/concepts.ts'
+import { illustrations } from '../../src/data/megillah/art.ts'
 import { concepts, introductions } from './context.mjs'
 import { diagram } from './diagrams.mjs'
 
@@ -12,6 +13,17 @@ function asset(file) {
   return readFileSync(new URL(file, import.meta.url), 'utf8')
 }
 const village = asset('village.svg')
+const scenes = Object.fromEntries(
+  [...new Set(Object.values(illustrations))].map((scene) => {
+    const svg = asset('../../public/art/' + scene + '.svg')
+    return [
+      scene,
+      '<img class="landscape scene" alt="" src="data:image/svg+xml;base64,' +
+        Buffer.from(svg).toString('base64') +
+        '">',
+    ]
+  }),
+)
 const logo = asset('../../public/book.svg').replace('#e7bc71', '#976a2c')
 function font(name, family, script = 'hebrew') {
   const path =
@@ -49,6 +61,8 @@ const motifs = {
   road: ['Scroll', 'Footprints'],
 }
 function art(visual) {
+  if (visual === 'feast') return '<div class="motif">' + icon('Utensils') + icon('ScrollText') + '</div>'
+  if (illustrations[visual]) return scenes[illustrations[visual]]
   if (visual === 'walls' || visual === 'village') return village
   return '<div class="motif">' + motifs[visual].map(icon).join('') + '</div>'
 }
@@ -82,7 +96,9 @@ const marks = {
   refute: ['CircleX', '#923c32'],
 }
 function passage(entry, turn, i, count) {
-  const [symbol, tone = '#244f7c'] = marks[turn.kind]
+  const mishnah = turn.speaker === 'המשנה' && turn.kind === 'statement'
+  const [symbol, tone = '#244f7c'] = mishnah ? ['BookOpen', '#83581a'] : marks[turn.kind]
+  const labelText = mishnah ? 'משנה' : turnKinds[turn.kind]
   const before = i === 0 && entry.before ? '<small>' + esc(entry.before) + '</small> ' : ''
   const after = i === count - 1 && entry.after ? ' <small>' + esc(entry.after) + '</small>' : ''
   const label = [turn.about, turn.source]
@@ -90,7 +106,7 @@ function passage(entry, turn, i, count) {
     .map((name) => '<small class="about">' + esc(name) + '</small>')
     .join('')
   return `<div class="turn" style="--tone:${tone}">
- <div class="label"><b>${icon(symbol)}${turnKinds[turn.kind]}</b><small>${esc(turn.speaker)}</small>${label}</div>
+ <div class="label"><b>${icon(symbol)}${labelText}</b>${mishnah ? '' : '<small>' + esc(turn.speaker) + '</small>'}${label}</div>
  <div><div class="text">${before}${esc(turn.text)}${after}</div>
  <p class="exp">${esc(count === 1 ? entry.explanation : turn.summary)}</p></div></div>`
 }
