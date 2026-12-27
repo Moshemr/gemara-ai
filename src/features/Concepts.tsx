@@ -34,12 +34,14 @@ type Props = {
   initial: string
   close: () => void
   onJump: (id: string) => void
+  central?: boolean
+  onTimeline?: (period: string) => void
 }
 
 type Occurrence = { step: Entry; topic: Topic }
 
-export function Concepts({ entry, initial, onJump, close, done = [], turnIndex = 0 }: Props) {
-  const [scope, setScope] = useState(0)
+export function Concepts({ entry, initial, onJump, close, done = [], turnIndex = 0, central = false, onTimeline }: Props) {
+  const [scope, setScope] = useState(central ? 2 : 0)
   const [query, search] = useState('')
   const [selected, select] = useState(() => initial && (topicFor(entry, initial)?.name ?? initial))
   const book = useRef<HTMLDivElement>(null)
@@ -64,10 +66,12 @@ export function Concepts({ entry, initial, onJump, close, done = [], turnIndex =
   const index = useMemo(() => {
     const daf = entry.ref.split('.')[0].slice(0, -1)
     const terms = new Map<string, Occurrence[]>()
-    for (const step of [
-      entry,
-      ...steps.filter((s) => s.id !== entry.id && s.ref.split('.')[0].slice(0, -1) === daf),
-    ]) {
+    for (const step of central
+      ? [entry, ...steps.filter((s) => s.id !== entry.id)]
+      : [
+          entry,
+          ...steps.filter((s) => s.id !== entry.id && s.ref.split('.')[0].slice(0, -1) === daf),
+        ]) {
       for (const topic of topicsFor(step, step.id === entry.id ? turnIndex : 0)) {
         const list = terms.get(topic.name) ?? []
         list.push({ step, topic })
@@ -75,7 +79,7 @@ export function Concepts({ entry, initial, onJump, close, done = [], turnIndex =
       }
     }
     return terms
-  }, [entry, turnIndex])
+  }, [entry, turnIndex, central])
   const filter = ({ step }: Occurrence) => {
     switch (scope) {
       case 0:
@@ -103,10 +107,10 @@ export function Concepts({ entry, initial, onJump, close, done = [], turnIndex =
   visible.sort((a, b) => a.name.localeCompare(b.name, 'he'))
 
   return (
-    <Modal title="מושגי הדף" close={close}>
+    <Modal title={central ? "מושגי יסוד" : "מושגי הדף"} close={close}>
       <div className="conceptBook" ref={book}>
         {active?.length ? (
-          <TopicCard occurrences={active} current={entry.id} onJump={jump} back={() => select('')} />
+          <TopicCard occurrences={active} current={entry.id} onJump={jump} back={() => select('')} onTimeline={onTimeline} />
         ) : (
           <>
             <div className="conceptScope" role="group" aria-label="טווח המושגים">
@@ -169,11 +173,13 @@ function TopicCard({
   current,
   onJump,
   back,
+  onTimeline,
 }: {
   occurrences: Occurrence[]
   current: string
   onJump: (id: string) => void
   back: () => void
+  onTimeline?: (period: string) => void
 }) {
   const [{ topic, step }, ...others] = occurrences
   const here = current === step.id
@@ -185,6 +191,11 @@ function TopicCard({
       </button>
       <h3>{topic.name}</h3>
       <p>{topic.definition}</p>
+      {topic.period && onTimeline && (
+        <button className="textButton" onClick={() => onTimeline(topic.period!)}>
+          🕰️ {topic.period} · לראות בציר הזמן
+        </button>
+      )}
       <div className="conceptContext">
         <strong>{here ? 'בקטע הזה' : 'מגילה ' + pageName(step.ref) + ' · ' + step.title}</strong>
         <p>{topic.example}</p>

@@ -7,6 +7,7 @@ export type Topic = {
   definition: string
   example: string
   detail?: string
+  period?: 'תנא' | 'אמורא'
 }
 
 // Keep the general meaning separate from the example in this particular passage.
@@ -262,7 +263,7 @@ export function topicsFor(e: Entry, turnIndex = 0): Topic[] {
     const sage = sages[name]
     if (sage) {
       const [period, definition, detail] = sage
-      found.set(name, { name, category: 'חכמים', definition, detail, example })
+      found.set(name, { name, category: 'חכמים', definition, detail, example, period })
       add(period, name + ' הוא ' + period + '. ' + example)
     } else if (concepts[name]) {
       found.set(name, {

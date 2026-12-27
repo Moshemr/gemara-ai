@@ -33,6 +33,8 @@ import { modes, type Progress, type Change } from '../utils/state.ts'
 import { Modal } from '../components/ui.tsx'
 import { guideFor } from '../data/megillah/dialogue.ts'
 import { TurnTag } from './StudyFlow.tsx'
+import { TractateProgress, DafMarking, Timeline } from './Helpers.tsx'
+import { Concepts } from './Concepts.tsx'
 
 const headings = {
   map: 'מפת המסכת',
@@ -45,6 +47,8 @@ const headings = {
   sources: 'מקורות וקרדיטים',
   finish: 'סיום הדף',
   page: 'בחירת עמוד',
+  concepts: 'מושגי יסוד',
+  timeline: 'ציר הזמן',
 }
 export type Panel = keyof typeof headings
 type Props = {
@@ -57,6 +61,7 @@ type Props = {
   go: (id: string) => void
   goTosafot: (id: string) => void
   error: boolean
+  timelineEra?: string
 }
 function Sources({ entry }: { entry: Entry }) {
   return (
@@ -255,7 +260,7 @@ function Find({ go, goTosafot }: Pick<Props, 'go' | 'goTosafot'>) {
     </>
   )
 }
-export function Panels({ panel, entry, open, share, state, change, go, goTosafot, error }: Props) {
+export function Panels({ panel, entry, open, share, state, change, go, goTosafot, error, timelineEra }: Props) {
   const [draft, edit] = useState(state.notes[entry.id] ?? '')
   const [confirm, ask] = useState(false)
   const close = () => open(null)
@@ -275,6 +280,11 @@ export function Panels({ panel, entry, open, share, state, change, go, goTosafot
   const dafTitle = 'דף ' + dafNumber(Number(daf))
   const incomplete = currentSteps.find((s) => !state.done.includes(s.id))
   const [printingList, setPrintingList] = useState(false)
+  if (panel === 'concepts')
+    return (
+      <Concepts central entry={entry} done={state.done} initial="" close={close} onJump={go}
+        onTimeline={(period) => { sessionStorage.setItem('timelineEra', period); open('timeline') }} />
+    )
   if (panel === 'review')
     return (
       <>
@@ -327,6 +337,8 @@ export function Panels({ panel, entry, open, share, state, change, go, goTosafot
               />
             </span>
           </div>
+          <TractateProgress state={state} />
+          <DafMarking state={state} change={change} />
           <div className="options" role="group" aria-label="בחירת דף במפה">
             {folios.map((n) => (
               <button key={n} aria-pressed={daf === n} onClick={() => selectDaf(n)}>
@@ -436,6 +448,7 @@ export function Panels({ panel, entry, open, share, state, change, go, goTosafot
         />
       )}
       {panel === 'search' && <Find go={go} goTosafot={goTosafot} />}
+      {panel === 'timeline' && <Timeline highlight={timelineEra ?? sessionStorage.getItem('timelineEra') ?? undefined} />}
       {panel === 'sources' && <Sources entry={entry} />}
       {panel === 'note' && (
         <>
@@ -564,6 +577,7 @@ export function Panels({ panel, entry, open, share, state, change, go, goTosafot
               לתחילת הדף
             </button>
           </div>
+          <TractateProgress state={state} />
           <DafSummary daf={daf} go={go} />
         </>
       )}
