@@ -172,8 +172,9 @@ export function render(id) {
   const start = id ? '/' : '#top'
   const header = `<a class="skip" href="#main">דילוג לתוכן</a>
  <header class="topbar"><div class="wrap bar">
+ ${id ? '' : `<button id="menuToggle" type="button" aria-label="תפריט" aria-expanded="false" aria-controls="links">${icon('menu')}${icon('close')}</button>`}
  <a class="logo" href="${start}" title="עמוד הבית">${mark}</a>
- ${id ? '<a class="back" href="/">חזרה לעמוד הבית ' + icon('left') + '</a>' : `<nav id="links" aria-label="ניווט ראשי">${nav.map(([slug, name]) => `<a href="#${slug}">${name}</a>`).join('')}</nav>${trialLink()}<button id="menuToggle" type="button" aria-label="תפריט" aria-expanded="false" aria-controls="links">${icon('menu')}${icon('close')}</button>`}
+ ${id ? '<a class="back" href="/">חזרה לעמוד הבית ' + icon('left') + '</a>' : `<nav id="links" aria-label="ניווט ראשי">${nav.map(([slug, name]) => `<a href="#${slug}">${name}</a>`).join('')}</nav>${trialLink()}`}
  </div></header>`
   const footer = `<footer><div class="wrap">
  <div class="foothead"><a href="${start}" title="עמוד הבית">${mark}</a>

@@ -169,6 +169,24 @@ try {
     await page.setViewportSize({ width, height: 844 })
     await settle()
     await checkLayout()
+    if (await menu.isVisible()) {
+      const logo = await el('.logo').boundingBox()
+      assert.ok((await menu.boundingBox()).x >= logo.x + logo.width - 1, width + 'px menu right of logo')
+    }
+    const offsets = await el('.how small').evaluateAll((badges) =>
+      badges.map((badge) => {
+        const range = document.createRange()
+        range.selectNodeContents(badge)
+        const text = range.getBoundingClientRect()
+        const box = badge.getBoundingClientRect()
+        return Math.abs(text.x + text.width / 2 - (box.x + box.width / 2))
+      }),
+    )
+    assert.equal(offsets.length, 3)
+    assert.ok(
+      offsets.every((dx) => dx <= 1),
+      width + 'px step number offsets: ' + offsets.join(', '),
+    )
   }
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
   await settle()

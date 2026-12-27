@@ -698,8 +698,11 @@ h1 em {
 .how small {
   background: var(--ink);
   color: var(--cream);
-  font: 500 16px/30px var(--serif);
+  font: 500 16px/1 var(--serif);
+  display: grid;
+  place-items: center;
   width: 30px;
+  height: 30px;
   border-radius: 100%;
   position: absolute;
   top: 0;
@@ -1581,7 +1584,7 @@ body:has(dialog[open]) {
   }
   #menuToggle {
     border: 0;
-    margin-inline-end: -8px;
+    margin-inline-start: -8px;
   }
   #menuToggle .icon {
     width: 26px;
