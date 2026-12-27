@@ -1,9 +1,11 @@
-// Start the study app at its deployed revision (d32d9bc) on port 5301, then run
+// Start the study app with /learn/ and /s/ on port 5301, then run
 // STUDY_ORIGIN=http://127.0.0.1:5301 node marketing/capture.mjs
 // Requires Chromium and ImageMagick with WebP support. No room is created.
 import { execFileSync } from 'node:child_process'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
+import { studyPath } from '../src/urls.ts'
+import { trialPath } from './content.mjs'
 
 const origin = process.env.STUDY_ORIGIN || 'http://127.0.0.1:5301'
 const directory = new URL('./public/screens/', import.meta.url)
@@ -14,11 +16,11 @@ const browser = await chromium.launch({
 
 try {
   for (const [name, path, ready] of [
-    ['home', '/', '#home .continueStudy'],
-    ['study', '/s/megillah/step/4a-5-1/', '.passage'],
-    ['map', '/#map', '.studyTotals'],
-    ['timeline', '/#timeline/אמוראים', '.eraTimeline li[aria-current]'],
-    ['havruta', '/', '#hv-name'],
+    ['home', studyPath, '#home .continueStudy'],
+    ['study', trialPath, '.passage'],
+    ['map', studyPath + '#map', '.studyTotals'],
+    ['timeline', studyPath + '#timeline/אמוראים', '.eraTimeline li[aria-current]'],
+    ['havruta', studyPath, '#hv-name'],
   ]) {
     // New isolated context for every screen, with no existing study or form data.
     const page = await browser.newPage({

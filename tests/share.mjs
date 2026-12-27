@@ -3,10 +3,16 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { readFileSync } from 'node:fs'
 import { allTargets, origin, targetFor, resolveTarget } from '../src/utils/sharing.ts'
+import { appURL as url } from './app-url.mjs'
 
-const url = process.env.APP_URL ?? 'http://localhost:4173'
+const site = new URL(url).origin
 for (const t of allTargets()) {
   const html = readFileSync('dist' + t.path + 'index.html', 'utf8')
+  assert.deepEqual(html.match(/<link rel="canonical"[^>]+>/g), [
+    '<link rel="canonical" href="' + t.url + '">',
+  ])
+  assert.ok(html.includes('src="/learn/assets/'))
+  assert.ok(!html.includes('="/assets/'))
   assert.ok(html.includes('property="og:url" content="' + t.url + '"'))
   assert.ok(html.includes('property="og:image" content="' + origin + t.imagePath + '"'))
   assert.ok(html.includes('property="og:title" content="' + t.title))
@@ -34,7 +40,7 @@ try {
   const stored = { current: '4b.21', done: ['4a.1'], notes: { '4a.5-2': 'הערה פרטית' }, saved: ['4b.1'] }
   await page.goto(url)
   await page.evaluate(([key, value]) => localStorage.setItem(key, JSON.stringify(value)), [key, stored])
-  await page.goto(url + target.path)
+  await page.goto(site + target.path)
   const el = (s) => page.locator(s)
   const source = async () => (await el('.reader [data-source-part]').allTextContents()).join(' ')
   const click = (name) => page.getByRole('button', { name, exact: true }).click()
@@ -101,11 +107,12 @@ try {
   }
   await click('סגירה')
   await el('.next').click()
+  assert.equal(page.url(), url + '#study')
   await page.reload()
   await el('.reader').waitFor()
   assert.equal(await el('.progress>span').textContent(), 'שלב 2 מתוך 3')
   const cross = resolveTarget('/s/megillah/step/4b-3/')
-  await page.goto(url + targetFor('lesson', cross.entry).path)
+  await page.goto(site + targetFor('lesson', cross.entry).path)
   await el('.fullStep').first().waitFor()
   assert.equal(await el('.fullStep').count(), cross.entry.lesson.steps.length)
   await el('dialog .shareButton').click()
@@ -113,10 +120,10 @@ try {
   assert.equal(await el('.shareScopes [aria-pressed=true]').textContent(), 'הסוגיה')
   await page.keyboard.press('Escape')
   await el('.fullStep').first().waitFor()
-  await page.goto(url + targetFor('page', cross.entry).path)
+  await page.goto(site + targetFor('page', cross.entry).path)
   await el('.reader').waitFor()
   assert.equal(await source(), targetFor('page', cross.entry).entry.text)
-  await page.goto(url + targetFor('daf', cross.entry).path)
+  await page.goto(site + targetFor('daf', cross.entry).path)
   await el('dialog .listRow').first().waitFor()
   assert.equal(await el('dialog .listRow').count(), 9)
   await page.locator('dialog').getByRole('button', { name: 'דף ה׳', exact: true }).click()
@@ -127,9 +134,14 @@ try {
     decodeURIComponent(await el('.sendWhatsApp').getAttribute('href')).endsWith('/s/megillah/daf/5/'),
   )
   await page.keyboard.press('Escape')
-  await page.goto(url + '/s/megillah/page/5a/')
+  await page.goto(site + '/s/megillah/page/5a/')
   await el('.reader').waitFor()
   assert.equal(await source(), resolveTarget('/s/megillah/page/5a/').entry.text)
+  await el('.brand').click()
+  await el('.continueStudy').waitFor()
+  assert.equal(page.url(), url)
+  await page.reload()
+  await el('.continueStudy').waitFor()
   const after = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key)
   assert.deepEqual(after.notes, stored.notes)
   assert.deepEqual(after.saved, stored.saved)

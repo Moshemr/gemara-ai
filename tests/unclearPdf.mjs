@@ -8,8 +8,8 @@ import { steps } from '../src/data/megillah/lessons.ts'
 import { tosafot } from '../src/data/megillah/tosafot.ts'
 import { studyMasters } from '../src/utils/printSheets.ts'
 import { studySheet, tosafotSheet } from '../scripts/print/template.mjs'
+import { appURL as url } from './app-url.mjs'
 
-const url = process.env.APP_URL ?? 'http://localhost:4173'
 assert.equal(brand, 'גמרא ברורה')
 assert.equal(slogan, 'גמרא בהירה, צעד אחר צעד בקצב שלך')
 
@@ -118,7 +118,7 @@ async function check(width) {
     }
     await page.evaluate(([k, value]) => localStorage.setItem(k, JSON.stringify(value)), [key, data])
     // Review now has its own URL. Start each independent case in the reader.
-    await page.evaluate(() => history.replaceState(null, '', '/#study'))
+    await page.evaluate(() => history.replaceState(null, '', '/learn/#study'))
     await page.reload()
     if (mobile) await button('תפריט').click()
     await button('חזרה על הלימוד', page.locator('nav')).click()

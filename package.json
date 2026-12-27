@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && tsc -p worker && vite build && node scripts/standalone.mjs && node scripts/share.mjs && node scripts/print/build.mjs && node scripts/worker.mjs",
-    "preview": "vite preview",
+    "build": "tsc --noEmit && tsc -p worker && node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && vite build && node scripts/standalone.mjs && node scripts/share.mjs && node scripts/print/build.mjs && node scripts/worker.mjs",
+    "preview": "vite preview --base / --outDir dist",
     "test": "node --experimental-strip-types --test tests/*.test.ts worker/*.test.mjs",
     "check:ui": "node tests/browser.mjs",
     "verify": "npm test && npm run build && cf deploy --prebuilt --dry-run",
@@ -20,6 +20,7 @@
     "check:gaps": "node tests/review.mjs && node tests/study.mjs && node tests/navigation.mjs",
     "check:unclear-pdf": "node tests/unclearPdf.mjs",
     "check:pwa": "node tests/pwa.mjs",
+    "check:domain": "node tests/domain.mjs",
     "check:havruta": "node tests/havruta.mjs",
     "preview:rooms": "node scripts/room-preview.mjs",
     "build:marketing": "node marketing/build.mjs && node marketing/pack.mjs",

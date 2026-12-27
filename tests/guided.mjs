@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
+import { appURL as url } from './app-url.mjs'
 
-const url = process.env.APP_URL ?? 'http://localhost:4173'
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',
 })

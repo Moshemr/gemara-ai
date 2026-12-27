@@ -2,13 +2,13 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { brand, slogan, dedication } from '../src/brand.ts'
 import { storageKey } from '../src/utils/state.ts'
-const baseURL = process.env.APP_URL ?? 'http://localhost:4173'
+import { appURL } from './app-url.mjs'
+
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',
 })
 try {
   const p = await browser.newPage({
-    baseURL,
     viewport: { width: 360, height: 780 },
     isMobile: true,
     hasTouch: true,
@@ -22,7 +22,7 @@ try {
   const dock = (name) => btn(name, el('.bottomNav')).click()
   const state = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), storageKey)
   const home = el('.continueStudy')
-  await p.goto('/')
+  await p.goto(appURL)
   await home.waitFor()
   assert.equal(await el('.heroName h1').textContent(), brand)
   assert.equal(await el('.heroName p').textContent(), slogan)

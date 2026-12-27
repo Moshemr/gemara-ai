@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
+import { allTargets } from '../src/utils/sharing.ts'
 
 const url = new URL(process.env.MARKETING_URL ?? 'http://127.0.0.1:5190/')
-const trial = 'https://gemara-ai.moshikorr.workers.dev/s/megillah/step/4a-5-1/'
+const localPreview = ['127.0.0.1', 'localhost'].includes(url.hostname)
+const widget = 'https://negishot.co.il/cdn/widget.php?code='
+const website = 'https://ai-gemara.org'
+const app = website + '/learn/'
+const trial = website + '/s/megillah/step/4a-5-1/'
+const infoPages = ['sources', 'contact', 'privacy', 'accessibility']
 const widths = [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920]
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',
@@ -20,17 +26,21 @@ try {
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text())
   })
-  // Check the real click destination without contacting the study app or third parties.
+  // Intercept clicks before same-origin requests so this works on the live domain too.
   let expectedNavigation = null
   await page.context().route('**/*', async (route) => {
     const request = route.request()
     const dest = new URL(request.url())
+    if (dest.href === expectedNavigation && request.isNavigationRequest()) {
+      return route.fulfill({ contentType: 'text/html', body: '<title>Link destination</title>' })
+    }
     if (dest.origin === url.origin || dest.protocol === 'data:') return route.continue()
+    // Local previews check the embed without depending on an external provider.
+    if (localPreview && dest.href.startsWith(widget) && request.resourceType() === 'script') {
+      return route.fulfill({ contentType: 'text/javascript', body: '' })
+    }
     // Negishot accessibility widget: allow its script, panel calls and fonts.
     if (['https://negishot.co.il', 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://cdn.jsdelivr.net', 'https://media.getmood.io'].includes(dest.origin)) return route.continue()
-    if (dest.href === expectedNavigation && request.isNavigationRequest()) {
-      return route.fulfill({ contentType: 'text/html', body: '<title>External destination</title>' })
-    }
     errors.push('Unexpected external request: ' + dest.href)
     return route.abort()
   })
@@ -58,6 +68,7 @@ try {
   const response = await page.goto(url.href)
   assert.ok(response?.ok(), 'Failed to load ' + url.href)
   await settle()
+  assert.equal(await el(`script[defer][src^="${widget}"]`).count(), 1)
   assert.equal(await el('html').getAttribute('dir'), 'rtl')
   assert.match(await el('html').getAttribute('lang'), /^he(\-|$)/i)
   assert.equal(await el('h1').count(), 1)
@@ -91,6 +102,8 @@ try {
   const trials = await el('a[data-try], a#stickyTrial').evaluateAll((links) => links.map((a) => a.href))
   assert.ok(trials.length >= 2)
   for (const href of trials) assert.equal(href, trial)
+  const studyLinks = await el('a.studyLink').evaluateAll((links) => links.map((a) => a.href))
+  assert.deepEqual(studyLinks, [app, app])
   assert.equal(await page.evaluate(stickyVisible), false, 'Sticky CTA duplicates the opening CTA')
 
   const menu = el('#menuToggle')
@@ -148,14 +161,35 @@ try {
     })
     assert.deepEqual(dims, [size, size])
   }
-  for (const path of ['sources', 'contact', 'privacy', 'accessibility']) {
+  for (const path of infoPages) {
     const response = await page.request.get(new URL(path + '/', url).href)
     assert.equal(response.status(), 200)
     const html = await response.text()
     assert.deepEqual(await icons(html), homeIcons, path + ' favicons')
-    assert.ok(html.includes('https://ai-gemara.org/' + path + '/'))
+    assert.ok(html.includes(website + '/' + path + '/'))
+    assert.ok(html.includes('href="' + app + '"'))
     if (path === 'contact') assert.ok(html.includes('mailto:support@ai-gemara.org'))
   }
+  const sitemap = await page.request.get(new URL('/sitemap.xml', url).href)
+  assert.equal(sitemap.status(), 200)
+  const locations = await page.evaluate((xml) => {
+    const doc = new DOMParser().parseFromString(xml, 'application/xml')
+    return Array.from(doc.querySelectorAll('urlset > url > loc'), (node) => node.textContent)
+  }, await sitemap.text())
+  const expected = [
+    website + '/',
+    ...infoPages.map((id) => website + '/' + id + '/'),
+    app,
+    ...allTargets().map(({ path }) => website + path),
+  ]
+  assert.deepEqual(locations.sort(), expected.sort())
+  assert.ok(locations.includes(trial))
+  const robots = await page.request.get(new URL('/robots.txt', url).href)
+  assert.equal(robots.status(), 200)
+  const rules = await robots.text()
+  assert.match(rules, /^Disallow: \/api\/$/m)
+  assert.match(rules, /^Sitemap: https:\/\/ai-gemara\.org\/sitemap\.xml$/m)
+  assert.doesNotMatch(rules, /^Disallow: \/(?:learn\/|s\/|$)/m)
   for (const question of await el('#faq details').all()) {
     const summary = question.locator('summary').first()
     await summary.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }))
@@ -173,7 +207,7 @@ try {
   assert.deepEqual([...whatsapp.searchParams.keys()], ['text'])
   const invite = whatsapp.searchParams.get('text')
   assert.match(invite, /[א-ת]/)
-  assert.deepEqual(invite.match(/https?:\/\/\S+/g), ['https://ai-gemara.org/'])
+  assert.deepEqual(invite.match(/https?:\/\/\S+/g), [website + '/'])
   expectedNavigation = whatsapp.href
   const [popup] = await Promise.all([page.context().waitForEvent('page'), share.click()])
   await popup.waitForURL(whatsapp.href, { timeout: 8000 })
@@ -227,9 +261,9 @@ try {
   ])
   assert.deepEqual(errors, [])
   console.log(
-    'Marketing page passed: trial, navigation, FAQ, screenshots, privacy and ' +
+    'Marketing page passed: study links, sitemap, navigation, FAQ, screenshots, privacy and ' +
       widths.length +
-      ' viewport widths.',
+      ' viewport widths.' + (localPreview ? ' Negishot embed only (local preview).' : ''),
   )
 } finally {
   await browser.close()

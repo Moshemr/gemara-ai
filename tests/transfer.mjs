@@ -2,8 +2,9 @@
 import { chromium } from 'playwright-core'
 import { existsSync, readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-const from = process.env.SOURCE_URL ?? process.env.APP_URL ?? 'http://localhost:3000'
-const to = process.env.APP_URL ?? from
+import { appURL as to } from './app-url.mjs'
+
+const from = process.env.SOURCE_URL ?? to
 const executablePath =
   process.env.CHROMIUM_PATH ?? (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined)
 const browser = await chromium.launch({ executablePath })

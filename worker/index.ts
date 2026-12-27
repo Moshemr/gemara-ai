@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers'
+import { origin, studyPath } from '../src/urls.ts'
 import type { ServerEvent } from '../src/room/protocol.ts'
 import {
   apply,
@@ -84,7 +85,22 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url)
     const path = url.pathname
-    if (!path.startsWith('/api/')) return env.ASSETS.fetch(request)
+    if (!path.startsWith('/api/')) {
+      if (url.hostname === 'gemara-ai.moshikorr.workers.dev') {
+        // A redirected update script is rejected, leaving installed development copies
+        // on the old cached home. Release the obsolete root scope without touching notes.
+        if (path === '/sw.js')
+          return new Response(
+            "self.addEventListener('install', e => e.waitUntil(self.skipWaiting()));" +
+              "self.addEventListener('activate', e => e.waitUntil(self.registration.unregister()));",
+            { headers: { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' } },
+          )
+        const dest = path === '/' || path === '/learn' ? studyPath : path
+        return Response.redirect(origin + dest + url.search, 301)
+      }
+      if (path === '/learn') return Response.redirect(url.origin + studyPath + url.search, 308)
+      return env.ASSETS.fetch(request)
+    }
     if (request.headers.get('Origin') !== url.origin) return error(denied, 403)
     const open = path === '/api/rooms'
     const byCode = path === '/api/rooms/by-code'

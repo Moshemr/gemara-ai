@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { dedication, slogan } from '../src/brand.ts'
 import { lessons } from '../src/data/megillah/lessons.ts'
 import { lessonSummaries } from '../src/data/megillah/summaries.ts'
-const url = process.env.APP_URL ?? 'http://localhost:4173'
+import { appURL as url } from './app-url.mjs'
+
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',
 })

@@ -5,6 +5,7 @@ import { createCanvas, GlobalFonts, loadImage } from '@napi-rs/canvas'
 import QRCode from 'qrcode'
 import woff from 'wawoff2'
 import { allTargets, origin } from '../src/utils/sharing.ts'
+import { studyPath } from '../src/urls.ts'
 import { illustrations } from '../src/data/megillah/art.ts'
 import { dates } from '../src/data/megillah/calendar.ts'
 
@@ -157,10 +158,12 @@ function card(target) {
 
 const escape = (s) =>
   s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-const base = readFileSync('dist/index.html', 'utf8').replace(/<meta\s+name="description"[^>]+>/, '')
+const base = readFileSync('dist/learn/index.html', 'utf8')
+  .replace(/<link rel="canonical"[^>]+>/, '')
+  .replace(/<meta\s+name="description"[^>]+>/, '')
 // A shared link goes straight into the reader. Start the route and its static
 // imports alongside the shell, without requesting them on a visit to home.
-const manifest = JSON.parse(readFileSync('dist/.vite/manifest.json', 'utf8'))
+const manifest = JSON.parse(readFileSync('dist/learn/.vite/manifest.json', 'utf8'))
 const modules = new Set()
 function preload(key) {
   const chunk = manifest[key]
@@ -193,7 +196,10 @@ for (const target of targets) {
     'og:image:alt': title + ' · ' + quote + ' · ' + slogan + ' · ' + dedication,
   }
   const tags = [
-    ...Array.from(modules, (file) => '<link rel="modulepreload" crossorigin href="/' + file + '">'),
+    ...Array.from(
+      modules,
+      (file) => '<link rel="modulepreload" crossorigin href="' + studyPath + file + '">',
+    ),
     '<title>' + escape(name) + ' · ' + brand + '</title>',
     '<link rel="canonical" href="' + url + '">',
     '<meta name="description" content="' + escape(description) + '">',
@@ -216,18 +222,12 @@ for (const target of targets) {
           escape(target.scope === 'step' ? target.entry.text : quote) +
           '</blockquote><h2>ביאור</h2><p>' +
           escape(target.scope === 'step' ? target.entry.explanation : explanation) +
-          '</p><p>נוסח הגמרא מתוך ספריא · מהדורת ויליאם דוידסון</p><a href="/">' +
+          '</p><p>נוסח הגמרא מתוך ספריא · מהדורת ויליאם דוידסון</p><a href="' +
+          studyPath +
+          '">' +
           brand +
           '</a></main></noscript></body>',
       ),
   )
 }
 console.log('Generated ' + targets.length + ' share pages with JPEG cards')
-
-const links = [origin + '/', ...targets.map((target) => target.url)]
-writeFileSync(
-  'dist/sitemap.xml',
-  '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    links.map((href) => '<url><loc>' + href + '</loc></url>').join('\n') +
-    '\n</urlset>',
-)

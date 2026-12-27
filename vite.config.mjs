@@ -1,10 +1,18 @@
 import { defineConfig } from 'vite'
+import { origin, studyPath } from './src/urls.ts'
 
 // Expose the same generated install metadata in dev without activating an
 // offline cache that would interfere with live reloading.
 export default defineConfig({
-  build: { manifest: true },
+  base: studyPath,
+  build: { manifest: true, outDir: 'dist/learn' },
   plugins: [
+    {
+      name: 'study-metadata',
+      transformIndexHtml() {
+        return [{ tag: 'link', attrs: { rel: 'canonical', href: origin + studyPath } }]
+      },
+    },
     {
       name: 'preload-hebrew-type',
       apply: 'build',
@@ -21,7 +29,7 @@ export default defineConfig({
             as: 'font',
             type: 'font/woff2',
             crossorigin: 'anonymous',
-            href: '/' + path,
+            href: studyPath + path,
             ...(path.includes('-numerals-') ? { media: '(max-width: 790px)' } : {}),
           },
           injectTo: 'head-prepend',
