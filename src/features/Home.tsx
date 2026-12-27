@@ -29,7 +29,7 @@ function hebrewDate() {
 }
 
 // Decorative linework. All readable content stays in the HTML.
-const Frontispiece = memo(function Frontispiece() {
+export const Frontispiece = memo(function Frontispiece() {
   return (
     <svg className="homeBook" viewBox="0 0 210 205" aria-hidden="true" fill="none">
       <defs>

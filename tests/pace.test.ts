@@ -36,3 +36,38 @@ test('Ignore undated imports, undone marks and non-study activity, but keep the 
   assert.deepEqual(studyPace(items, sunday + 5 * day), { stages: 0, streak: 2, dafim: 1, amudim: 1 })
   assert.deepEqual(studyPace(items, sunday + 7 * day), { stages: 0, streak: 2, dafim: 0, amudim: 0 })
 })
+
+// The civil dates below were verified against Hebcal @hebcal/core 6.17.2,
+// HebrewCalendar.calendar({ year, il: false }) with flags.CHAG.
+function acrossGap(before: string, after: string) {
+  const start = new Date(before + 'T23:55:00').getTime()
+  const end = new Date(after + 'T00:05:00').getTime()
+  return studyPace([mark('done', '4a.1', start), mark('done', '4a.2', end)], end)
+}
+
+test('Shabbat bridges Friday and Sunday without inventing activity or extending weekly totals', () => {
+  assert.deepEqual(acrossGap('2026-12-25', '2026-12-27'), {
+    stages: 1,
+    amudim: 0,
+    dafim: 0,
+    streak: 2,
+  })
+  assert.equal(acrossGap('2026-12-24', '2026-12-27').streak, 1)
+  assert.equal(studyPace([], sunday).streak, 0)
+})
+
+test('Skip Yom Tov, including a second day abroad and adjacent Shabbat, across Hebrew leap years', () => {
+  for (const [before, after] of [
+    ['2024-04-22', '2024-04-25'], // Pesach I and II, leap year 5784
+    ['2024-04-28', '2024-05-01'], // Pesach VII and VIII
+    ['2024-10-02', '2024-10-06'], // Rosh Hashana and Shabbat
+    ['2024-10-16', '2024-10-20'], // Sukkot and Shabbat
+    ['2024-10-23', '2024-10-27'], // Shemini Atzeret, Simchat Torah and Shabbat
+    ['2025-06-01', '2025-06-04'], // Shavuot
+    ['2026-04-01', '2026-04-05'], // Pesach and Shabbat, ordinary year 5786
+    ['2026-09-20', '2026-09-22'], // Yom Kippur
+  ]) {
+    assert.equal(acrossGap(before, after).streak, 2, before)
+  }
+  assert.equal(acrossGap('2024-04-24', '2024-04-26').streak, 1) // Chol HaMoed
+})

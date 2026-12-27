@@ -73,6 +73,7 @@ function deferred<T>(load: () => Promise<T>) {
 }
 const studyTools = deferred(() => import('./features/StudyTools.ts'))
 const accountTools = deferred(() => import('./features/Account.tsx'))
+const mergeTools = deferred(() => import('./features/MergePreview.tsx'))
 const signInTools = deferred(() => import('./features/SignIn.tsx'))
 const groupTools = deferred(() => import('./room/Havruta.tsx'))
 
@@ -124,9 +125,11 @@ function useCompact() {
 }
 function App() {
   const guest = useProgress()
-  const { current, enabled, message } = useAccount(portable)
+  const { current, enabled, message, loading } = useAccount(portable)
   const { state, change: update, error } = current ?? guest
   const [signing, signIn] = useState(false)
+  const [settings, edit] = useState(false)
+  const [localHome, showLocalHome] = useState(!portable && location.hash === '#personal')
   const [hint, showHint] = useState(false)
   useEffect(() => {
     if (!enabled || current || !state.done.length) return
@@ -236,6 +239,7 @@ function App() {
     history[replace ? 'replaceState' : 'pushState'](
       {
         study,
+        localHome,
         position,
         panelOrigin,
         turn: position === state.current ? turn : 0,
@@ -245,13 +249,20 @@ function App() {
       destination || location.pathname,
     )
   }
+  function guestView(show: boolean) {
+    writeRoute(show ? '#personal' : '', false, state.current)
+    showLocalHome(show)
+    setHome(true)
+    setIncoming(undefined)
+    window.scrollTo(0, 0)
+  }
   function open(value: Panel | null) {
     toggle(false)
     if (value === 'timeline') setEra(undefined)
     if (value !== null && value !== 'note') writeRoute('#' + value, !home, state.current)
     if (!value && routePanel()) {
       if (
-        history.state?.panelOrigin === (home ? '#home' : '#study') &&
+        history.state?.panelOrigin === (home ? (localHome ? '#personal' : '#home') : '#study') &&
         history.state?.position === state.current
       ) {
         history.back()
@@ -277,7 +288,8 @@ function App() {
   function toHome() {
     setPanel(null)
     toggle(false)
-    if (!home || panel) writeRoute('', false, state.current, !!panel)
+    if (!home || panel)
+      writeRoute(localHome && !current ? '#personal' : '', false, state.current, !!panel)
     setHome(true)
     setIncoming(undefined)
     window.scrollTo(0, 0)
@@ -323,6 +335,9 @@ function App() {
         location.hash === '#print' ||
         (!!target && !!snapshot?.study)
       setHome(!view)
+      showLocalHome(!portable && (location.hash === '#personal' || !!(target && snapshot?.localHome)))
+      signIn(false)
+      edit(false)
       if (view) visit(true)
       setIncoming(shared)
       setPanel(target ?? (shared?.scope === 'lesson' ? 'full' : shared?.scope === 'daf' ? 'map' : null))
@@ -373,7 +388,10 @@ function App() {
   }
 
   change.account = !!current
-  const account = current && home ? use(accountTools()) : null
+  const dashboard = home && (!!current || localHome)
+  const pending = current?.personal.merge
+  const merge = pending ? use(mergeTools()) : null
+  const account = dashboard && !pending ? use(accountTools()) : null
   const sign = signing ? use(signInTools()) : null
   const pos = steps.findIndex((e) => e.id === (incoming?.entry.id ?? state.current))
   const entry = steps[pos],
@@ -432,7 +450,14 @@ function App() {
     document.addEventListener('keydown', escape)
     return () => document.removeEventListener('keydown', escape)
   }, [])
-  if ((needsStudy && !study) || (room !== null && !group)) {
+  if (loading)
+    return (
+      <main className="studyLoading" role="status">
+        פותחים את האזור האישי…
+      </main>
+    )
+  if (pending && merge) return <merge.MergePreview merge={pending} profile={current.personal.profile} />
+  if ((pending && !merge) || (needsStudy && !study) || (room !== null && !group)) {
     return (
       <main className="studyLoading" role="alert">
         <p>טעינת הלימוד נכשלה. בדקו את החיבור ונסו שוב.</p>
@@ -470,7 +495,7 @@ function App() {
   const bottom = compact && (
     <nav className="bottomNav" aria-label="ניווט תחתון">
       <button
-        aria-current={!panel ? 'page' : undefined}
+        aria-current={!panel && !dashboard ? 'page' : undefined}
         onClick={() => (panel ? learn() : home ? learn() : toHome())}
       >
         <BookOpen />
@@ -522,88 +547,115 @@ function App() {
       >
         דילוג לתוכן
       </a>
-      <header>
-        <div className="wrap top">
-          <button
-            className="menu icon"
-            aria-expanded={menu}
-            aria-label="תפריט"
-            onClick={() => toggle(!menu)}
-          >
-            {menu ? <X /> : <Menu />}
-          </button>
-          <button
-            className="brand"
-            onClick={() => {
-              toggle(false)
-              toHome()
-            }}
-          >
-            <img src="/learn/book.svg" alt="" />
-            <span className="brandText">
-              <span className="brandName">{brand}</span>
-              <small>{home ? 'תלמוד בבלי · מסכת מגילה' : slogan}</small>
-            </span>
-          </button>
-          <nav aria-label="תפריט ראשי">
-            {navigation.map(([name, Icon, target]) => (
-              <button
-                key={name}
-                aria-current={target === null ? 'page' : undefined}
-                onClick={() => {
-                  toggle(false)
-                  target ? open(target) : learn()
-                }}
-              >
-                <Icon />
-                {name}
+      {dashboard ? (
+        compact && (
+          <header className="dashboardHeader">
+            <div className="dashboardLogo">
+              <img src="/learn/book.svg" alt="" />
+              <div>
+                <b>{brand}</b>
+                <small>{slogan}</small>
+              </div>
+            </div>
+            {current ? (
+              <button aria-label="הגדרות החשבון" onClick={() => edit(true)}>
+                <span>{Array.from(current.personal.profile.settings.displayName)[0]}</span>
+                <Settings aria-hidden="true" />
               </button>
-            ))}
-            <button onClick={() => toggle(true)}>
-              <BookOpenText />
-              כלי עזר
-            </button>
-          </nav>
-          <div className="flex utilities">
-            {enabled && (
-              <button
-                className="accountButton"
-                aria-label={current ? 'האזור האישי' : 'התחברות'}
-                onClick={() => (current ? toHome() : startTransition(() => signIn(true)))}
-              >
-                <UserRound aria-hidden="true" />
-                <span>{current ? 'האזור האישי' : 'התחברות'}</span>
+            ) : (
+              <button onClick={() => guestView(false)}>
+                <ArrowRight aria-hidden="true" />
+                דף הבית
               </button>
             )}
+          </header>
+        )
+      ) : (
+        <header>
+          <div className="wrap top">
             <button
-              className="icon"
-              title="חיפוש בדפים"
-              aria-label="חיפוש בדפים"
+              className="menu icon"
+              aria-expanded={menu}
+              aria-label="תפריט"
+              onClick={() => toggle(!menu)}
+            >
+              {menu ? <X /> : <Menu />}
+            </button>
+            <button
+              className="brand"
               onClick={() => {
                 toggle(false)
-                open('search')
+                toHome()
               }}
             >
-              <Search />
+              <img src="/learn/book.svg" alt="" />
+              <span className="brandText">
+                <span className="brandName">{brand}</span>
+                <small>{home ? 'תלמוד בבלי · מסכת מגילה' : slogan}</small>
+              </span>
             </button>
-            <i />
-            <button
-              className="fontButton"
-              aria-label="הגדרות תצוגה"
-              onClick={() => {
-                toggle(false)
-                open('settings')
-              }}
-            >
-              <span aria-hidden="true" className="fontGlyph">
-                <small />
-              </span>{' '}
-              <span>תצוגה</span>
-              <ChevronDown />
-            </button>
+            <nav aria-label="תפריט ראשי">
+              {navigation.map(([name, Icon, target]) => (
+                <button
+                  key={name}
+                  aria-current={target === null ? 'page' : undefined}
+                  onClick={() => {
+                    toggle(false)
+                    target ? open(target) : learn()
+                  }}
+                >
+                  <Icon />
+                  {name}
+                </button>
+              ))}
+              <button onClick={() => toggle(true)}>
+                <BookOpenText />
+                כלי עזר
+              </button>
+            </nav>
+            <div className="flex utilities">
+              {!portable && (enabled || home) && (
+                <button
+                  className="accountButton"
+                  aria-label={current ? 'האזור האישי' : enabled ? 'התחברות' : 'הלימוד שלי'}
+                  onClick={() =>
+                    current ? toHome() : enabled ? startTransition(() => signIn(true)) : guestView(true)
+                  }
+                >
+                  <UserRound aria-hidden="true" />
+                  <span>{current ? 'האזור האישי' : enabled ? 'התחברות' : 'הלימוד שלי'}</span>
+                </button>
+              )}
+              <button
+                className="icon"
+                title="חיפוש בדפים"
+                aria-label="חיפוש בדפים"
+                onClick={() => {
+                  toggle(false)
+                  open('search')
+                }}
+              >
+                <Search />
+              </button>
+              <i />
+              <button
+                className="fontButton"
+                aria-label="הגדרות תצוגה"
+                onClick={() => {
+                  toggle(false)
+                  open('settings')
+                }}
+              >
+                <span aria-hidden="true" className="fontGlyph">
+                  <small />
+                </span>{' '}
+                <span>תצוגה</span>
+                <ChevronDown />
+              </button>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
       {menu && (
         <dialog
           ref={drawer}
@@ -705,19 +757,30 @@ function App() {
           </aside>
         </dialog>
       )}
-      <Install completed={state.done.length} safe={home && !menu && !panel && !printing && !sharing} />
-      {sign && <sign.SignIn close={() => signIn(false)} />}
-      {((signing && !sign) || (home && current && !account)) && (
+      <Install
+        completed={state.done.length}
+        safe={home && !dashboard && !signing && !menu && !panel && !printing && !sharing}
+      />
+      {sign && (
+        <sign.SignIn
+          close={() => signIn(false)}
+          guest={() => {
+            signIn(false)
+            if (home) guestView(true)
+          }}
+        />
+      )}
+      {((signing && !sign) || (dashboard && !account)) && (
         <p className="syncNotice" role="alert">
           הטעינה נכשלה. בדקו את החיבור ורעננו את הדף.
         </p>
       )}
-      {(message || current?.personal.syncStatus) && (
+      {(message || (!dashboard && current?.personal.syncStatus)) && (
         <p className="syncNotice" role="status">
           {message || current?.personal.syncStatus}
         </p>
       )}
-      {home && !current && hint && (
+      {home && !dashboard && hint && (
         <div className="syncNotice">
           <button onClick={() => startTransition(() => signIn(true))}>
             התחברו כדי שההתקדמות תישמר בכל מכשיר
@@ -727,9 +790,15 @@ function App() {
           </button>
         </div>
       )}
-      {home && current && account && (
+      {dashboard && account && (
         <account.Account
-          personal={current.personal}
+          personal={current?.personal}
+          guestHome={() => guestView(false)}
+          storageError={error}
+          settings={settings}
+          edit={edit}
+          more={() => toggle(true)}
+          havruta={roomStart}
           state={state}
           change={change}
           entry={entry}
@@ -739,7 +808,7 @@ function App() {
           goTosafot={goTosafot}
         />
       )}
-      {home && !current && (
+      {home && !dashboard && (
         <Home
           storageError={error}
           state={state}

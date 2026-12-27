@@ -1,6 +1,7 @@
 import test, { type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { initial, resetProgress, startedKey, storageKey, type Progress } from '../src/utils/state.ts'
+import { parseBackup } from '../src/utils/backup.ts'
 import { batch, changed, nameOf, preview, progress } from '../src/account/records.ts'
 import { connect, type AccountState } from '../src/account/session.ts'
 import type { Item, Snapshot } from '../src/account/types.ts'
@@ -103,14 +104,26 @@ function browser(t: TestContext) {
   const location = {
     pathname: '/learn/',
     hash: '#account=new',
+    replaced: '',
+    replace: (path: string) => {
+      location.replaced = path
+    },
     reloads: 0,
     reload: () => {
       location.reloads++
     },
   }
+  const downloads: Blob[] = []
+  t.mock.method(URL, 'createObjectURL', (value: Blob) => {
+    downloads.push(value)
+    return 'blob:test'
+  })
   const values = {
     window: win,
-    document: new EventTarget(),
+    document: Object.assign(new EventTarget(), {
+      body: { append() {} },
+      createElement: () => ({ click() {}, remove() {} }),
+    }),
     location,
     history: {
       replaceState: (_: unknown, title: string, path: string) => {
@@ -146,7 +159,7 @@ function browser(t: TestContext) {
     win.dispatchEvent(new Event('online'))
     await new Promise((resolve) => setImmediate(resolve))
   }
-  return { entries, start, sync, location, read: () => page }
+  return { entries, start, sync, location, downloads, read: () => page }
 }
 
 test('a failed merge retries the same IDs only for its original user and never erases a modified guest', async (t) => {
@@ -162,7 +175,14 @@ test('a failed merge retries the same IDs only for its original user and never e
       : Response.json(profile('a', items, 1))
   })
   const stop = start()
-  await sync()
+  const choice = read().personal.merge!
+  assert.deepEqual(choice.guest, guest)
+  assert.deepEqual(read().state.notes, {})
+  assert.equal(read().personal.welcome, false)
+  assert.equal(attempts.length, 0)
+  await choice.accept()
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(read().personal.welcome, true)
   assert.equal(attempts.length, 1)
   assert.equal(entries[storageKey], JSON.stringify(guest))
   assert.ok(!JSON.stringify(entries).includes('secret-a'))
@@ -170,6 +190,8 @@ test('a failed merge retries the same IDs only for its original user and never e
   location.hash = '#account=returning'
   const other = start(profile('b'))
   assert.deepEqual(read().state.notes, {})
+  assert.equal(read().personal.merge, undefined)
+  assert.equal(read().personal.downloadGuestBackup, undefined)
   other()
   entries[storageKey] = JSON.stringify({ ...guest, notes: { '4a.1': 'חדש' } })
   start()
@@ -241,7 +263,7 @@ test('unsent edits are scoped by user, recovered on reload, and cleared only aft
   entries['unrelated'] = 'keep'
   await read().personal.logout(true)
   assert.equal(location.pathname, '/learn/')
-  assert.equal(entries[storageKey], undefined)
+  assert.equal(entries[storageKey], 'guest')
   assert.equal(entries.unrelated, 'keep')
 })
 
@@ -260,6 +282,8 @@ test('quota errors preserve the guest and reject backup import before replacing 
   Object.preventExtensions(entries)
   start()
   assert.ok(read().error)
+  assert.equal(entries[storageKey], JSON.stringify(guest))
+  await assert.rejects(read().personal.merge!.accept(), /המיזוג לא התחיל/)
   assert.equal(entries[storageKey], JSON.stringify(guest))
   assert.equal(read().change(guest, 'import'), false)
   assert.deepEqual(read().state.notes, {})
@@ -333,4 +357,147 @@ test('unreadable guest data is preserved without uploading partial notes or rese
   assert.equal(read().change({}, 'reset'), false)
   assert.deepEqual(read().state.done, ['4a.2'])
   assert.equal(entries[startedKey], 'yes')
+})
+
+test('approval stores a restorable v1 backup before upload, available only to this account', async (t) => {
+  const { entries, start, read, downloads } = browser(t)
+  entries[storageKey] = JSON.stringify(guest)
+  const archive = storageKey + '.account.a.guest'
+  let savedBeforePost = false
+  t.mock.method(globalThis, 'fetch', async (path: string, options: RequestInit) => {
+    if (path === '/auth/logout') return new Response(null, { status: 204 })
+    savedBeforePost = !!entries[archive]
+    const { items } = JSON.parse(String(options.body))
+    return Response.json(profile('a', items, 1))
+  })
+  const stop = start()
+  const choice = read().personal.merge!
+  assert.equal(choice.done, 1)
+  assert.equal(choice.notes, 2)
+  choice.download()
+  assert.equal(entries[archive], undefined)
+  assert.deepEqual(parseBackup(await downloads[0].text()), guest)
+  await choice.accept()
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.ok(savedBeforePost)
+  assert.deepEqual(parseBackup(entries[archive]), guest)
+  assert.equal(entries[storageKey], undefined)
+  assert.equal(read().personal.merge, undefined)
+  read().personal.downloadGuestBackup!()
+  assert.deepEqual(parseBackup(await downloads[1].text()), guest)
+  stop()
+  const other = start(profile('b'))
+  assert.equal(read().personal.downloadGuestBackup, undefined)
+  other()
+  start()
+  read().personal.downloadGuestBackup!()
+  assert.deepEqual(parseBackup(await downloads[2].text()), guest)
+  await read().personal.logout(true)
+  assert.equal(entries[archive], undefined)
+})
+
+test('skip stays local through refresh and logout; a later login requires its own choice', async (t) => {
+  const { entries, start, read, sync, location } = browser(t)
+  entries[storageKey] = JSON.stringify(guest)
+  const calls: string[] = []
+  t.mock.method(globalThis, 'fetch', async (path: string) => {
+    calls.push(path)
+    return new Response(null, { status: 204 })
+  })
+  const stop = start()
+  await sync()
+  const choice = read().personal.merge!
+  choice.skip()
+  assert.equal(read().personal.welcome, true)
+  assert.equal(read().personal.merge, undefined)
+  await assert.rejects(choice.accept())
+  stop()
+  start()
+  await sync()
+  assert.equal(read().personal.merge, undefined)
+  assert.deepEqual(read().state.notes, {})
+  await read().personal.logout(false)
+  location.hash = '#account=returning'
+  start(profile('b'))
+  assert.equal(read().personal.merge!.notes, 2)
+  assert.equal(read().personal.downloadGuestBackup, undefined)
+  assert.deepEqual(read().state.notes, {})
+  read().personal.merge!.skip()
+  await sync()
+  assert.equal(read().personal.welcome, false)
+  assert.equal(entries[storageKey], JSON.stringify(guest))
+  assert.ok(calls.every((path) => path.startsWith('/api/me?') || path === '/auth/logout'))
+  assert.ok(!Object.keys(entries).some((key) => key.endsWith('.guest') || key.endsWith('.merge')))
+})
+
+test('switch account revokes the session before reopening the Google chooser, preserving the guest', async (t) => {
+  const { entries, start, read, location } = browser(t)
+  entries[storageKey] = JSON.stringify(guest)
+  const paths: string[] = []
+  t.mock.method(globalThis, 'fetch', async (path: string, options: RequestInit) => {
+    paths.push(options.method + ' ' + path)
+    return new Response(null, { status: 204 })
+  })
+  start()
+  await read().personal.merge!.switchAccount()
+  assert.deepEqual(paths, ['POST /auth/logout'])
+  assert.match(location.replaced, /^\/auth\/google\/start\?/)
+  assert.equal(entries[storageKey], JSON.stringify(guest))
+})
+
+test('a pre-consent receipt or a changed notebook never authorizes an upload', async (t) => {
+  const { entries, start, read, sync } = browser(t)
+  entries[storageKey] = JSON.stringify(guest)
+  const legacy = changed(initial, guest, 30, true)
+  entries[storageKey + '.account.a.merge'] = legacy[0].id
+  entries[storageKey + '.account.a.guest'] = JSON.stringify(legacy)
+  const calls: string[] = []
+  t.mock.method(globalThis, 'fetch', async (path: string) => {
+    calls.push(path)
+    return new Response(null, { status: 204 })
+  })
+  start()
+  await sync()
+  const stale = read().personal.merge!
+  entries[storageKey] = JSON.stringify({ ...guest, done: ['4a.1', '4a.2'] })
+  await assert.rejects(stale.accept(), /השתנו/)
+  assert.equal(read().personal.merge!.done, 2)
+  assert.notEqual(read().personal.merge, stale)
+  await assert.rejects(stale.accept())
+  await sync()
+  assert.ok(calls.every((path) => path.startsWith('/api/me?')))
+})
+
+test('a login or merge started elsewhere invalidates stale actions before the storage event', async (t) => {
+  const { entries, start, read, location } = browser(t)
+  entries[storageKey] = JSON.stringify(guest)
+  start()
+  const choice = read().personal.merge!
+  const otherMerge = storageKey + '.account.b.merge'
+  entries[otherMerge] = '{"owner":"b"}'
+  await assert.rejects(choice.accept(), /בלשונית אחרת/)
+  delete entries[otherMerge]
+  entries[storageKey + '.account.session'] = 'different'
+  await assert.rejects(choice.accept(), /פג תוקף/)
+  assert.equal(location.reloads, 1)
+  assert.equal(entries[storageKey], JSON.stringify(guest))
+  assert.equal(entries[storageKey + '.account.a.guest'], undefined)
+})
+
+test('logout-and-clear keeps a separate guest notebook and discards only this account’s local copies', async (t) => {
+  const { entries, start, read } = browser(t)
+  entries[storageKey] = JSON.stringify(guest)
+  entries[storageKey + '.account.a.guest'] = 'a'
+  entries[storageKey + '.account.b.guest'] = 'b'
+  t.mock.method(
+    globalThis,
+    'fetch',
+    async (path: string) => new Response(null, { status: path === '/auth/logout' ? 204 : 503 }),
+  )
+  start()
+  read().personal.merge!.skip()
+  await read().personal.logout(true)
+  assert.equal(entries[storageKey], JSON.stringify(guest))
+  assert.equal(entries[storageKey + '.account.a.guest'], undefined)
+  assert.equal(entries[storageKey + '.account.b.guest'], 'b')
 })

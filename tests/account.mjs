@@ -7,6 +7,7 @@ import { chromium } from 'playwright-core'
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare'
 import { getWorkerAssetsDir, getWorkerBundleDir } from '@cloudflare/build-output-utils'
 import { mockGoogle, migrate } from './google.mjs'
+import { parseBackup } from '../src/utils/backup.ts'
 import { storageKey } from '../src/utils/state.ts'
 
 const origin = 'https://study.example'
@@ -47,12 +48,18 @@ const errors = []
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const click = (page, name) => button(page, name).click()
 const local = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), storageKey)
-const ready = (page) => button(page, 'המשך מהמקום שעצרת').waitFor()
+const ready = (page) => page.locator('.dashHero button').waitFor()
+const capture = async (page, name) => {
+  if (process.env.ACCOUNT_SCREENSHOTS) {
+    await page.screenshot({ path: join(process.env.ACCOUNT_SCREENSHOTS, name + '.png') })
+  }
+}
 const signIn = async (page) => {
   await click(page, 'התחברות')
   const googleLink = page.getByRole('link', { name: 'המשך עם Google' })
   await googleLink.waitFor()
   await fits(page)
+  await capture(page, 'login-' + page.viewportSize().width)
   await googleLink.click()
 }
 async function fits(page) {
@@ -61,9 +68,12 @@ async function fits(page) {
     await page.evaluate(
       () =>
         document.documentElement.dir === 'rtl' &&
-        [document.documentElement, ...document.querySelectorAll('dialog[open] .modalBody')].every(
-          (e) => e.scrollWidth <= e.clientWidth + 1,
-        ),
+        [
+          document.documentElement,
+          ...document.querySelectorAll(
+            'dialog[open], .accountPage, .setupCard, .dashboardHome, .dashCard, dialog[open] .modalBody',
+          ),
+        ].every((e) => e.scrollWidth <= e.clientWidth + 1),
     ),
   )
 }
@@ -85,12 +95,15 @@ async function device(mobile) {
     hasTouch: mobile,
     viewport: mobile ? { width: 340, height: 750 } : { width: 1280, height: 860 },
   })
-  const client = { cancel: false, loseAck: false }
+  const client = { cancel: false, loseAck: false, claims: {}, merges: 0 }
   await context.route('**/*', async (route) => {
     const req = route.request()
     const url = new URL(req.url())
     if (url.origin === 'https://accounts.google.com')
-      return navigate(route, google.callback(url.href, client.cancel ? { error: 'access_denied' } : {}))
+      return navigate(
+        route,
+        google.callback(url.href, client.cancel ? { error: 'access_denied' } : client.claims),
+      )
     assert.equal(url.origin, origin)
     const response = await worker.dispatchFetch(url, {
       method: req.method(),
@@ -107,6 +120,7 @@ async function device(mobile) {
         cookies.length ? { 'set-cookie': cookies.join('\n') } : {},
       )
     if (cookies.length) headers['set-cookie'] = cookies.join('\n')
+    if (url.pathname === '/api/merge') client.merges++
     if (url.pathname === '/api/merge' && client.loseAck) {
       assert.equal(response.status, 200)
       client.loseAck = false
@@ -156,14 +170,34 @@ try {
   client.cancel = false
   client.loseAck = true
   await signIn(phone)
+  await button(phone, 'גיבוי ומיזוג לחשבון').waitFor()
+  await fits(phone)
+  await capture(phone, 'merge')
+  assert.equal(client.merges, 0)
+  assert.equal(await db.prepare('SELECT COUNT(*) AS n FROM progress').first('n'), 0)
+  assert.equal(await phone.locator('.mergeBox').getByText('הערה אחת במחברת').count(), 1)
+  await click(phone, 'פירוט')
+  await phone.getByText(/העדפות התצוגה יצורפו/).waitFor()
+  const [backup] = await Promise.all([phone.waitForEvent('download'), click(phone, 'הורדת עותק גיבוי')])
+  assert.deepEqual(parseBackup(await readFile(await backup.path(), 'utf8')), guest)
+  assert.equal(client.merges, 0)
+  await click(phone, 'גיבוי ומיזוג לחשבון')
   await phone.getByText(/הסנכרון ממתין/).waitFor()
   assert.deepEqual(await local(phone), guest)
   await phone.evaluate(() => window.dispatchEvent(new Event('online')))
   await phone.getByText(/מוזג לחשבון/).waitFor()
   await fits(phone)
+  await capture(phone, 'welcome')
+  assert.equal(await phone.locator('input[type=radio]:checked').count(), 0)
+  assert.equal(await button(phone, 'שמירה והמשך ללימוד').isDisabled(), true)
+  await click(phone, 'עריכת השם')
+  assert.equal(await phone.getByLabel('שם לתצוגה').inputValue(), 'לומד')
   await phone.getByLabel('שם לתצוגה').fill('תלמיד')
-  await phone.getByLabel('יעד שבועי').selectOption('daf')
-  await click(phone, 'לאזור האישי')
+  await phone.getByLabel('יעד אחר').check()
+  await phone.getByLabel('כמות בשבוע').fill('2')
+  await phone.getByLabel('דף בשבוע', { exact: true }).check()
+  await click(phone, 'שמירה והמשך ללימוד')
+  await click(phone, 'האזור האישי')
   await ready(phone)
   await fits(phone)
   assert.equal(await phone.locator('.personalNotes .noteItem').count(), 1)
@@ -175,17 +209,28 @@ try {
   await ready(desktop)
   await fits(desktop)
   await desktop.getByText('שלום, תלמיד').waitFor()
-  await desktop.getByLabel('חיפוש במחברת').fill('שאלות')
-  await desktop.locator('.personalNotes').getByText('הערה מהטלפון').waitFor()
-  await click(phone, 'המשך מהמקום שעצרת')
+  await capture(desktop, 'account')
+  await desktop.getByText(/באתר דפים ד׳–ה׳/).waitFor()
+  await click(desktop, 'לכל ההערות')
+  await desktop.getByLabel('חיפוש בהערות').fill('שאלות')
+  await desktop.locator('dialog .notebookEntry').getByText('הערה מהטלפון').waitFor()
+  await click(phone, 'הגדרות החשבון')
+  const [recovery] = await Promise.all([
+    phone.waitForEvent('download'),
+    click(phone, 'הגיבוי שלפני המיזוג'),
+  ])
+  assert.deepEqual(parseBackup(await readFile(await recovery.path(), 'utf8')), guest)
+  await click(phone, 'סגירה')
+  await click(phone, 'המשך לימוד')
   await click(phone, 'הערה אישית')
   const body = phone.getByLabel('תוכן ההערה')
   assert.equal(await body.inputValue(), 'הערה מהטלפון')
   await body.fill('גרסה חדשה')
   await phone.locator('.noteEditor [role=status]').filter({ hasText: /נשמר/ }).waitFor()
   await phone.keyboard.press('Escape')
-  await desktop.locator('.personalNotes').getByText('גרסה חדשה').waitFor()
+  await desktop.locator('dialog .notebookEntry').getByText('גרסה חדשה').waitFor()
   await click(phone, 'האזור האישי')
+  await click(desktop, 'סגירה')
   await click(desktop, 'הגדרות החשבון')
   await fits(desktop)
   assert.equal(await desktop.getByLabel('יעד שבועי').inputValue(), 'daf')
@@ -247,10 +292,43 @@ try {
   ])
     assert.equal(await db.prepare('SELECT COUNT(*) AS n FROM ' + table).first('n'), 0)
   await signIn(desktop)
-  await click(desktop, 'דלג, אתחיל ללמוד')
+  await click(desktop, 'דלג והתחל ללמוד')
   await click(desktop, 'האזור האישי')
   await ready(desktop)
   assert.equal(await desktop.locator('.personalNotes .noteItem').count(), 0)
+  assert.equal(
+    await desktop
+      .locator('.dashPace')
+      .getByText(/מתוך 3 עמודים/)
+      .count(),
+    0,
+  )
+  // On a shared device, the student who signs in might not own the guest notebook.
+  const { page: shared, client: sharedClient } = await device(true)
+  await shared.evaluate(({ key, guest }) => localStorage.setItem(key, JSON.stringify(guest)), {
+    key: storageKey,
+    guest,
+  })
+  await shared.reload()
+  await signIn(shared)
+  await button(shared, 'החלפת חשבון').waitFor()
+  sharedClient.claims = { sub: 'student-2', email: 'two@example.org', name: 'דוד' }
+  await click(shared, 'החלפת חשבון')
+  await shared.getByText('two@example.org').waitFor()
+  await click(shared, 'המשך בלי למזג')
+  await click(shared, 'דלג והתחל ללמוד')
+  await click(shared, 'האזור האישי')
+  await ready(shared)
+  assert.equal(sharedClient.merges, 0)
+  assert.equal(await shared.locator('.personalNotes .noteItem').count(), 0)
+  await click(shared, 'הגדרות החשבון')
+  assert.equal(await shared.getByLabel('יעד שבועי').inputValue(), 'none')
+  await click(shared, 'התנתקות')
+  await click(shared, 'התנתק ונקה נתונים מהמכשיר')
+  await button(shared, 'התחברות').waitFor()
+  assert.deepEqual(await local(shared), guest)
+  assert.equal(await db.prepare('SELECT COUNT(*) AS n FROM progress').first('n'), 0)
+  console.log('Shared-device switch, optional onboarding and skip without data transfer passed')
   assert.deepEqual(errors, [])
   console.log('Both logout modes, deletion across sessions and clean re-registration passed')
 } finally {

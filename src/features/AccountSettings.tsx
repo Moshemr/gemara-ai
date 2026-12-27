@@ -1,21 +1,12 @@
 import { useState } from 'react'
 import { Bell, Download, LogOut, Trash2, Mail } from 'lucide-react'
-import type { Personal, Preferences } from '../account/types.ts'
+import type { Personal } from '../account/personal.ts'
+import type { Preferences } from '../account/types.ts'
 import { Modal } from '../components/ui.tsx'
 
 const dayNames = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']
 
-export function AccountSettings({
-  personal,
-  learn,
-  close,
-  welcome,
-}: {
-  personal: Personal
-  welcome: boolean
-  learn: () => void
-  close: () => void
-}) {
+export function AccountSettings({ personal, close }: { personal: Personal; close: () => void }) {
   const [original] = useState(personal.profile.settings)
   const stale = JSON.stringify(original) !== JSON.stringify(personal.profile.settings)
   const [data, set] = useState(personal.profile.settings)
@@ -37,7 +28,7 @@ export function AccountSettings({
   const missingDays = data.reminders && !data.days.length
   return (
     <Modal
-      title={welcome ? 'ברוכים הבאים' : 'הגדרות החשבון'}
+      title="הגדרות החשבון"
       close={() => {
         if (!busy) close()
       }}
@@ -50,7 +41,7 @@ export function AccountSettings({
                 <h3>התנתקות מהחשבון</h3>
                 <p>
                   במכשיר משותף כדאי לנקות את נתוני הלימוד אחרי הסנכרון. נתונים שטרם סונכרנו עלולים
-                  להימחק.
+                  להימחק. לימוד אורח שלא מוזג יישאר במכשיר.
                 </p>
                 <div className="actions">
                   <button
@@ -105,13 +96,9 @@ export function AccountSettings({
           </div>
         ) : (
           <>
-            {welcome ? (
-              <p>אפשר לבחור קצב לימוד עכשיו או לשנות אותו בכל עת בהגדרות.</p>
-            ) : (
-              <p>
-                חשבון Google מחובר <bdi>{personal.profile.email}</bdi>
-              </p>
-            )}
+            <p>
+              חשבון Google מחובר <bdi>{personal.profile.email}</bdi>
+            </p>
             <form
               onSubmit={(e) => {
                 e.preventDefault()
@@ -132,14 +119,6 @@ export function AccountSettings({
                   maxLength={80}
                 />
               </label>
-              {welcome && (
-                <label>
-                  מסכת להתחלה
-                  <select defaultValue="מגילה">
-                    <option>מגילה</option>
-                  </select>
-                </label>
-              )}
               <label>
                 יעד שבועי
                 <select
@@ -165,7 +144,7 @@ export function AccountSettings({
                   />
                 </label>
               )}
-              {!welcome && (
+              {(personal.mailAvailable || data.newsletter || data.reminders) && (
                 <fieldset>
                   <legend>הודעות במייל</legend>
                   {!personal.mailAvailable && <p className="muted">שליחת הודעות אינה זמינה כעת.</p>}
@@ -232,39 +211,40 @@ export function AccountSettings({
                   className="primary"
                   disabled={busy || stale || !data.displayName.trim() || missingDays}
                 >
-                  {welcome ? 'לאזור האישי' : 'שמירת הגדרות'}
+                  שמירת הגדרות
                 </button>
-                {welcome && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    className="textButton"
-                    onClick={() => {
-                      close()
-                      learn()
-                    }}
-                  >
-                    דלג, אתחיל ללמוד
-                  </button>
-                )}
               </div>
             </form>
-            {!welcome && (
-              <div className="accountActions">
-                <button disabled={busy} className="textButton" onClick={() => run(personal.download)}>
-                  <Download />
-                  ייצוא כל הנתונים
+            <div className="accountActions">
+              <button disabled={busy} className="textButton" onClick={() => run(personal.download)}>
+                <Download />
+                ייצוא כל הנתונים
+              </button>
+              {personal.downloadGuestBackup && (
+                <button
+                  disabled={busy}
+                  className="textButton"
+                  onClick={() => {
+                    try {
+                      personal.downloadGuestBackup?.()
+                    } catch {
+                      report('לא ניתן להוריד את הגיבוי מהמכשיר הזה.')
+                    }
+                  }}
+                >
+                  <Download aria-hidden="true" />
+                  הגיבוי שלפני המיזוג
                 </button>
-                <button disabled={busy} className="textButton" onClick={() => select('logout')}>
-                  <LogOut />
-                  התנתקות
-                </button>
-                <button disabled={busy} className="textButton danger" onClick={() => select('remove')}>
-                  <Trash2 />
-                  מחיקת חשבון
-                </button>
-              </div>
-            )}
+              )}
+              <button disabled={busy} className="textButton" onClick={() => select('logout')}>
+                <LogOut />
+                התנתקות
+              </button>
+              <button disabled={busy} className="textButton danger" onClick={() => select('remove')}>
+                <Trash2 />
+                מחיקת חשבון
+              </button>
+            </div>
           </>
         )}
         {busy && <p role="status">הפעולה מתבצעת…</p>}

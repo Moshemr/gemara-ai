@@ -1,38 +1,57 @@
 import { useEffect, useState } from 'react'
 import type { AccountState } from './session.ts'
 
+const callback = () => location.hash === '#account=new' || location.hash === '#account=returning'
+const failed = 'הכניסה לא הושלמה. אפשר לנסות שוב או להמשיך כאורחים.'
+
 export function useAccount(portable: boolean) {
+  const [loading, wait] = useState(() => !portable && callback())
   const [current, set] = useState<AccountState>()
   const [enabled, enable] = useState(false)
   const [message, report] = useState(() => {
     if (location.hash === '#account=expired') return 'החיבור לחשבון הסתיים. התחברו שוב להמשך הסנכרון.'
-    if (location.hash === '#account=error') return 'הכניסה לא הושלמה. אפשר לנסות שוב או להמשיך כאורחים.'
-    if (location.hash.startsWith('#account=')) return 'פותחים את האזור האישי…'
+    if (location.hash === '#account=error') return failed
     return ''
   })
   useEffect(() => {
     if (portable) return
     let stop: (() => void) | undefined
     let disposed = false
+    let pending = false
     async function start() {
-      if (stop || disposed || !navigator.onLine) return
+      if (stop || disposed || pending) return
+      const login = callback()
+      pending = true
       try {
+        if (!navigator.onLine) throw new Error()
+        const signal = AbortSignal.timeout(12000)
         const response = await fetch('/learn/account.json', {
           cache: 'no-store',
-          signal: AbortSignal.timeout(12000),
+          signal,
         })
         if (!response.ok) throw new Error()
         const { enabled, profile, mailAvailable } = await response.json()
         if (disposed) return
         enable(!!enabled)
-        if (!profile) return
-        const { connect } = await import('./session.ts')
-        if (disposed || stop) return
+        if (!profile) {
+          if (login) report(failed)
+          return
+        }
+        // A stalled module download should not trap the callback on a spinner.
+        signal.throwIfAborted()
+        const { connect } = await Promise.race([
+          import('./session.ts'),
+          new Promise<never>((_, reject) => signal.addEventListener('abort', reject, { once: true })),
+        ])
+        if (disposed || stop || signal.aborted) return
         stop = connect(profile, mailAvailable, set)
         report('')
       } catch {
-        if (location.hash.startsWith('#account='))
+        if (login && !disposed)
           report('לא ניתן לפתוח את החשבון. בדקו את החיבור ואת האחסון בדפדפן ורעננו את הדף.')
+      } finally {
+        pending = false
+        if (!disposed) wait(false)
       }
     }
     const mail = /^#mail=(confirm|stop)\.([a-f\d-]{36})$/.exec(location.hash)
@@ -65,5 +84,5 @@ export function useAccount(portable: boolean) {
       window.removeEventListener('online', start)
     }
   }, [portable])
-  return { current, enabled, message }
+  return { current, enabled, message, loading }
 }

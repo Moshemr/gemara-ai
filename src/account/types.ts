@@ -39,14 +39,3 @@ export type Snapshot = {
   items: Item[]
   revision: number
 }
-export type Personal = {
-  profile: Snapshot
-  welcome: boolean
-  dismissWelcome: () => void
-  save: (prefs: Preferences) => Promise<void>
-  logout: (clear: boolean) => Promise<void>
-  remove: () => Promise<void>
-  download: () => Promise<void>
-  mailAvailable: boolean
-  syncStatus: string
-}

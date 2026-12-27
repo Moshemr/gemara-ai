@@ -8,6 +8,25 @@ function localDay(timestamp: number) {
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / day
 }
 
+// localDay has already converted the learner's civil date to a UTC day index.
+// Use the same index for Shabbat and the browser's Hebrew calendar.
+const hebrew = new Intl.DateTimeFormat('en-US-u-ca-hebrew', {
+  timeZone: 'UTC',
+  day: 'numeric',
+  month: 'long',
+})
+function restDay(index: number) {
+  const date = new Date(index * day)
+  if (date.getUTCDay() === 6) return true
+  const parts = hebrew.formatToParts(date)
+  const month = parts.find((p) => p.type === 'month')?.value
+  const n = Number(parts.find((p) => p.type === 'day')?.value)
+  // Hebcal's CHAG dates include Israel and the extra days observed abroad.
+  if (month === 'Tishri' || month === 'Tishrei') return [1, 2, 10, 15, 16, 22, 23].includes(n)
+  if (month === 'Nisan') return [15, 16, 21, 22].includes(n)
+  return month === 'Sivan' && (n === 6 || n === 7)
+}
+
 // A daf or amud counts in the week of the last required step, or when
 // manually marked. Undated legacy marks are never treated as new study.
 export function studyPace(items: Item[], now = Date.now()) {
@@ -47,6 +66,10 @@ export function studyPace(items: Item[], now = Date.now()) {
     if (thisWeek(Math.max(a, b))) dafim++
   }
   let streak = 0
-  for (let date = Math.max(...dates); dates.has(date); date--) streak++
+  // A rest day can bridge study days. Only days with actual study count.
+  for (let date = Math.max(...dates); streak < dates.size; date--) {
+    if (dates.has(date)) streak++
+    else if (!restDay(date)) break
+  }
   return { dafim, amudim, stages, streak }
 }

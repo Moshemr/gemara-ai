@@ -8,7 +8,9 @@ import {
   type Progress,
 } from '../utils/state.ts'
 import { batch, changed, nameOf, preview, progress } from './records.ts'
-import type { Item, Personal, Snapshot } from './types.ts'
+import type { Item, Snapshot } from './types.ts'
+import type { GuestMerge, Personal } from './personal.ts'
+import { approveGuest, downloadGuest, resumeGuest, savedGuest } from './guest.ts'
 
 export type AccountState = { personal: Personal; state: Progress; change: Change; error: boolean }
 const offline = 'הסנכרון ממתין לחיבור. ננסה שוב אוטומטית.'
@@ -52,6 +54,10 @@ export function connect(
   let closed = false
   let welcome = location.hash === '#account=new'
   const login = welcome || location.hash === '#account=returning'
+  let merge: GuestMerge | undefined
+  let canDownload = false
+  let switching = false
+  let sessionEvent: string | null | undefined
   let merging: Item[] = []
   const recovered: { key: string; items: Item[] }[] = []
   let error = false
@@ -61,28 +67,23 @@ export function connect(
     for (const name of keys) {
       if (name.startsWith(queuePrefix)) recovered.push({ key: name, items: load(name) })
     }
-    const receipt = localStorage.getItem(mergeKey)
-    if (receipt) {
-      // Only the original account resumes a failed import, using the same UUIDs.
-      const saved = load(archive)
-      if (saved[0]?.id !== receipt) throw new Error('Incomplete merge')
-      merging = saved
-    } else if (login && !keys.some((name) => name.startsWith(prefix) && name.endsWith('.merge'))) {
-      const guest = read()
-      if (guest.error) summary = 'לא ניתן למזג את המחברת מהמכשיר בבטחה. העותק המקורי נשמר בדפדפן.'
-      const source = guest.error ? [] : changed(initial, guest.state, Date.now(), true)
-      if (source.length) {
-        localStorage.setItem(archive, JSON.stringify(source))
-        localStorage.setItem(mergeKey, source[0].id)
-        merging = source
-      }
-    }
+    canDownload = !!localStorage.getItem(archive)
+    merging = resumeGuest(key, uid)
+    // The untouched guest notebook is available on a future explicit login,
+    // but a partially acknowledged merge belongs only to its original account.
+    if (login && !merging.length && !approvalInProgress(keys)) offerGuest()
     if (login) localStorage.setItem(eventKey, crypto.randomUUID())
+    sessionEvent = localStorage.getItem(eventKey)
   } catch {
     error = true
     summary = storageError
   }
-  if (login && !error) history.replaceState(history.state, '', location.pathname)
+  // Keep the callback flag on reload until the choice is made.
+  function finishLogin() {
+    if (location.hash === '#account=new' || location.hash === '#account=returning')
+      history.replaceState(history.state, '', location.pathname + (location.search ?? ''))
+  }
+  if (login && !merge) finishLogin()
   let queue: Item[] = []
   let journal: string | undefined
   const pending = () => [...recovered.flatMap((copy) => copy.items), ...queue]
@@ -99,11 +100,127 @@ export function connect(
   function refresh() {
     if (!closed)
       publish({
-        personal: { ...actions, profile: snapshot, syncStatus: status || summary, welcome },
+        personal: {
+          ...actions,
+          profile: snapshot,
+          syncStatus: status || summary,
+          welcome: welcome && !merge,
+          merge,
+          downloadGuestBackup: canDownload ? recoverBackup : undefined,
+        },
         state,
         change,
         error,
       })
+  }
+  function approvalInProgress(keys: string[]) {
+    return keys.some(
+      (name) =>
+        name.startsWith(prefix) &&
+        name.endsWith('.merge') &&
+        localStorage.getItem(name)?.startsWith('{'),
+    )
+  }
+  // Read the marker synchronously too. A second tab can change the session
+  // before this tab receives the corresponding storage event.
+  function verifySession() {
+    if (closed) throw new Error(expired)
+    if (sessionEvent === undefined) return
+    let latest
+    try {
+      latest = localStorage.getItem(eventKey)
+    } catch {
+      // Storage can become unavailable mid-session. The Worker still checks
+      // the session and CSRF token, including for logout.
+      return
+    }
+    if (latest !== sessionEvent) {
+      stop()
+      reloadGuest('/learn/')
+      throw new Error(expired)
+    }
+  }
+  function recoverBackup() {
+    verifySession()
+    try {
+      const backup = savedGuest(key)
+      if (!backup) throw new Error()
+      downloadGuest(backup)
+    } catch {
+      throw new Error('לא ניתן להוריד את הגיבוי מהמכשיר הזה.')
+    }
+  }
+  function offerGuest() {
+    merge = undefined
+    const notebook = read()
+    if (notebook.error) {
+      summary = 'לא ניתן למזג את המחברת מהמכשיר בבטחה. העותק המקורי נשמר בדפדפן.'
+      return
+    }
+    const guest = notebook.state
+    if (!changed(initial, guest, Date.now(), true).length) return
+    function check() {
+      verifySession()
+      if (merge !== choice || switching) throw new Error(expired)
+    }
+    const choice: GuestMerge = {
+      guest,
+      done: guest.done.length,
+      notes: Object.keys(guest.notes).length + Object.keys(guest.tosafotNotes).length,
+      download() {
+        check()
+        try {
+          downloadGuest(guest)
+        } catch {
+          throw new Error('לא ניתן להוריד את הגיבוי. נסו שוב.')
+        }
+      },
+      skip() {
+        check()
+        merge = undefined
+        finishLogin()
+        refresh()
+      },
+      async switchAccount() {
+        check()
+        switching = true
+        try {
+          await signOut(false, true)
+        } catch {
+          switching = false
+          throw new Error('לא ניתן להחליף חשבון. בדקו את החיבור ונסו שוב.')
+        }
+      },
+      async accept() {
+        check()
+        const current = read()
+        if (current.error) throw new Error(storageError)
+        if (approvalInProgress(Object.keys(localStorage))) {
+          throw new Error('כבר התחיל מיזוג בלשונית אחרת. רעננו את הדף.')
+        }
+        if (current.raw !== notebook.raw) {
+          offerGuest()
+          if (!merge) finishLogin()
+          refresh()
+          throw new Error('הנתונים במכשיר השתנו. בדקו את הפרטים המעודכנים לפני המיזוג.')
+        }
+        try {
+          merging = approveGuest(key, uid, current.state)
+        } catch (cause) {
+          if (cause instanceof RangeError)
+            throw new Error('הערה ארוכה מדי למיזוג. הורידו גיבוי ובחרו להמשיך בלי למזג.')
+          throw new Error('לא ניתן לשמור גיבוי במכשיר. המיזוג לא התחיל. פנו מקום ונסו שוב.')
+        }
+        canDownload = true
+        merge = undefined
+        finishLogin()
+        state = view()
+        status = 'ממזגים את הלימוד מהמכשיר…'
+        refresh()
+        sync()
+      },
+    }
+    merge = choice
   }
   function stop() {
     closed = true
@@ -113,27 +230,25 @@ export function connect(
     window.removeEventListener('pageshow', onShow)
     document.removeEventListener('visibilitychange', onVisible)
   }
-  function leave(clear: boolean, deleted = false) {
+  function leave(clear: boolean, deleted = false, swap = false) {
     stop()
     try {
       if (clear || deleted) {
         for (const item of Object.keys(localStorage)) {
-          if (
-            item.startsWith(key + '.') ||
-            (clear && (item === storageKey || item.startsWith('gemara.')))
-          )
-            localStorage.removeItem(item)
+          // Guest data may belong to somebody else on a shared device.
+          if (item.startsWith(key + '.')) localStorage.removeItem(item)
         }
       }
       localStorage.setItem(eventKey, crypto.randomUUID())
     } finally {
-      reloadGuest('/learn/')
+      if (swap) location.replace('/auth/google/start?returnTo=%2Flearn%2F')
+      else reloadGuest('/learn/')
     }
   }
   function onStorage(e: StorageEvent) {
     if (e.key === eventKey || !e.key) {
       stop()
-      location.reload()
+      reloadGuest('/learn/')
     }
   }
   function onShow(e: PageTransitionEvent) {
@@ -144,7 +259,7 @@ export function connect(
   }
 
   async function request(path: string, method = 'GET', data?: unknown) {
-    if (closed) throw new Error(expired)
+    verifySession()
     const result = await fetch(path, {
       method,
       cache: 'no-store',
@@ -239,7 +354,7 @@ export function connect(
     const done = merging.filter((item) => item.field === 'done').length
     // The guest may have continued learning elsewhere during an outage. Only
     // retire the exact source we sent, after acknowledgement of every chunk.
-    if (localStorage.getItem(mergeKey) === merging[0].id) {
+    if (resumeGuest(key, uid)[0]?.id === merging[0].id) {
       const guest = read()
       if (!guest.error && sameGuest(merging, guest.state)) localStorage.removeItem(storageKey)
       localStorage.removeItem(mergeKey)
@@ -262,6 +377,7 @@ export function connect(
     }
     if (merging.length) {
       await transfer('/api/merge', merging)
+      if (closed) return
       finishMerge()
     }
     while (recovered.length) {
@@ -313,6 +429,18 @@ export function connect(
     }
     if (dirty()) throw new Error('ממתינים לשמירת השינויים. בדקו את החיבור ונסו שוב.')
   }
+  async function signOut(clear: boolean, swap = false) {
+    try {
+      await flush()
+    } catch (cause) {
+      // A failed upload must not trap a learner on a shared device. Durable
+      // edits will retry for the same account. Never discard memory-only work
+      // unless the learner specifically chose the clear-device action.
+      if (!clear && error && queue.length) throw cause
+    }
+    await request('/auth/logout', 'POST')
+    leave(clear, false, swap)
+  }
   const actions: Omit<Personal, 'profile' | 'syncStatus' | 'welcome'> = {
     mailAvailable,
     dismissWelcome() {
@@ -325,18 +453,7 @@ export function connect(
       state = view()
       refresh()
     },
-    async logout(clear) {
-      try {
-        await flush()
-      } catch (cause) {
-        // A failed upload must not trap a learner on a shared device. Durable
-        // edits will retry for the same account. Never discard memory-only work
-        // unless the learner specifically chose the clear-device action.
-        if (!clear && error && queue.length) throw cause
-      }
-      await request('/auth/logout', 'POST')
-      leave(clear)
-    },
+    logout: signOut,
     async remove() {
       await request('/api/account', 'DELETE')
       leave(false, true)

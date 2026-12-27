@@ -9,61 +9,17 @@
   border: 1px solid #b99854;
   color: var(--cream-50);
 }
-.top .accountButton .lucide,
-.scopeMarks .lucide,
-.signIn > .lucide {
+.top .accountButton .lucide {
   color: #c6a054;
 }
 .homeApp .accountButton .lucide,
 .scopeMarks .lucide {
   color: #846023;
 }
-.signIn {
-  display: grid;
-  justify-items: center;
-  text-align: center;
-  gap: 12px;
-  line-height: 1.55;
-}
-.signIn h3,
-.signIn p {
-  margin: 0;
-}
-.signIn > .lucide {
-  width: 42px;
-  height: 42px;
-}
-.signIn button,
 .syncNotice button,
 .scopeMarks button,
 .scopeMarks summary {
   min-height: 44px;
-}
-.signIn small a {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  text-decoration: underline;
-  color: var(--navy-700);
-  font-weight: 600;
-}
-.googleButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  width: min(100%, 340px);
-  color: #1f1f1f;
-  background: white;
-  border: 1px solid #747775;
-  border-radius: 24px;
-  text-decoration: none;
-  padding: 10px 16px;
-  min-height: 48px;
-  font-weight: 500;
-}
-.googleButton:hover {
-  background: #f3f6fb;
 }
 .syncNotice,
 .scopeMarks {
@@ -176,5 +132,94 @@
   .syncNotice,
   .accountButton {
     display: none !important;
+  }
+}
+
+.homeApp .dashboardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: none;
+  box-shadow: none;
+  min-height: 73px;
+  height: auto;
+  width: 92%;
+  margin: auto;
+  position: static;
+  border-bottom: 1px solid #ece3d1;
+}
+.dashboardLogo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dashboardLogo img {
+  width: 44px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: 7px;
+  background: var(--navy);
+  outline: 1px solid #c39b50;
+  outline-offset: -4px;
+}
+.dashboardLogo b {
+  display: block;
+  font: 740 1.56rem/1.12 var(--serif);
+}
+.dashboardLogo small {
+  font-size: 0.715rem;
+  color: #806338;
+  display: block;
+}
+.dashboardHeader button {
+  font-weight: 550;
+  min-height: 44px;
+  white-space: nowrap;
+  font-size: 0.92rem;
+}
+.dashboardHeader button span,
+.dashboardHeader button svg {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  border-radius: 50%;
+  border: 1px solid #dfd2b8;
+  background: var(--paper);
+  padding: 10px;
+}
+.dashboardHeader button span {
+  color: #ebc36d;
+  border-color: #c39b50;
+  background: var(--navy);
+  font: 640 1.35rem/1 var(--serif);
+  outline: 1px solid #d4ae688c;
+  outline-offset: -4px;
+}
+.homeApp:has(.dashboardHome) footer.siteFooter {
+  margin-inline-start: var(--dashboard-side);
+  width: calc(100% - var(--dashboard-side));
+}
+@media (max-width: 380px) {
+  .dashboardLogo small {
+    font-size: 0.65rem;
+  }
+  .dashboardLogo img {
+    width: 36px;
+  }
+  .dashboardHeader button {
+    gap: 4px;
+  }
+}
+@media (max-width: 338px) {
+  .dashboardHeader button span {
+    display: none;
+  }
+}
+@media (min-width: 951px) and (max-width: 1260px) {
+  .homeApp:has(.dashboardHome) .siteFooter .sfGrid {
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
   }
 }
