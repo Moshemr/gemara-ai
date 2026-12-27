@@ -11,6 +11,8 @@ import { parseBackup } from '../src/utils/backup.ts'
 import { storageKey } from '../src/utils/state.ts'
 
 const origin = 'https://study.example'
+const picture = 'https://lh3.googleusercontent.com/avatar'
+const missingPicture = 'https://lh3.googleusercontent.com/missing'
 const google = await mockGoogle()
 const cap = (namespace_id) => ({ namespace_id, simple: { limit: 100, period: 60 } })
 const worker = new Miniflare(
@@ -49,6 +51,14 @@ const button = (page, name) => page.getByRole('button', { name, exact: true })
 const click = (page, name) => button(page, name).click()
 const local = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), storageKey)
 const ready = (page) => page.locator('.dashHero button').waitFor()
+async function checkPicture(page, container) {
+  const image = page.locator(container + ' .profileAvatar img')
+  await image.waitFor()
+  await image.evaluate((img) => img.decode())
+  assert.equal(await image.getAttribute('src'), picture)
+  assert.equal(await image.getAttribute('alt'), '')
+  assert.equal(await image.getAttribute('referrerpolicy'), 'no-referrer')
+}
 const capture = async (page, name) => {
   if (process.env.ACCOUNT_SCREENSHOTS) {
     await page.screenshot({ path: join(process.env.ACCOUNT_SCREENSHOTS, name + '.png') })
@@ -99,6 +109,14 @@ async function device(mobile) {
   await context.route('**/*', async (route) => {
     const req = route.request()
     const url = new URL(req.url())
+    if (url.href === picture || url.href === missingPicture) {
+      assert.equal(req.headers().referer, undefined)
+      if (url.href === missingPicture) return route.fulfill({ status: 404 })
+      return route.fulfill({
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><circle cx="32" cy="32" r="32" fill="navy"/></svg>',
+      })
+    }
     if (url.origin === 'https://accounts.google.com')
       return navigate(
         route,
@@ -168,6 +186,7 @@ try {
   // Lose the response after a real write. The original guest notebook must
   // remain available until an idempotent retry is positively acknowledged.
   client.cancel = false
+  client.claims = { picture }
   client.loseAck = true
   await signIn(phone)
   await button(phone, 'גיבוי ומיזוג לחשבון').waitFor()
@@ -188,8 +207,13 @@ try {
   await phone.getByText(/מוזג לחשבון/).waitFor()
   await ready(phone)
   await phone.getByText('שלום, לומד').waitFor()
+  await checkPicture(phone, '.dashboardHeader')
   await fits(phone)
   await capture(phone, 'first-dashboard')
+  await phone.setViewportSize({ width: 320, height: 710 })
+  await checkPicture(phone, '.dashboardHeader')
+  await fits(phone)
+  await phone.setViewportSize({ width: 340, height: 750 })
   await click(phone, 'בחירת יעד')
   assert.equal(await phone.getByLabel('יעד שבועי').inputValue(), 'none')
   assert.equal(await phone.getByLabel('שם לתצוגה').inputValue(), 'לומד')
@@ -207,11 +231,13 @@ try {
   assert.equal(await phone.evaluate(() => document.cookie), '')
   console.log('Mobile guest, cancellation, interrupted merge, direct dashboard and optional goal passed')
 
-  const { page: desktop } = await device(false)
+  const { page: desktop, client: desktopClient } = await device(false)
+  desktopClient.claims = { picture }
   await signIn(desktop)
   await ready(desktop)
   await fits(desktop)
   await desktop.getByText('שלום, תלמיד').waitFor()
+  await checkPicture(desktop, '.dashProfile')
   await capture(desktop, 'account')
   await desktop.getByText(/באתר דפים ד׳–ה׳/).waitFor()
   await click(desktop, 'לכל ההערות')
@@ -244,6 +270,7 @@ try {
   ])
   const saved = JSON.parse(await readFile(await download.path(), 'utf8'))
   assert.ok(!saved.csrf)
+  assert.equal(saved.avatarUrl, picture)
   const notes = saved.items.filter((i) => i.field === 'notes')
   assert.equal(notes.length, 1)
   assert.deepEqual(notes[0].value, {
@@ -269,8 +296,12 @@ try {
   await button(desktop, 'התחברות').waitFor()
   assert.ok(!(await desktop.evaluate(() => JSON.stringify(localStorage))).includes('גרסה חדשה'))
   assert.equal(await db.prepare('SELECT COUNT(*) AS n FROM sessions').first('n'), 1)
-  await signIn(desktop)
+  desktopClient.claims = { picture: missingPicture }
+  await Promise.all([desktop.waitForResponse(missingPicture), signIn(desktop)])
   await ready(desktop)
+  const desktopAvatar = desktop.locator('.dashProfile .profileAvatar')
+  await desktopAvatar.locator('img').waitFor({ state: 'hidden' })
+  assert.equal(await desktopAvatar.innerText(), 'ת')
   await click(phone, 'הגדרות החשבון')
   await click(phone, 'התנתקות')
   await click(phone, 'התנתק')
@@ -294,10 +325,13 @@ try {
     'mailing',
   ])
     assert.equal(await db.prepare('SELECT COUNT(*) AS n FROM ' + table).first('n'), 0)
+  desktopClient.claims = {}
   await signIn(desktop)
   await ready(desktop)
   await button(desktop, 'בחירת יעד').waitFor()
   await desktop.getByText('שלום, לומד').waitFor()
+  assert.equal(await desktopAvatar.innerText(), 'ל')
+  assert.equal(await desktopAvatar.locator('img').count(), 0)
   assert.equal(await desktop.locator('.personalNotes .noteItem').count(), 0)
   assert.equal(
     await desktop
@@ -321,6 +355,7 @@ try {
   await click(shared, 'המשך בלי למזג')
   await ready(shared)
   await shared.getByText('שלום, דוד').waitFor()
+  assert.equal(await shared.locator('.dashboardHeader .profileAvatar').innerText(), 'ד')
   assert.equal(sharedClient.merges, 0)
   assert.equal(await shared.locator('.personalNotes .noteItem').count(), 0)
   await click(shared, 'הגדרות החשבון')

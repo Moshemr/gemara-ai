@@ -57,6 +57,7 @@ import { invitation } from './room/connection.ts'
 import { Home } from './features/Home.tsx'
 import { Install, InstallButton } from './features/Install.tsx'
 import { PanelNavigation } from './components/ui.tsx'
+import { ProfileAvatar } from './components/ProfileAvatar.tsx'
 import './styles/lessonApp.css'
 import './styles/shell.css'
 import './styles/account.css'
@@ -559,7 +560,7 @@ function App() {
             </div>
             {current ? (
               <button aria-label="הגדרות החשבון" onClick={() => edit(true)}>
-                <span>{Array.from(current.personal.profile.settings.displayName)[0]}</span>
+                <ProfileAvatar profile={current.personal.profile} />
                 <Settings aria-hidden="true" />
               </button>
             ) : (

@@ -34,6 +34,7 @@ export type Preferences = {
 export type Snapshot = {
   userId: string
   email: string
+  avatarUrl: string | null
   csrf: string
   settings: Preferences
   items: Item[]

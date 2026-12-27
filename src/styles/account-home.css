@@ -518,7 +518,7 @@
     border-top: 1px solid #edc98440;
     flex: none;
   }
-  .dashProfile > span {
+  .dashProfile .profileAvatar {
     display: grid;
     place-items: center;
     flex: none;

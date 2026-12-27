@@ -178,7 +178,20 @@
   white-space: nowrap;
   font-size: 0.92rem;
 }
-.dashboardHeader button span,
+.profileAvatar {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+}
+.profileAvatar img {
+  position: absolute;
+  inset: 2px;
+  width: calc(100% - 4px);
+  height: calc(100% - 4px);
+  object-fit: cover;
+  border-radius: 50%;
+}
+.dashboardHeader .profileAvatar,
 .dashboardHeader button svg {
   display: grid;
   place-items: center;
@@ -189,7 +202,8 @@
   background: var(--paper);
   padding: 10px;
 }
-.dashboardHeader button span {
+.dashboardHeader .profileAvatar {
+  padding: 0;
   color: #ebc36d;
   border-color: #c39b50;
   background: var(--navy);
@@ -213,7 +227,7 @@
   }
 }
 @media (max-width: 338px) {
-  .dashboardHeader button span {
+  .dashboardHeader .profileAvatar + svg {
     display: none;
   }
 }

@@ -31,6 +31,7 @@ import {
 import { brand, slogan } from '../brand.ts'
 import type { Personal } from '../account/personal.ts'
 import { Modal } from '../components/ui.tsx'
+import { ProfileAvatar } from '../components/ProfileAvatar.tsx'
 import { pageName, steps, pages, folios, type Entry } from '../data/megillah/lessons.ts'
 import { dafNumber } from '../data/megillah/folio.ts'
 import { tosafot } from '../data/megillah/tosafot.ts'
@@ -111,7 +112,7 @@ function Sidebar({
       </div>
       {personal ? (
         <button className="dashProfile" aria-label="הגדרות החשבון" onClick={() => edit(true)}>
-          <span aria-hidden="true">{Array.from(name)[0]}</span>
+          <ProfileAvatar profile={personal.profile} />
           <div>
             <bdi>{name}</bdi>
             <small>הגדרות החשבון</small>
