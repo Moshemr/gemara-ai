@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
@@ -21,7 +21,8 @@ import {
   TosafotOptions,
   applicableLevel,
 } from './PrintSelection.tsx'
-import { printSheets, type PrintSheet } from '../utils/printSheets.ts'
+import { brand } from '../brand.ts'
+import { printSheets, unclearSheets, type PrintSheet } from '../utils/printSheets.ts'
 import { origin, printFor, targetFor, scopes, type Scope } from '../utils/sharing.ts'
 
 export function PrintButton({ open }: { open: () => void }) {
@@ -248,7 +249,6 @@ export function Print({
   const [tab, setTab] = useState<PrintTab>(0)
   const custom = scope === 'custom'
   const [options, configure] = useState<PrintOptions>({ level: 'none', mode: 'summary' })
-  const [enlarged, enlarge] = useState(false)
   const { mode } = options
   const { entries, path } = useMemo(
     () => (scope === 'custom' ? { entries: chosen, path: '' } : printFor(scope, entry)),
@@ -276,8 +276,7 @@ export function Print({
       </Modal>
     )
   const first = entries[0],
-    last = entries.at(-1)!,
-    current = sheets[index]
+    last = entries.at(-1)!
   const from = pageName(first.ref),
     to = pageName(last.ref)
   const range = from === to ? from : from + '–' + to
@@ -297,6 +296,150 @@ export function Print({
     (scope === 'step' ? ' - שלב ' + (first.index + 1) : '') +
     (include === 'none' ? '' : ' - תוספות ' + (mode === 'summary' ? 'בתקציר' : 'עם מקור מלא'))
   const filename = label.replace(/[\\/:*?"<>|]/g, '') + '.pdf'
+  return (
+    <PacketPreview
+      sheets={sheets}
+      index={index}
+      show={show}
+      close={close}
+      dialogTitle="דפי לימוד להדפסה"
+      filename={filename}
+      path={custom || include !== 'none' ? undefined : path}
+    >
+      <div className="shareScopes printScopes" role="group" aria-label="מה להוריד?">
+        {(Object.keys(scopes) as Scope[]).map((s) => (
+          <button
+            key={s}
+            aria-pressed={scope === s}
+            onClick={() => {
+              if (s !== scope) {
+                select(s)
+                show(0)
+              }
+            }}
+          >
+            {scopes[s]}
+          </button>
+        ))}
+      </div>
+      {portable ? (
+        <a
+          className="printCustom"
+          href={targetFor('step', entry).url + '#print'}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <ListChecks aria-hidden="true" />
+          בחירה אישית ותוספות באתר
+          <ChevronLeft aria-hidden="true" />
+        </a>
+      ) : (
+        <button className="printCustom" data-selected={custom} onClick={() => edit(true)}>
+          <ListChecks aria-hidden="true" />
+          <span>{custom ? 'שינוי הבחירה' : 'בחירה אישית'}</span>
+          <small>נושאים, דפים וטווחים</small>
+          <ChevronLeft aria-hidden="true" />
+        </button>
+      )}
+      {!portable && (
+        <TosafotOptions
+          entries={entries}
+          options={options}
+          onChange={(value) => {
+            configure(value)
+            show(0)
+          }}
+        />
+      )}
+      <div className="printDetails">
+        <h3>{title}</h3>
+        <span>
+          {(scope === 'step' || scope === 'lesson') && 'מגילה ' + range + ' · '}
+          {pageCount} · <bdi>A4</bdi>
+        </span>
+      </div>
+    </PacketPreview>
+  )
+}
+
+// Only the two sets of marks are used. Notes and reading progress stay in the notebook.
+export function UnclearPrint({
+  unclear,
+  tosafotUnclear,
+  close,
+}: {
+  unclear: string[]
+  tosafotUnclear: string[]
+  close: () => void
+}) {
+  const [related, includeRelated] = useState(false)
+  const [index, show] = useState(0)
+  const marked = useMemo(() => unclearSheets(unclear, tosafotUnclear), [unclear, tosafotUnclear])
+  const expanded = useMemo(() => unclearSheets(unclear, tosafotUnclear, true), [unclear, tosafotUnclear])
+  const sheets = related ? expanded : marked
+  const extra = expanded.length - marked.length
+  const count = sheets.length
+  const filename = brand + ' - מגילה - חזרה לשבת' + (related ? ' עם הקשר' : '') + '.pdf'
+  return (
+    <PacketPreview
+      dialogTitle="הדפסה לשבת"
+      sheets={sheets}
+      index={index}
+      show={show}
+      close={close}
+      filename={filename}
+    >
+      <div className="unclearPacket">
+        <div className="printDetails">
+          <h3>הקטעים שסימנתי ״לא הבנתי״</h3>
+          <span aria-live="polite">
+            מקור מלא וביאור · {count === 1 ? 'עמוד אחד' : count + ' עמודים'} · <bdi>A4</bdi>
+          </span>
+        </div>
+        {extra > 0 && (
+          <label className="includeRelated">
+            <input
+              type="checkbox"
+              checked={related}
+              onChange={(e) => {
+                show(0)
+                includeRelated(e.target.checked)
+              }}
+            />
+            <span>
+              הוספת גמרא ותוספות להקשר
+              <small>{extra === 1 ? 'עמוד נוסף אחד' : extra + ' עמודים נוספים'}</small>
+            </span>
+          </label>
+        )}
+      </div>
+    </PacketPreview>
+  )
+}
+
+function PacketPreview({
+  dialogTitle,
+  sheets,
+  index,
+  show,
+  close,
+  filename,
+  path,
+  children,
+}: {
+  dialogTitle: string
+  sheets: PrintSheet[]
+  index: number
+  show: (index: number) => void
+  close: () => void
+  filename: string
+  path?: string
+  children: ReactNode
+}) {
+  const [enlarged, enlarge] = useState(false)
+  const portable = document.documentElement.hasAttribute('data-portable')
+  const count = sheets.length
+  const current = sheets[index]
   const base = portable ? origin : ''
   const alt =
     current.kind === 'cover' || current.kind === 'review'
@@ -306,60 +449,9 @@ export function Print({
 
   return (
     <>
-      <Modal key="preview" title="דפי לימוד להדפסה" close={close}>
+      <Modal key="preview" title={dialogTitle} close={close}>
         <div className="printDialog">
-          <div className="shareScopes printScopes" role="group" aria-label="מה להוריד?">
-            {(Object.keys(scopes) as Scope[]).map((s) => (
-              <button
-                key={s}
-                aria-pressed={scope === s}
-                onClick={() => {
-                  if (s !== scope) {
-                    select(s)
-                    show(0)
-                  }
-                }}
-              >
-                {scopes[s]}
-              </button>
-            ))}
-          </div>
-          {portable ? (
-            <a
-              className="printCustom"
-              href={targetFor('step', entry).url + '#print'}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <ListChecks aria-hidden="true" />
-              בחירה אישית ותוספות באתר
-              <ChevronLeft aria-hidden="true" />
-            </a>
-          ) : (
-            <button className="printCustom" data-selected={custom} onClick={() => edit(true)}>
-              <ListChecks aria-hidden="true" />
-              <span>{custom ? 'שינוי הבחירה' : 'בחירה אישית'}</span>
-              <small>נושאים, דפים וטווחים</small>
-              <ChevronLeft aria-hidden="true" />
-            </button>
-          )}
-          {!portable && (
-            <TosafotOptions
-              entries={entries}
-              options={options}
-              onChange={(value) => {
-                configure(value)
-                show(0)
-              }}
-            />
-          )}
-          <div className="printDetails">
-            <h3>{title}</h3>
-            <span>
-              {(scope === 'step' || scope === 'lesson') && 'מגילה ' + range + ' · '}
-              {pageCount} · <bdi>A4</bdi>
-            </span>
-          </div>
+          {children}
           <div className="printPreview">
             <PageImage key={preview} src={preview} alt={alt} enlarge={() => enlarge(true)} />
           </div>
@@ -387,8 +479,12 @@ export function Print({
               <ChevronLeft />
             </button>
           </div>
-          {custom || include !== 'none' ? (
-            <CustomFile key={[scope, include, mode].join('-')} sheets={sheets} filename={filename} />
+          {!path ? (
+            <CustomFile
+              key={sheets.map((sheet) => sheet.preview).join('|')}
+              sheets={sheets}
+              filename={filename}
+            />
           ) : (
             <FileActions url={base + path} filename={filename} portable={portable} />
           )}

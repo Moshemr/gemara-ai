@@ -4,6 +4,7 @@ import { ShareButton } from './Share.tsx'
 import { type Scope } from '../utils/sharing.ts'
 import { Notebook } from './Notebook.tsx'
 import { Review } from './Review.tsx'
+import { UnclearPrint } from './Print.tsx'
 import { label } from '../utils/labels.ts'
 import { useState } from 'react'
 import {
@@ -273,6 +274,29 @@ export function Panels({ panel, entry, open, share, state, change, go, goTosafot
   const nextEntry = nextDaf && steps.find((s) => s.ref.startsWith(nextDaf + 'a.'))
   const dafTitle = 'דף ' + dafNumber(Number(daf))
   const incomplete = currentSteps.find((s) => !state.done.includes(s.id))
+  const [printingList, setPrintingList] = useState(false)
+  if (panel === 'review')
+    return (
+      <>
+        <Modal title={headings.review} close={close}>
+          <Review
+            currentSteps={currentSteps}
+            state={state}
+            go={go}
+            goTosafot={goTosafot}
+            change={change}
+            printList={() => setPrintingList(true)}
+          />
+        </Modal>
+        {printingList && (
+          <UnclearPrint
+            unclear={state.unclear}
+            tosafotUnclear={state.tosafotUnclear}
+            close={() => setPrintingList(false)}
+          />
+        )}
+      </>
+    )
   return (
     <Modal
       key={panel}
@@ -401,15 +425,6 @@ export function Panels({ panel, entry, open, share, state, change, go, goTosafot
           })}
           <LessonSummary lesson={entry.lesson} />
         </>
-      )}
-      {panel === 'review' && (
-        <Review
-          goTosafot={goTosafot}
-          currentSteps={currentSteps}
-          state={state}
-          go={go}
-          change={change}
-        />
       )}
       {panel === 'notes' && (
         <Notebook

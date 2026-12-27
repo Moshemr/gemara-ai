@@ -72,11 +72,43 @@ export function printSheets(
   level: TosafotLevel = 'none',
   mode: TosafotMode = 'summary',
 ) {
-  const wanted = new Set(entries.map((entry) => entry.id))
+  const wanted = new Set<string>(entries.map((entry) => entry.id))
+  const comments = new Set<string>()
+  if (level !== 'none') {
+    for (const item of tosafot) {
+      if (wanted.has(item.stepId) && (level === 'all' || item.recommended)) comments.add(item.id)
+    }
+  }
+  return assemble(wanted, comments, mode)
+}
+
+export function unclearSheets(
+  unclear: string[],
+  tosafotUnclear: string[],
+  includeRelated = false,
+): PrintSheet[] {
+  const marked = new Set(unclear)
+  const comments = new Set(tosafotUnclear)
+  const wanted = new Set<string>(steps.filter((e) => marked.has(e.id)).map((e) => e.id))
+  if (includeRelated) {
+    // Expand only one hop. A parent added for a marked commentary must not
+    // cause unmarked sibling commentaries to be selected.
+    for (const item of tosafot) {
+      if (marked.has(item.stepId)) comments.add(item.id)
+      if (comments.has(item.id)) wanted.add(item.stepId)
+    }
+  }
+  return assemble(wanted, comments, 'full')
+}
+
+function assemble(wanted: Set<string>, comments: Set<string>, mode: TosafotMode) {
   const complete = volumes.filter(({ pages }) => pages.every(({ entry }) => wanted.has(entry.id)))
   const sheets: PrintSheet[] = []
   if (complete.length) {
-    const single = complete.length === 1 && complete[0].pages.length === wanted.size
+    const single =
+      complete.length === 1 &&
+      complete[0].pages.length === wanted.size &&
+      !tosafot.some((item) => comments.has(item.id) && !wanted.has(item.stepId))
     sheets.push(single ? covers[volumes.indexOf(complete[0])] : covers.at(-1)!)
   }
   let found = 0
@@ -84,13 +116,14 @@ export function printSheets(
     const { pages, summaries } = volume
     for (const page of pages) {
       const { entry } = page
-      if (!wanted.has(entry.id)) continue
-      found++
-      const variant = summaries.find((s) => s.kind === 'lesson' && s.entry.id === entry.id)
-      sheets.push(variant && entry.lesson.steps.every((e) => wanted.has(e.id)) ? variant : page)
-      if (level === 'none') continue
+      if (wanted.has(entry.id)) {
+        found++
+        const variant = summaries.find((s) => s.kind === 'lesson' && s.entry.id === entry.id)
+        sheets.push(variant && entry.lesson.steps.every((e) => wanted.has(e.id)) ? variant : page)
+      }
+      if (!comments.size) continue
       for (const item of tosafotFor(entry.id)) {
-        if (level === 'recommended' && !item.recommended) continue
+        if (!comments.has(item.id)) continue
         sheets.push({
           kind: 'tosafot',
           entry,

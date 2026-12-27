@@ -17,7 +17,8 @@
     "check:pdf": "node tests/pdf.mjs",
     "check:selection": "node tests/selection.mjs",
     "check:tosafot": "node tests/tosafotPrint.mjs && node tests/tosafotBrowser.mjs",
-    "check:gaps": "node tests/review.mjs && node tests/study.mjs"
+    "check:gaps": "node tests/review.mjs && node tests/study.mjs",
+    "check:unclear-pdf": "node tests/unclearPdf.mjs"
   },
   "dependencies": {
     "@fontsource-variable/frank-ruhl-libre": "^5.2.0",

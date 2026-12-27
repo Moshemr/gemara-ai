@@ -209,3 +209,71 @@
     padding-inline: 11px;
   }
 }
+
+.unclearPrint {
+  width: 100%;
+  min-height: 46px;
+  justify-content: flex-start;
+  gap: 9px;
+  margin-bottom: 17px;
+  padding: 8px 14px;
+  border: 1px solid #dcc59a;
+  border-radius: 12px;
+  background: #fff9ed;
+  color: #724e1e;
+  font-weight: 600;
+  font-size: 16px;
+}
+.unclearPrint:hover {
+  background: #faefd8;
+}
+.unclearPrint bdi {
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  border: 1px solid #d4b988;
+}
+.unclearPrint svg:last-child {
+  margin-inline-start: auto;
+  width: 18px;
+}
+.unclearPacket {
+  display: grid;
+  gap: 11px;
+}
+.includeRelated {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #d3dce3;
+  border-radius: 11px;
+  padding: 9px 12px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 550;
+  line-height: 1.4;
+}
+.includeRelated:has(input:checked) {
+  background: var(--bluewash);
+  border-color: #7898b3;
+}
+.includeRelated input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--navy);
+  margin: 0;
+  flex: none;
+}
+.includeRelated small {
+  font-size: 14px;
+  color: #47627a;
+  display: block;
+  font-weight: 400;
+}
+@media (max-width: 380px) {
+  .includeRelated {
+    font-size: 15px;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+}
