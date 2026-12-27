@@ -56,6 +56,7 @@ try {
   const stored = () => page.evaluate(() => localStorage.getItem('gemara-haya.megillah.v1'))
   const note = 'הערה אישית לבדיקת פרטיות'
   await page.goto(url)
+  await page.locator('.continueStudy').click()
   await el('.printOpen').waitFor()
   await page.evaluate(
     (n) =>

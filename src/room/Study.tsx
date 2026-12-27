@@ -279,7 +279,7 @@ function Layer({
   )
 }
 
-function PlacePicker({
+export function PlacePicker({
   entry,
   close,
   jump,

@@ -358,3 +358,110 @@
   z-index: 5;
   box-shadow: 0 6px 18px #122b441a;
 }
+.hvForm .hvJoinMode {
+  display: flex;
+  background: #f8efe0;
+  border: 1px solid #decca8;
+  padding: 3px;
+  border-radius: 14px;
+  width: 100%;
+}
+.hvJoinMode button {
+  min-height: 48px;
+  flex: 1;
+  font-weight: 560;
+  border-radius: 11px;
+}
+.hvJoinMode [aria-pressed='true'] {
+  background: var(--navy);
+  color: var(--paper);
+}
+.hvForm #hv-step {
+  background: #fffbf2;
+  border: 1px solid #e5d4b3;
+  gap: 10px;
+  text-align: start;
+  line-height: 1.4;
+}
+#hv-step strong {
+  margin-block: 3px;
+}
+#hv-step svg:last-child {
+  width: 19px;
+  margin-inline-start: auto;
+}
+#hv-code {
+  font-size: 22px;
+  text-align: center;
+  letter-spacing: 0.18em;
+  font-variant-numeric: tabular-nums;
+}
+.hvCodeRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 15px;
+  padding: 9px 15px;
+  border-radius: 12px;
+  color: var(--navy);
+  border: 1px solid #e4d2ae;
+  background: #fdf6e6;
+  font-weight: 550;
+}
+.hvJoinCode {
+  font:
+    650 23px/1.25 'Heebo Variable',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+  user-select: all;
+}
+.hvMissed {
+  margin-top: 12px;
+  border-radius: 12px;
+  background: #f9eed9;
+  color: var(--navy);
+  border: 1px solid #e1cfab;
+}
+.hvMissed summary {
+  cursor: pointer;
+  min-height: 48px;
+  font-weight: 600;
+  padding: 12px 14px;
+}
+.hvMissed ul {
+  background: var(--paper);
+  max-height: 45svh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 14px;
+  list-style: none;
+  border-radius: 0 0 12px 12px;
+}
+.hvMissed li {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  line-height: 1.55;
+}
+.hvMissed p {
+  margin-top: 4px;
+}
+@media (max-width: 460px) {
+  .hvGateway {
+    padding-block-start: 26px;
+  }
+  .hvForm {
+    gap: 13px;
+    margin-block: 21px;
+  }
+  .hvJoinMode button {
+    font-size: 15px;
+  }
+  .hvCodeRow {
+    justify-content: center;
+  }
+  .hvForm #hv-step {
+    padding: 10px;
+  }
+}

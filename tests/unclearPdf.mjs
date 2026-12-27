@@ -117,6 +117,8 @@ async function check(width) {
       tosafotUnclear,
     }
     await page.evaluate(([k, value]) => localStorage.setItem(k, JSON.stringify(value)), [key, data])
+    // Review now has its own URL. Start each independent case in the reader.
+    await page.evaluate(() => history.replaceState(null, '', '/#study'))
     await page.reload()
     if (mobile) await button('תפריט').click()
     await button('חזרה על הלימוד', page.locator('nav')).click()
@@ -167,6 +169,7 @@ async function check(width) {
   }
 
   await page.goto(url)
+  await page.locator('.continueStudy').click()
   await page.locator('.reader').waitFor()
   assert.equal(await page.locator('.brandName').textContent(), brand)
   assert.equal(await page.locator('.brand small').textContent(), slogan)

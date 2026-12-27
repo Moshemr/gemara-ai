@@ -17,6 +17,7 @@ try {
   const close = () => page.keyboard.press('Escape')
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('gemara-haya.megillah.v1')))
   await page.goto(url)
+  await page.locator('.continueStudy').click()
   await el('.brandName').waitFor()
   await page.evaluate(() => document.fonts.ready)
   assert.equal(await el('.brand small').textContent(), slogan)

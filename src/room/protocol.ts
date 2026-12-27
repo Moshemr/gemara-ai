@@ -16,6 +16,7 @@ export type Person = { id: string; name: string }
 export type Room = {
   me: string
   host: string
+  code?: string
   deputy: string | null
   locked: boolean
   members: (Person & { online: boolean })[]

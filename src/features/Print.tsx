@@ -22,7 +22,7 @@ import {
   applicableLevel,
 } from './PrintSelection.tsx'
 import { brand } from '../brand.ts'
-import { printSheets, unclearSheets, type PrintSheet } from '../utils/printSheets.ts'
+import { printSheets, studyMasters, unclearSheets, type PrintSheet } from '../utils/printSheets.ts'
 import { origin, printFor, targetFor, scopes, type Scope } from '../utils/sharing.ts'
 
 export function PrintButton({ open }: { open: () => void }) {
@@ -363,6 +363,33 @@ export function Print({
 }
 
 // Only the two sets of marks are used. Notes and reading progress stay in the notebook.
+export function SummaryPrint({ daf, close }: { daf: string; close: () => void }) {
+  const sheets = useMemo(
+    () =>
+      studyMasters
+        .flat()
+        .filter((sheet) => sheet.kind === 'review' && sheet.source === 'summaries-' + daf),
+    [daf],
+  )
+  if (!sheets.length) return null
+  const title = sheets[0].title
+  return (
+    <PacketPreview
+      dialogTitle="הדפסת סיכום הדף"
+      sheets={sheets}
+      filename={'מגילה - ' + title + '.pdf'}
+      index={0}
+      show={() => {}}
+      close={close}
+    >
+      <div className="printDetails">
+        <h3>{title}</h3>
+        <span>עמוד אחד · A4</span>
+      </div>
+    </PacketPreview>
+  )
+}
+
 export function UnclearPrint({
   unclear,
   tosafotUnclear,

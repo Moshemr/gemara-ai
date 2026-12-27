@@ -39,11 +39,22 @@ function remember(data: Session) {
     /* memory only */
   }
 }
-export async function enter(room: string, step: string, name: string, signal: AbortSignal) {
-  const response = await fetch(room ? '/api/rooms/' + room + '/join' : '/api/rooms', {
+export async function enter(
+  room: string,
+  step: string,
+  name: string,
+  signal: AbortSignal,
+  code?: string,
+) {
+  const path = room
+    ? '/api/rooms/' + room + '/join'
+    : code !== undefined
+      ? '/api/rooms/by-code'
+      : '/api/rooms'
+  const response = await fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(room ? { name } : { name, step }),
+    body: JSON.stringify(room ? { name } : code !== undefined ? { name, code } : { name, step }),
     signal,
     referrerPolicy: 'no-referrer',
   })

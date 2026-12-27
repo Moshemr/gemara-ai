@@ -49,10 +49,11 @@ async function check(width) {
   }
 
   await page.goto(url)
+  await page.locator('.continueStudy').click()
   await passage.waitFor()
   await page.evaluate(() => document.fonts.ready)
-  await click('שאלת חזרה', passage)
-  await click('סימון לחזרה', passage)
+  await click('שאלת חזרה', page.locator('.questionBox'))
+  await click('סימון לחזרה', page.locator('.questionBox'))
   await layout()
   await click('הגדרות תצוגה')
   await click('עצמאי', dialog)
@@ -147,7 +148,7 @@ async function check(width) {
     await list
       .locator('.unclearDaf')
       .evaluateAll((groups) =>
-        groups.map((g) => [g.getAttribute('aria-label'), g.querySelectorAll('button').length]),
+        groups.map((g) => [g.getAttribute('aria-label'), g.querySelectorAll('.unclearLink').length]),
       ),
     [
       ['דף ד׳', 5],

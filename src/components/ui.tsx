@@ -1,5 +1,7 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+
+export const PanelNavigation = createContext<ReactNode>(null)
 
 export function Modal({
   title,
@@ -12,6 +14,9 @@ export function Modal({
   children: ReactNode
   wide?: boolean
 }) {
+  const nav = useContext(PanelNavigation)
+  const core =
+    nav && ['מפת המסכת', 'המחברת שלי', 'חזרה על הלימוד', 'מושגי יסוד', 'ציר הזמן'].includes(title)
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const el = ref.current!
@@ -22,7 +27,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      className={wide ? 'wide' : ''}
+      className={core ? 'appPanel' : wide ? 'wide' : ''}
       aria-label={title}
       onCancel={close}
       onClick={(e) => {
@@ -38,6 +43,7 @@ export function Modal({
         </div>
         <div className="modalBody">{children}</div>
       </div>
+      {core && nav}
     </dialog>
   )
 }

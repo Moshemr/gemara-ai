@@ -1,40 +1,697 @@
-.tractateProgress{background:linear-gradient(160deg,#10294d,#0b1d38);color:#f7ecd2;border:1px solid #c9a24b66;border-radius:16px;padding:14px 16px}
-.tpHead{display:flex;justify-content:space-between;align-items:baseline}
-.tpHead strong{font-family:'Frank Ruhl Libre Variable',serif;font-size:28px;color:#e8c877}
-.tpBar{height:10px;background:#ffffff26;border-radius:99px;overflow:hidden;margin:8px 0 6px}
-.tpBar i{display:block;height:100%;background:linear-gradient(90deg,#e8c877,#c9a24b);border-radius:99px;transition:width .4s}
-.tractateProgress small{opacity:.85}
-.dafMarking{margin-top:18px}
-.dafGrid{display:flex;flex-wrap:wrap;gap:6px}
-.dafGrid button{min-width:44px;min-height:44px;border-radius:10px;border:1px solid #c9a24b88;background:#fff8e9;font:inherit;cursor:pointer}
-.dafGrid button[aria-pressed='true']{background:#10294d;color:#e8c877}
-.dafGrid button:disabled{opacity:.75;cursor:default}
-.sideDrawer{position:fixed;inset:0;z-index:60}
-.sideDrawer .drawerBackdrop{position:absolute;inset:0;background:#07142699}
-.sideDrawer aside{position:absolute;top:0;right:0;bottom:0;width:min(340px,88vw);overflow:auto;background:linear-gradient(180deg,#0e2547,#0a1b34);color:#f7ecd2;padding:18px;box-shadow:-8px 0 32px #0008}
-.sideDrawer aside h2{font-family:'Frank Ruhl Libre Variable',serif;font-size:30px;margin:4px 0 2px}
-.sideDrawer .drawerSlogan{color:#e8c877;margin:0 0 14px}
-.sideDrawer nav{display:grid;gap:6px;margin-top:14px}
-.sideDrawer nav button{display:flex;gap:10px;align-items:center;min-height:48px;padding:10px 12px;border:0;border-radius:12px;background:#ffffff12;color:inherit;font:inherit;font-size:17px;cursor:pointer;text-align:right}
-.sideDrawer nav button:hover{background:#ffffff24}
-.sideDrawer .drawerGroup{color:#e8c877;font-weight:700;margin:14px 4px 2px}
-.sideDrawer .drawerClose{position:absolute;top:12px;left:12px;background:none;border:0;color:inherit;cursor:pointer;min-width:44px;min-height:44px}
-.timeline{background:linear-gradient(180deg,#0e2547,#0a1b34);color:#f7ecd2;border-radius:18px;padding:20px 18px}
-.timelineNote{color:#e8c877;margin-top:0}
-.timeline ol{list-style:none;margin:0;padding:0;position:relative}
-.timeline ol::before{content:'';position:absolute;top:8px;bottom:8px;right:9px;width:3px;background:linear-gradient(#e8c877,#c9a24b55);border-radius:99px}
-.timeline li{position:relative;padding:10px 34px 14px 0}
-.tlDot{position:absolute;right:2px;top:22px;width:17px;height:17px;border-radius:50%;background:#0e2547;border:3px solid #c9a24b}
-.timeline h3{font-family:'Frank Ruhl Libre Variable',serif;font-size:34px;line-height:1.1;margin:0;color:#fff8e9}
-.timeline b{color:#e8c877}
-.timeline p{margin:2px 0 0;opacity:.88}
-.timeline li.active{background:#e8c87722;border:1px solid #e8c87788;border-radius:16px}
-.timeline li.active .tlDot{background:#e8c877;box-shadow:0 0 16px #e8c877}
-.rights{text-align:center;margin-top:10px}
-.rights small{display:block;opacity:.75;margin-top:4px}
-@media (prefers-reduced-motion:reduce){.tpBar i{transition:none}}
+.tractateProgress {
+  background: linear-gradient(160deg, #10294d, #0b1d38);
+  color: #f7ecd2;
+  border: 1px solid #c9a24b66;
+  border-radius: 16px;
+  padding: 14px 16px;
+}
+.tpHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.tpHead strong {
+  font-family: 'Frank Ruhl Libre Variable', serif;
+  font-size: 28px;
+  color: #e8c877;
+}
+.tpBar {
+  height: 10px;
+  background: #ffffff26;
+  border-radius: 99px;
+  overflow: hidden;
+  margin: 8px 0 6px;
+}
+.tpBar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #e8c877, #c9a24b);
+  border-radius: 99px;
+  transition: width 0.4s;
+}
+.tractateProgress small {
+  opacity: 0.85;
+}
+.sideDrawer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+.sideDrawer .drawerBackdrop {
+  position: absolute;
+  inset: 0;
+  background: #07142699;
+}
+.sideDrawer aside {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(340px, 88vw);
+  overflow: auto;
+  background: linear-gradient(180deg, #0e2547, #0a1b34);
+  color: #f7ecd2;
+  padding: 18px;
+  box-shadow: -8px 0 32px #0008;
+}
+.sideDrawer aside h2 {
+  font-family: 'Frank Ruhl Libre Variable', serif;
+  font-size: 30px;
+  margin: 4px 0 2px;
+}
+.sideDrawer .drawerSlogan {
+  color: #e8c877;
+  margin: 0 0 14px;
+}
+.sideDrawer nav {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+}
+.sideDrawer nav button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: #ffffff12;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+  text-align: right;
+}
+.sideDrawer nav button:hover {
+  background: #ffffff24;
+}
+.sideDrawer .drawerGroup {
+  color: #e8c877;
+  font-weight: 700;
+  margin: 14px 4px 2px;
+}
+.sideDrawer .drawerClose {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+}
+.rights {
+  text-align: center;
+  margin-top: 10px;
+}
+.rights small {
+  display: block;
+  opacity: 0.75;
+  margin-top: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tpBar i {
+    transition: none;
+  }
+}
 
-.sideDrawer nav button svg{width:21px;height:21px;flex:none;color:#e8c877;stroke-width:1.8}
-.tpTitle{display:inline-flex;gap:8px;align-items:center}
-.tpTitle svg{width:20px;height:20px;color:#e8c877;stroke-width:1.8}
-.rightsHeart{width:16px;height:16px;color:#c9a24b;stroke-width:1.8;vertical-align:-3px}
+.sideDrawer nav button svg {
+  width: 21px;
+  height: 21px;
+  flex: none;
+  color: #e8c877;
+  stroke-width: 1.8;
+}
+.tpTitle {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.tpTitle svg {
+  width: 20px;
+  height: 20px;
+  color: #e8c877;
+  stroke-width: 1.8;
+}
+.rightsHeart {
+  width: 16px;
+  height: 16px;
+  color: #c9a24b;
+  stroke-width: 1.8;
+  vertical-align: -3px;
+}
+
+.tractateProgress {
+  background: #122a4a;
+  border-color: #c9a24b80;
+  color: #fffdf6;
+  padding: 16px 18px;
+}
+.tpHead {
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.tpHead strong {
+  color: #e8cf8f;
+  font: 800 2.1rem/1.1 var(--serif);
+}
+.tpTitle {
+  font-size: 1.13rem;
+}
+.tpBar {
+  height: 7px;
+  margin: 12px 0 7px;
+}
+.tpBar i {
+  background: #c9a24b;
+}
+.dafMarking .dafFilters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 14px;
+}
+.dafFilters button,
+.notebookReview,
+.notebookSearch input,
+.understood,
+.mapStep,
+.dafLessons summary,
+.dafManual,
+.dafCollapse {
+  min-height: 48px;
+}
+.dafGrid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 154px), 1fr));
+}
+.dafCell {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid #ded4b8;
+  border-radius: 16px;
+  background: #fffdf6;
+  overflow-wrap: anywhere;
+  color: #1b2430;
+}
+.dafCell[data-current='true'] {
+  border-color: #b88b34;
+  box-shadow: 0 0 0 1px #c9a24b;
+  background: #fbf4df;
+}
+.dafCell[data-complete='true'] {
+  background: #122a4a;
+  color: #fffdf6;
+}
+.dafCell button {
+  border-radius: inherit;
+}
+/* Keep the brief button name and use the rest of the card as its description. */
+.dafFace {
+  display: flex;
+  position: relative;
+  padding: 4px 12px 12px;
+  gap: 8px;
+  line-height: 1.4;
+  text-align: start;
+  align-items: stretch;
+  flex-direction: column;
+  flex: 1;
+  justify-content: flex-start;
+}
+.dafFace .dafChoose {
+  min-height: 48px;
+  min-width: 48px;
+}
+.dafFace .dafChoose::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 16px 16px 0 0;
+}
+.app .dafFace .dafChoose:active {
+  filter: none;
+}
+.dafFace .dafChoose:focus-visible::after {
+  outline: 3px solid #c18a32;
+}
+.dafFace span,
+.dafOutside small {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 0.87rem;
+}
+.dafFace strong,
+.dafOutside strong {
+  font: 730 1.5rem/1.1 var(--serif);
+}
+.dafFace span > svg {
+  width: 17px;
+  height: 17px;
+}
+.dafFace span:first-child > svg {
+  margin-inline-start: auto;
+}
+.dafFace .dafTitle {
+  font-weight: 500;
+  font-size: 1rem;
+  flex: 1;
+}
+.dafFace small {
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: #7c5012;
+}
+.dafCell[data-complete='true'] small {
+  color: #e8cf8f;
+}
+.dafCell .dafManual {
+  border-radius: 0 0 16px 16px;
+  border-top: 1px solid #caba9666;
+  font-size: 0.88rem;
+  font-weight: 550;
+  gap: 6px;
+  padding: 6px;
+}
+.dafManual:disabled {
+  opacity: 1;
+}
+.dafManual svg,
+.dafOutside svg {
+  width: 17px;
+  height: 17px;
+}
+.dafMarking .empty button {
+  display: flex;
+  margin: auto;
+}
+.dafMarking h3 {
+  margin-top: 25px;
+}
+.dafMarking > p {
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.externalDaf {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 105px), 1fr));
+}
+.dafOutside {
+  width: 100%;
+  padding: 10px 4px;
+  min-height: 86px;
+  flex: 1;
+  flex-direction: column;
+}
+.dafLessons {
+  margin-top: 16px;
+  background: #fffdf6;
+  border: 1px solid #d9c89a;
+  padding: 12px 16px;
+  border-radius: 16px;
+  scroll-margin-block-start: 85px;
+}
+.dafLessons .row {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 0.97rem;
+}
+.dafLessons .dafCollapse {
+  padding: 0;
+  font-size: 0.9rem;
+}
+.dafTopic + .dafTopic {
+  border-top: 1px solid #dfd6bd;
+}
+.dafTopic .listRow {
+  gap: 10px;
+  border-bottom: none;
+  padding: 13px 0 8px;
+}
+.dafTopic details {
+  margin-inline-start: 45px;
+}
+.dafTopic summary,
+.mapStep {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  color: #43566c;
+  font-size: 0.96rem;
+}
+.dafTopic summary::-webkit-details-marker {
+  display: none;
+}
+.dafTopic summary svg,
+.mapStep svg {
+  width: 17px;
+}
+.dafTopic details[open] summary svg {
+  transform: rotate(-90deg);
+}
+.mapStep {
+  width: 100%;
+  text-align: start;
+  padding-block: 7px;
+  border-top: 1px solid #e6deca;
+}
+.notebookReview {
+  width: 100%;
+  background: #122a4a;
+  color: #fffdf6;
+  border-radius: 15px;
+  display: flex;
+  padding: 14px;
+  gap: 10px;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.notebookReview small {
+  margin-inline-start: auto;
+  color: #e8cf8f;
+}
+.notebookReview svg,
+.eraTimeline svg {
+  color: #e8cf8f;
+}
+.notebookSearch {
+  margin-block: 14px;
+}
+.notebookSearch input {
+  min-width: 0;
+}
+.unclearRow {
+  display: grid;
+  align-items: center;
+  gap: 4px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-inline-end: 8px;
+}
+.unclearRow + .unclearRow {
+  border-top: 1px solid #e1d8bc;
+}
+.unclearRow .unclearLink {
+  overflow-wrap: anywhere;
+  padding-inline-end: 0;
+  gap: 4px;
+}
+.unclearRow .unclearLink small {
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 0.84rem;
+}
+.understood {
+  color: #122a4a;
+  gap: 4px;
+  font-size: 1rem;
+  padding: 6px 9px;
+  border-radius: 12px;
+  background: #f7f0dd;
+  font-weight: 550;
+}
+.understood svg {
+  width: 17px;
+}
+@media (max-width: 440px) {
+  .availableDaf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dafFace {
+    padding: 0 9px 11px;
+  }
+  .dafFace span:first-child > svg {
+    display: none;
+  }
+  .dafGrid {
+    gap: 8px;
+  }
+  .dafLessons {
+    padding: 8px 12px;
+  }
+  .dafTopic details {
+    margin-inline-start: 0;
+  }
+}
+
+dialog[aria-label='ציר הזמן'],
+dialog[aria-label='ציר הזמן'] .modalShell,
+dialog[aria-label='ציר הזמן'] .modalHeader {
+  color: #fffdf6;
+  background: #0b1f3a;
+  border-color: #c9a24b4d;
+}
+dialog[aria-label='ציר הזמן'] .modalHeader {
+  color: #e8cf8f;
+}
+dialog[aria-label='ציר הזמן'] .modalBody {
+  background: #0b1f3a;
+  padding-inline: clamp(16px, 5vw, 40px);
+}
+.eraTimeline {
+  max-width: 630px;
+  margin: 0 auto;
+  color: #fffdf6;
+  --axis: #c9a24b;
+  --dim: #e8cf8f;
+  padding-bottom: 12px;
+}
+.eraTimeline button:focus-visible,
+.eraTimeline a:focus-visible,
+.eraTimeline summary:focus-visible {
+  outline: 3px solid #e8cf8f;
+  outline-offset: 3px;
+}
+.eraIntro {
+  padding: 0 0 13px;
+  position: relative;
+}
+.eraIntro > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--dim);
+  font-size: 1.09rem;
+  font-weight: 550;
+}
+.eraIntro > div::before {
+  content: '';
+  width: 42px;
+  height: 1px;
+  background: var(--axis);
+}
+.eraTimeline .eraIntro h3 {
+  display: block;
+  margin: 0;
+  color: #fff8e6;
+  font: 810 clamp(3.1rem, 14vw, 4.8rem)/1.08 var(--serif);
+  letter-spacing: -0.03em;
+}
+.eraIntro h3 em {
+  font-style: normal;
+  color: #dfb665;
+}
+.eraTimeline .eraIntro h3::after {
+  content: '';
+  display: block;
+  height: 8px;
+  width: 145px;
+  border-bottom: 1.5px solid var(--axis);
+  border-radius: 50%;
+  transform: rotate(-2deg);
+  margin-top: -8px;
+}
+.eraTimeline .eraIntro p {
+  margin: 7px 0 1px;
+  font-size: 1.03rem;
+  color: #eedcbb;
+}
+.eraIntro small {
+  color: #d5dbe5;
+  font-size: 0.86rem;
+}
+.eraTimeline ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  position: relative;
+}
+.eraTimeline ol::before {
+  content: '';
+  position: absolute;
+  inset: 35px 10px 0 auto;
+  width: 2px;
+  background: linear-gradient(#c9a24b, #e8cf8f 45%, #c9a24b 90%, transparent);
+}
+.eraTimeline li {
+  position: relative;
+  padding-inline-start: 31px;
+  scroll-margin-block: 85px;
+}
+.eraPanel {
+  padding: 10px 12px 13px;
+  border-top: 1px solid #d9c89a26;
+  color: #f5eddb;
+}
+.eraTimeline .tlDot {
+  position: absolute;
+  top: 28px;
+  right: 4px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #d5a953;
+  border: 3px solid #0b1f3a;
+  box-shadow: 0 0 0 1px #c9a24b;
+}
+.eraPanel > button {
+  justify-content: flex-start;
+  width: 100%;
+  text-align: start;
+  min-height: 48px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.eraName {
+  font: 740 clamp(1.9rem, 9vw, 2.65rem)/1.08 var(--serif);
+  letter-spacing: -0.03em;
+}
+.eraPanel > button small {
+  border: 1px solid #b1955b66;
+  border-radius: 99px;
+  padding: 3px 8px;
+  font-size: 0.77rem;
+  font-weight: 650;
+}
+.eraPanel > button svg {
+  margin-inline-start: auto;
+  color: inherit;
+  width: 28px;
+  height: 28px;
+}
+.eraYears {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  border: 1px solid #b2965d77;
+  padding: 2px 9px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  color: #ead6aa;
+  line-height: 1.5;
+}
+.eraYears svg {
+  width: 15px;
+  height: 15px;
+  color: inherit;
+}
+.eraTimeline .eraPanel p {
+  font-size: 0.96rem;
+  line-height: 1.55;
+  color: inherit;
+  margin: 5px 0 0;
+}
+.eraTimeline .active {
+  padding-block: 7px;
+}
+.eraTimeline .active .eraPanel {
+  border: 1px solid #ffe0a5;
+  background: linear-gradient(110deg, #d6a75c, #ffe7b2 45%, #f4d191 90%, #ecc380);
+  color: #0b1f3a;
+  box-shadow:
+    0 0 28px #d89d4c5c,
+    inset 0 0 0 3px #ffe6ae73;
+  border-radius: 17px;
+  padding: 13px 15px 10px;
+}
+.eraTimeline .active .tlDot {
+  background: #fff1c9;
+  border: 3px solid #966322;
+  box-shadow:
+    0 0 0 2px #fff1c9,
+    0 0 15px 7px #efb250b8;
+  transform: scale(1.2);
+  top: 37px;
+}
+.active .eraYears {
+  color: #182f49;
+  border-color: #80551e55;
+  background: #ffffff36;
+}
+.eraTimeline .active .eraName {
+  font-size: clamp(2.05rem, 9.4vw, 3.05rem);
+}
+.eraLinks {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+}
+.eraLinks button,
+.eraLinks a {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #fff7df70;
+  border-radius: 10px;
+  min-height: 48px;
+  padding: 6px 10px;
+  text-decoration: none;
+  font-size: 0.93rem;
+  font-weight: 600;
+  color: #112946;
+}
+.eraLinks svg {
+  width: 17px;
+  height: 17px;
+  color: inherit;
+}
+.eraTimeline .active :focus-visible {
+  outline-color: #0b1f3a;
+}
+.eraSources {
+  padding-top: 10px;
+}
+.eraSources summary {
+  color: #e8cf8f;
+  font-size: 0.94rem;
+  cursor: pointer;
+  padding: 12px 0;
+}
+.eraSources a {
+  color: #fffdf6;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding-inline-end: 16px;
+}
+@media (max-width: 430px) {
+  .eraTimeline li {
+    padding-inline-start: 27px;
+  }
+  .eraPanel {
+    padding: 8px 7px 10px;
+  }
+  .eraTimeline .active .eraPanel {
+    padding: 11px;
+  }
+  .eraPanel > button {
+    gap: 6px;
+  }
+  .eraLinks {
+    gap: 6px;
+  }
+  .eraLinks a,
+  .eraLinks button {
+    padding: 4px 8px;
+    font-size: 0.85rem;
+  }
+  .eraPanel > button svg {
+    display: none;
+  }
+}

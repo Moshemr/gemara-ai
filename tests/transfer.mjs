@@ -32,6 +32,8 @@ async function annotateTosafot(page, note, markDone, markUnclear) {
 try {
   const source = await browser.newPage()
   await source.goto(from)
+  await source.locator('.reader,.continueStudy').first().waitFor()
+  if (await source.locator('.continueStudy').count()) await source.locator('.continueStudy').click()
   await button(source, 'סימנייה').click()
   await addNote(source, 'הערה מהמחשב')
   // SOURCE_URL may still serve the version released before Tosafot support.
@@ -71,6 +73,7 @@ try {
     hasTouch: true,
   })
   await target.goto(to)
+  await target.locator('.continueStudy').click()
   await addNote(target, 'הערה מהטלפון')
   await button(target, 'לא הבנתי').click()
   await annotateTosafot(target, 'תוספות מהטלפון', false, !supportsFlags)
@@ -95,6 +98,7 @@ try {
     await button(target, 'אישור ומיזוג').click()
     await target.getByText(/הייבוא הושלם/).waitFor()
   }
+  await button(target, 'סגירה').click()
   await target.reload()
   await target.waitForSelector('.reader')
   const result = await readState(target)

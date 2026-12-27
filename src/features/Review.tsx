@@ -36,13 +36,23 @@ const items = steps.flatMap<Item>((step) => [
   })),
 ])
 
-function UnclearList({ list, go, goTosafot }: Links & { list: Item[] }) {
+function UnclearList({
+  list,
+  go,
+  goTosafot,
+  state,
+  change,
+  current,
+}: Links & Controls & { list: Item[]; current: string }) {
   if (!list.length)
     return (
       <div className="empty unclearEmpty">
         <MessageCircleQuestion aria-hidden="true" />
         <b>אין כרגע קטעים ברשימה</b>
         <span>לחצו על ״לא הבנתי״ בגמרא או בתוספות כדי להוסיף לכאן קטע לחזרה.</span>
+        <button className="textButton" onClick={() => go(current)}>
+          חזרה ללימוד <ArrowLeft aria-hidden="true" />
+        </button>
       </div>
     )
 
@@ -72,22 +82,34 @@ function UnclearList({ list, go, goTosafot }: Links & { list: Item[] }) {
               <section key={lesson.steps[0].id} className="unclearLesson" aria-label={lesson.title}>
                 <h4>{lesson.title}</h4>
                 {parts.map((item) => (
-                  <button
-                    key={item.id}
-                    className="unclearLink"
-                    data-step={item.comment ? undefined : item.id}
-                    data-comment={item.comment ? item.id : undefined}
-                    onClick={() => (item.comment ? goTosafot(item.id) : go(item.id))}
-                  >
-                    <span>
-                      <small>
-                        <b>{item.comment ? 'תוספות' : 'גמרא'}</b>
-                        {pageName(item.ref)} · שלב {item.index + 1}
-                      </small>
-                      {item.title}
-                    </span>
-                    <ChevronLeft aria-hidden="true" />
-                  </button>
+                  <div className="unclearRow" key={item.id}>
+                    <button
+                      className="unclearLink"
+                      data-step={item.comment ? undefined : item.id}
+                      data-comment={item.comment ? item.id : undefined}
+                      onClick={() => (item.comment ? goTosafot(item.id) : go(item.id))}
+                    >
+                      <span>
+                        <small>
+                          <b>{item.comment ? 'תוספות' : 'גמרא'}</b>
+                          {pageName(item.ref)} · שלב {item.index + 1}
+                        </small>
+                        {item.title}
+                      </span>
+                      <ChevronLeft aria-hidden="true" />
+                    </button>
+                    <button
+                      className="understood"
+                      title={'סימון ״הובן״ עבור ' + item.title}
+                      onClick={() => {
+                        const field = item.comment ? 'tosafotUnclear' : 'unclear'
+                        change({ [field]: state[field].filter((id) => id !== item.id) })
+                      }}
+                    >
+                      <Check aria-hidden="true" />
+                      הובן
+                    </button>
+                  </div>
                 ))}
               </section>
             ))}
@@ -129,13 +151,16 @@ export function Review({
   goTosafot,
   change,
   printList,
-}: Controls & Links & { currentSteps: Entry[]; printList: () => void }) {
+  initialUnclear = false,
+}: Controls & Links & { initialUnclear?: boolean; currentSteps: Entry[]; printList: () => void }) {
   const [filter, set] = useState(
-    state.review.length || state.unclear.length || state.tosafotUnclear.length
-      ? 'מסומנים'
-      : state.done.length
-        ? 'למדתי'
-        : 'כל הדף',
+    initialUnclear
+      ? 'לא הבנתי'
+      : state.review.length || state.unclear.length || state.tosafotUnclear.length
+        ? 'מסומנים'
+        : state.done.length
+          ? 'למדתי'
+          : 'כל הדף',
   )
   const markedSteps = new Set(
     filter === 'לא הבנתי' ? state.unclear : [...state.review, ...state.unclear],
@@ -191,7 +216,14 @@ export function Review({
               <ChevronLeft aria-hidden="true" />
             </button>
           )}
-          <UnclearList list={list} go={go} goTosafot={goTosafot} />
+          <UnclearList
+            list={list}
+            go={go}
+            goTosafot={goTosafot}
+            change={change}
+            state={state}
+            current={state.current}
+          />
         </>
       ) : item ? (
         <div className="flash" key={item.id}>

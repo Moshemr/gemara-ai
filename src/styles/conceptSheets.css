@@ -1,0 +1,128 @@
+.conceptTools,
+.conceptPaging,
+.conceptFoot,
+.conceptImprint {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.conceptTools {
+  margin-top: 8px;
+}
+.conceptBook .conceptScope button,
+.conceptBook button,
+.conceptSearch input,
+.conceptBook summary {
+  min-height: 48px;
+}
+.conceptBook button.icon {
+  min-width: 48px;
+}
+.conceptBook .conceptScope {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.conceptBook .conceptScope button {
+  white-space: normal;
+}
+.conceptBook .conceptCard {
+  overflow-wrap: anywhere;
+}
+.conceptTools button,
+.conceptBook h3 svg {
+  color: #7e5517;
+}
+.conceptPreview .options button {
+  white-space: normal;
+  min-width: 0;
+  flex: 1;
+}
+.conceptPaging {
+  margin-block: 12px;
+}
+.conceptPages {
+  display: none;
+}
+.conceptPaper {
+  background: white;
+  color: #1b2430;
+  border: 1px solid #d9c89a;
+  border-radius: 12px;
+  padding: 18px;
+  line-height: 1.5;
+}
+.conceptImprint {
+  padding-bottom: 6px;
+  border-bottom: 2px solid #80571e;
+}
+.conceptPaper h3 {
+  font: 700 1.55rem/1.15 var(--serif);
+  color: #785011;
+  margin: 10px 0;
+}
+.conceptPaper section {
+  border-top: 1px solid #dbcba3;
+  padding: 10px 0;
+  break-inside: avoid;
+}
+.conceptPaper h4 {
+  font: 700 1.3rem/1.15 var(--serif);
+  margin: 0;
+}
+.conceptPaper p {
+  margin: 4px 0;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.conceptFoot {
+  margin-top: auto;
+  border-top: 1px solid #80571e;
+  padding-top: 8px;
+  font-size: 0.9rem;
+}
+@media print {
+  @page conceptPage {
+    size: A4 portrait;
+    margin: 0;
+  }
+  body:has(.conceptPages) {
+    overflow: visible !important;
+    background: white !important;
+  }
+  body:has(.conceptPages) > :not(.conceptPages),
+  body:has(.conceptPages) dialog[open],
+  body:has(.conceptPages) dialog::backdrop {
+    display: none !important;
+  }
+  .conceptPages {
+    page: conceptPage;
+    display: block;
+    background: white;
+    color: #111;
+  }
+  .conceptPages .conceptPaper {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: 210mm;
+    min-height: 296mm;
+    break-after: page;
+    border: none;
+    padding: 12mm 15mm;
+  }
+  .conceptPages .conceptPaper:last-child {
+    break-after: auto;
+  }
+  .conceptPages .conceptPaper section {
+    padding-block: 3mm;
+  }
+  .conceptPages .conceptPaper p {
+    font:
+      400 11.5pt/1.4 'Heebo Variable',
+      sans-serif;
+  }
+  .conceptPages .conceptPaper h4 {
+    font-size: 15pt;
+  }
+}

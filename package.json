@@ -17,8 +17,9 @@
     "check:pdf": "node tests/pdf.mjs",
     "check:selection": "node tests/selection.mjs",
     "check:tosafot": "node tests/tosafotPrint.mjs && node tests/tosafotBrowser.mjs",
-    "check:gaps": "node tests/review.mjs && node tests/study.mjs",
+    "check:gaps": "node tests/review.mjs && node tests/study.mjs && node tests/navigation.mjs",
     "check:unclear-pdf": "node tests/unclearPdf.mjs",
+    "check:pwa": "node tests/pwa.mjs",
     "check:havruta": "node tests/havruta.mjs",
     "preview:rooms": "node scripts/room-preview.mjs"
   },

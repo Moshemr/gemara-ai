@@ -87,7 +87,7 @@ try {
   assert.equal(await speaker(), 'רבי יוסי')
 
   console.log('Jump to an earlier dispute and persist study modes')
-  await el('.controls .progress').click()
+  await el('.stepRow .progress').click()
   assert.match(await text('.flowNode [aria-current=step]'), /רבי יוסי/)
   const first = el('.flowList li').filter({ has: page.getByText('הברייתא הראשונה', { exact: true }) })
   await first

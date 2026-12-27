@@ -191,7 +191,31 @@ for (const target of targets) {
   ].join('\n    ')
   writeFileSync(
     folder + 'index.html',
-    base.replace(/<title>.*?<\/title>/, () => tags),
+    base
+      .replace(/<title>.*?<\/title>/, () => tags)
+      .replace(
+        '</body>',
+        () =>
+          '<noscript><main class="staticLesson"><h1>' +
+          escape(name) +
+          '</h1><p>' +
+          escape(subtitle) +
+          '</p><blockquote>' +
+          escape(target.scope === 'step' ? target.entry.text : quote) +
+          '</blockquote><h2>ביאור</h2><p>' +
+          escape(target.scope === 'step' ? target.entry.explanation : explanation) +
+          '</p><p>נוסח הגמרא מתוך ספריא · מהדורת ויליאם דוידסון</p><a href="/">' +
+          brand +
+          '</a></main></noscript></body>',
+      ),
   )
 }
 console.log('Generated ' + targets.length + ' share pages with JPEG cards')
+
+const links = [origin + '/', ...targets.map((target) => target.url)]
+writeFileSync(
+  'dist/sitemap.xml',
+  '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    links.map((href) => '<url><loc>' + href + '</loc></url>').join('\n') +
+    '\n</urlset>',
+)

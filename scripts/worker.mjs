@@ -8,10 +8,12 @@ import {
   writeWorkerConfig,
 } from '@cloudflare/build-output-utils'
 import config from '../cloudflare.config.ts'
+import { buildPwa } from './pwa.mjs'
 
 // Package the Worker and the existing Vite, sharing and print output in one release.
 const root = process.cwd()
 const mainModule = 'index.mjs'
+await buildPwa()
 await cleanBuildOutputDir(root)
 await build({
   entryPoints: [config.worker.entrypoint],

@@ -51,6 +51,7 @@ export function Passage({
   more,
   quiet,
   showReason,
+  numbered = false,
 }: {
   entry: Entry
   vowels: boolean
@@ -60,6 +61,7 @@ export function Passage({
   more: (name: string) => void
   quiet: boolean
   showReason: boolean
+  numbered?: boolean
 }) {
   const [help, setHelp] = useState<{ index: number; term: string; word: boolean }>()
   const turns = quiet ? [{ ...guideFor(entry).turns[0], text: entry.text }] : guideFor(entry).turns
@@ -93,6 +95,7 @@ export function Passage({
             className="speech"
             data-tone={tone}
             data-active={current}
+            data-brief={plain(turn.text).length <= 55}
             aria-label={quiet ? 'לשון הגמרא' : label + ' · ' + turnKinds[turn.kind]}
           >
             {!quiet && (
@@ -120,7 +123,13 @@ export function Passage({
                     aria-pressed={current}
                     aria-label={'התמקדות באמירה ' + (i + 1) + ' · ' + label}
                   >
-                    {current ? <Check /> : <Circle />}
+                    {numbered ? (
+                      <span aria-hidden="true">{i + 1}</span>
+                    ) : current ? (
+                      <Check />
+                    ) : (
+                      <Circle />
+                    )}
                   </button>
                 )}
               </div>
@@ -166,13 +175,15 @@ export function Passage({
                   </button>{' '}
                 </>
               )}
-              <DictionaryText
-                entry={entry}
-                text={turn.text}
-                vowels={vowels}
-                choose={(s) => openHelp(s, true)}
-                word={visibleHelp?.word ? term : ''}
-              />
+              <span className="turnInk">
+                <DictionaryText
+                  entry={entry}
+                  text={turn.text}
+                  vowels={vowels}
+                  choose={(s) => openHelp(s, true)}
+                  word={visibleHelp?.word ? term : ''}
+                />
+              </span>
               {i === turns.length - 1 && entry.after && (
                 <>
                   {' '}
