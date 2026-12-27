@@ -14,7 +14,7 @@ export default {
     response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
     response.headers.set(
       'Content-Security-Policy',
-      "default-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'none'",
+      "default-src 'self'; script-src 'self' https://negishot.co.il; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://media.getmood.io; connect-src 'self' https://negishot.co.il; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'none'",
     )
     response.headers.set(
       'Cache-Control',
