@@ -1,3 +1,4 @@
+import { BookOpenText } from 'lucide-react'
 import { steps } from '../data/megillah/lessons.ts'
 import { dafNumber } from '../data/megillah/folio.ts'
 import type { Progress } from '../utils/state.ts'
@@ -18,7 +19,7 @@ export function TractateProgress({ state }: { state: Progress }) {
   return (
     <section className="tractateProgress" aria-label="התקדמות במסכת מגילה">
       <div className="tpHead">
-        <b>📖 מסכת מגילה</b>
+        <b className="tpTitle"><BookOpenText aria-hidden="true" /> מסכת מגילה</b>
         <strong>{percent}%</strong>
       </div>
       <div className="tpBar" role="progressbar" aria-valuenow={count} aria-valuemin={0} aria-valuemax={totalDafim} aria-label={`${count} מתוך ${totalDafim} דפים הושלמו`}>

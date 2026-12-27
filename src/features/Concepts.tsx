@@ -7,6 +7,7 @@ import {
   Languages,
   Search,
   UsersRound,
+  Waypoints,
 } from 'lucide-react'
 import { Modal } from '../components/ui.tsx'
 import { pageName, plain, steps, type Entry } from '../data/megillah/lessons.ts'
@@ -193,7 +194,7 @@ function TopicCard({
       <p>{topic.definition}</p>
       {topic.period && onTimeline && (
         <button className="textButton" onClick={() => onTimeline(topic.period!)}>
-          🕰️ {topic.period} · לראות בציר הזמן
+          <Waypoints aria-hidden="true" /> {topic.period} · לראות בציר הזמן
         </button>
       )}
       <div className="conceptContext">
