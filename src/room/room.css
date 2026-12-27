@@ -186,6 +186,45 @@
   padding: 7px 12px;
   min-height: 40px;
 }
+.hvQr {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.hvQr strong {
+  font-size: 19px;
+}
+.hvQr svg {
+  width: min(100%, clamp(184px, 32svh, 290px));
+  height: auto;
+  border-radius: 14px;
+  outline: 1px solid #dfc79f;
+  box-shadow: 0 3px 12px #142f490c;
+}
+.hvQr small {
+  color: #4e6176;
+  font-size: 15px;
+  text-wrap: balance;
+}
+.hvInvite .hvRequest,
+.hvInvite .actions {
+  margin: 0;
+}
+.hvInvite label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #4e6176;
+  font-size: 15px;
+}
+.hvInvite label::before,
+.hvInvite label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
 .hvInvite .actions,
 .hvManage {
   display: flex;

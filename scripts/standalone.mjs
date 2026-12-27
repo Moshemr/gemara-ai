@@ -13,6 +13,7 @@ const notice = [
   'react-dom',
   'scheduler',
   'lucide-react',
+  'qrcode.react',
   '@fontsource-variable/frank-ruhl-libre',
   '@fontsource-variable/heebo',
 ]
