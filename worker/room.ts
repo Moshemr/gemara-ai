@@ -25,6 +25,7 @@ export type Session = Pick<
   pending: Participant[]
   transferAt: number | null
   finalCounts?: Record<string, number>
+  invitation?: { room: string; code: string }
 }
 
 export function create(host: Participant, step: string, now: number): Session {
@@ -56,6 +57,7 @@ export function snapshot(s: Session, me: Participant, online: Set<string>): Room
   return {
     me: me.id,
     host: s.host,
+    ...(isHost && !s.locked && !s.ended && s.invitation ? { code: s.invitation.code } : {}),
     deputy: s.deputy,
     locked: s.locked,
     cursor: s.cursor,

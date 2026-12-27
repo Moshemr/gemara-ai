@@ -1,0 +1,36 @@
+.installNotice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  margin: 6px auto;
+  padding: 7px 16px;
+  border-radius: 16px;
+  background: #0b1f3a;
+  color: #fffdf6;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.installNotice:has(button) {
+  padding-block: 0;
+  padding-inline-end: 6px;
+}
+.installNotice button,
+.installHelp button {
+  min-width: 48px;
+  min-height: 48px;
+}
+.installNotice button {
+  color: #e8cf8f;
+  font-weight: 600;
+  padding: 4px;
+}
+.installNotice > svg {
+  color: #e8cf8f;
+}
+.installHelp {
+  display: grid;
+  gap: 14px;
+}

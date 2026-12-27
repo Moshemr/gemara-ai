@@ -5,6 +5,7 @@ import {
   create,
   elect,
   isStep,
+  lifetime,
   limit,
   record,
   snapshot,
@@ -25,6 +26,19 @@ const missing = 'החדר אינו קיים או שפג תוקפו.'
 const denied = 'הגישה לחדר אינה זמינה.'
 const expired = 'תם זמן המפגש.'
 const invalid = 'בקשה לא תקינה.'
+const unavailable = 'הקוד אינו זמין. בדקו את הקוד עם המנחה ונסו שוב.'
+type CodeTarget = { room: string; expires: number }
+
+// Separate object names keep ephemeral code reservations out of room records.
+const reservation = (env: Env, code: string) => env.ROOMS.getByName('code:' + code)
+async function reserve(env: Env, room: string) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const digits = crypto.getRandomValues(new Uint32Array(1))[0]
+    if (digits >= 4_200_000_000) continue
+    const code = String(digits % 100_000_000).padStart(8, '0')
+    if (await reservation(env, code).claimCode(room)) return { code, room }
+  }
+}
 const hex = (length: number) =>
   Array.from(crypto.getRandomValues(new Uint8Array(length)), (byte) =>
     byte.toString(16).padStart(2, '0'),
@@ -73,15 +87,14 @@ export default {
     if (!path.startsWith('/api/')) return env.ASSETS.fetch(request)
     if (request.headers.get('Origin') !== url.origin) return error(denied, 403)
     const open = path === '/api/rooms'
+    const byCode = path === '/api/rooms/by-code'
     const route = /^\/api\/rooms\/([0-9a-f]{32})\/(join|ws)$/.exec(path)
-    if (!open && !route) return error(missing, 404)
+    if (!open && !route && !byCode) return error(missing, 404)
     if (url.search) return error(invalid)
-    const room = route?.[1] ?? hex(16)
-    const stub = env.ROOMS.getByName(room)
     if (route?.[2] === 'ws') {
       if (request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket')
         return error(invalid, 426)
-      return stub.fetch(request)
+      return env.ROOMS.getByName(route[1]).fetch(request)
     }
     if (request.method !== 'POST') return error(invalid, 405)
     const input = await body(request)
@@ -91,19 +104,35 @@ export default {
       return error('יש לבחור שם קצר באורך עד 28 תווים.')
     const step = open ? input.step : null
     if (open && !isStep(step)) return error(invalid)
-    if (
-      open &&
-      !(await env.ROOM_CREATES.limit({ key: request.headers.get('CF-Connecting-IP') ?? 'local' }))
-        .success
-    )
+    const ip = request.headers.get('CF-Connecting-IP') ?? 'local'
+    if (open && !(await env.ROOM_CREATES.limit({ key: ip })).success)
       return error('נפתחו חדרים רבים. נסו שוב בעוד דקה.', 429)
+    let room = route?.[1] ?? hex(16)
+    if (byCode) {
+      // Two distinct eight-request buckets allow up to eleven guests on one classroom Wi-Fi.
+      if (
+        !(await env.ROOM_CREATES.limit({ key: 'code:1:' + ip })).success &&
+        !(await env.ROOM_CREATES.limit({ key: 'code:2:' + ip })).success
+      )
+        return error('ניסיונות רבים מדי. נסו שוב בעוד דקה.', 429)
+      if (typeof input.code !== 'string' || !/^\d{8}$/.test(input.code)) return error(invalid)
+      const target = await reservation(env, input.code).resolveCode()
+      if (!target) return error(unavailable, 410)
+      room = target
+    }
+    const invitation = open ? await reserve(env, room) : undefined
+    if (open && !invitation) return error('לא ניתן לפתוח חדר כרגע. נסו שוב בעוד רגע.', 503)
     // Only the browser receives this bearer token. It never appears in URLs, logs or room snapshots.
     const token = hex(32)
-    const failure = await stub.register(
+    const failure = await env.ROOMS.getByName(room).register(
       name,
       await digest(token),
       typeof step === 'string' ? step : null,
+      invitation,
     )
+    if (failure && invitation) await reservation(env, invitation.code).releaseCode(room)
+    if (failure && byCode && (failure.status === 403 || failure.status === 410))
+      return error(unavailable, 410)
     return failure ? error(failure.message, failure.status) : response({ room, token })
   },
 } satisfies ExportedHandler<Env>
@@ -127,17 +156,46 @@ export class HavrutaRoom extends DurableObject<Env> {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"type":"ping"}', '{"type":"pong"}'))
   }
 
+  // Code objects store only an opaque destination and an expiry. Reading and
+  // writing through synchronous storage makes a simultaneous claim atomic.
+  resolveCode() {
+    const target = this.ctx.storage.kv.get<CodeTarget>('target')
+    return target && target.expires > Date.now() ? target.room : null
+  }
+
+  claimCode(room: string) {
+    if (this.resolveCode()) return false
+    const expires = Date.now() + lifetime
+    this.ctx.storage.kv.put('target', { room, expires })
+    this.ctx.waitUntil(this.ctx.storage.setAlarm(expires))
+    return true
+  }
+
+  releaseCode(room: string) {
+    if (this.ctx.storage.kv.get<CodeTarget>('target')?.room !== room) return
+    this.ctx.storage.kv.delete('target')
+    this.ctx.waitUntil(this.ctx.storage.deleteAlarm())
+  }
+
+  private discardCode(session: Session) {
+    const ticket = session.invitation
+    if (!ticket) return
+    delete session.invitation
+    this.ctx.waitUntil(reservation(this.env, ticket.code).releaseCode(ticket.room))
+  }
+
   // Synchronous KV on SQLite keeps each read/modify/write within one event.
   private read() {
     const session = this.ctx.storage.kv.get<Session>('room')
     if (session && session.expires <= Date.now()) {
-      this.dispose(expired)
+      this.dispose(expired, session)
       return
     }
     return session
   }
 
-  private dispose(reason: string) {
+  private dispose(reason: string, session: Session) {
+    this.discardCode(session)
     this.ctx.storage.kv.delete('room')
     this.ctx.waitUntil(this.ctx.storage.deleteAlarm())
     for (const socket of this.ctx.getWebSockets()) deny(socket, reason)
@@ -174,7 +232,8 @@ export class HavrutaRoom extends DurableObject<Env> {
   }
 
   private commit(s: Session, reason = denied) {
-    if (!s.members.length) return this.dispose(expired)
+    if (!s.members.length) return this.dispose(expired, s)
+    if (s.ended) this.discardCode(s)
     const now = Date.now()
     const online = this.online()
     s.pending = s.pending.filter((p) => p.pendingUntil > now)
@@ -190,7 +249,12 @@ export class HavrutaRoom extends DurableObject<Env> {
     }
   }
 
-  async register(name: string, proof: ArrayBuffer, step: string | null) {
+  async register(
+    name: string,
+    proof: ArrayBuffer,
+    step: string | null,
+    invitation?: Session['invitation'],
+  ) {
     const s = this.read()
     const now = Date.now()
     const person: Participant = {
@@ -203,7 +267,7 @@ export class HavrutaRoom extends DurableObject<Env> {
     }
     if (step !== null) {
       if (s || !isStep(step)) return { status: 409, message: invalid }
-      this.commit(create(person, step, now))
+      this.commit({ ...create(person, step, now), invitation })
       return null
     }
     if (!s || s.ended) return { status: 410, message: missing }
@@ -288,6 +352,12 @@ export class HavrutaRoom extends DurableObject<Env> {
   }
 
   alarm() {
+    const target = this.ctx.storage.kv.get<CodeTarget>('target')
+    if (target) {
+      if (target.expires <= Date.now()) this.releaseCode(target.room)
+      else this.ctx.waitUntil(this.ctx.storage.setAlarm(target.expires))
+      return
+    }
     const s = this.read()
     if (!s) return
     for (const ws of this.sockets()) {

@@ -7,7 +7,7 @@ import { guideFor } from '../src/data/megillah/dialogue.ts'
 import { tosafot } from '../src/data/megillah/tosafot.ts'
 import { atStep } from '../src/room/protocol.ts'
 import { turnCounts, parentSteps } from './catalog.ts'
-import { apply, create, elect, lifetime, summaryTime, limit } from './room.ts'
+import { apply, create, elect, lifetime, summaryTime, limit, snapshot } from './room.ts'
 
 test('worker catalog covers every turn and matches split-step commentary IDs in order', () => {
   assert.deepEqual(
@@ -21,6 +21,22 @@ test('worker catalog covers every turn and matches split-step commentary IDs in 
 })
 
 const member = (id) => ({ id, name: id, flags: [], ready: false, pendingUntil: 1e6 })
+test('the invitation code is visible only to the current host of an open room', () => {
+  const host = member('host'),
+    guest = member('guest')
+  const s = create(host, '4a.1', 0)
+  const online = new Set(['host', 'guest'])
+  s.members.push(guest)
+  s.invitation = { code: '00123007', room: 'hidden' }
+  assert.equal(snapshot(s, host, online).code, '00123007')
+  assert.ok(!JSON.stringify(snapshot(s, guest, online)).includes('00123007'))
+  assert.ok(!JSON.stringify(snapshot(s, host, online)).includes('hidden'))
+  apply(s, host, { type: 'transfer', id: guest.id }, online, 1)
+  assert.equal(snapshot(s, host, online).code, undefined)
+  assert.equal(snapshot(s, guest, online).code, '00123007')
+  apply(s, guest, { type: 'lock', value: true }, online, 2)
+  assert.equal(snapshot(s, guest, online).code, undefined)
+})
 test('disconnect grace, appointed deputy, oldest approved fallback and empty-room recovery', () => {
   const s = create(member('host'), '4a.1', 0)
   assert.equal(s.expires, lifetime)
@@ -89,6 +105,12 @@ test('SQLite room isolates pending sockets, authenticates reconnects and restric
       body: JSON.stringify(data),
     })
   const args = { name: 'Host', step: '4a.2' }
+  const joinCode = (code) =>
+    mf.dispatchFetch(base + '/by-code', {
+      method: 'POST',
+      headers: { Origin: origin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Guest', code }),
+    })
   assert.equal((await post(args, null, 'https://foreign.example')).status, 403)
   assert.equal((await post({ ...args, step: 'bad' })).status, 400)
   const creds = await (await post(args)).json()
@@ -128,13 +150,19 @@ test('SQLite room isolates pending sockets, authenticates reconnects and restric
   }
   const host = await connect(creds)
   const start = await host.state()
+  assert.match(start.code, /^\d{8}$/)
+  assert.equal((await joinCode('1234')).status, 400)
+  const otherCode = (start.code[0] === '1' ? '0' : '1') + start.code.slice(1)
+  assert.equal((await joinCode(otherCode)).status, 410)
   assert.equal(start.me, start.host)
   assert.deepEqual(start.steps, ['4a.2'])
   host.send({ type: 'ping' })
   await host.next((e) => e.type === 'pong')
   const fake = await connect({ token: '0'.repeat(64) })
   await fake.next((e) => e.type === 'error' && e.fatal)
-  const guestCredentials = await join('Guest')
+  const guestCredentials = await (await joinCode(start.code)).json()
+  assert.equal(guestCredentials.room, room)
+  assert.deepEqual(Object.keys(guestCredentials).sort(), ['room', 'token'])
   const guest = await connect(guestCredentials)
   assert.deepEqual(await guest.next(() => true), { type: 'pending' })
   guest.send({ type: 'move', cursor: atStep('4a.1') })
@@ -162,6 +190,7 @@ test('SQLite room isolates pending sockets, authenticates reconnects and restric
   }
   host.send({ type: 'lock', value: true })
   await host.state((r) => r.locked)
+  assert.equal((await joinCode(start.code)).status, 410)
   assert.equal((await post({ name: 'New' }, room)).status, 403)
   guest.send({ type: 'flag', id: '4a.1', value: true })
   await guest.next((e) => e.type === 'error')
@@ -207,6 +236,18 @@ test('SQLite room isolates pending sockets, authenticates reconnects and restric
   assert.equal(summary.counts['4a.1.1'], 1)
   assert.ok(summary.expires <= Date.now() + summaryTime)
   assert.equal((await post({ name: 'Late' }, room)).status, 410)
+  assert.equal((await joinCode(start.code)).status, 410)
+  // The disconnect grace above can take this test across a minute boundary.
+  let limited = false
+  for (let i = 0; i < 33; i++) {
+    const result = await joinCode(start.code)
+    if (result.status === 429) {
+      limited = true
+      break
+    }
+    assert.equal(result.status, 410)
+  }
+  assert.ok(limited, 'repeated code guesses must be rate limited')
   guest.send({ type: 'leave' })
   const afterLeave = await returned.state((r) => r.ended && r.members.length === 1)
   assert.deepEqual(afterLeave.counts, summary.counts)

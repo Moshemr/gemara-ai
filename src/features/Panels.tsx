@@ -3,6 +3,7 @@ import { tosafot } from '../data/megillah/tosafot.ts'
 import { ShareButton } from './Share.tsx'
 import { type Scope } from '../utils/sharing.ts'
 import { Notebook } from './Notebook.tsx'
+import { Backup } from './Backup.tsx'
 import { Review } from './Review.tsx'
 import { UnclearPrint } from './Print.tsx'
 import { label } from '../utils/labels.ts'
@@ -33,13 +34,15 @@ import { modes, type Progress, type Change } from '../utils/state.ts'
 import { Modal } from '../components/ui.tsx'
 import { guideFor } from '../data/megillah/dialogue.ts'
 import { TurnTag } from './StudyFlow.tsx'
-import { TractateProgress, DafMarking, Timeline } from './Helpers.tsx'
+import { TractateProgress, DafMarking, Timeline, usePanelTarget, followPanel } from './Helpers.tsx'
 import { Concepts } from './Concepts.tsx'
 
 const headings = {
   map: 'מפת המסכת',
   notes: 'המחברת שלי',
+  backup: 'גיבוי ושחזור',
   review: 'חזרה על הלימוד',
+  unclear: 'חזרה על הלימוד',
   note: 'הערה אישית',
   full: 'הסוגיה המלאה',
   settings: 'הגדרות תצוגה',
@@ -260,7 +263,18 @@ function Find({ go, goTosafot }: Pick<Props, 'go' | 'goTosafot'>) {
     </>
   )
 }
-export function Panels({ panel, entry, open, share, state, change, go, goTosafot, error, timelineEra }: Props) {
+export function Panels({
+  panel,
+  entry,
+  open,
+  share,
+  state,
+  change,
+  go,
+  goTosafot,
+  error,
+  timelineEra,
+}: Props) {
   const [draft, edit] = useState(state.notes[entry.id] ?? '')
   const [confirm, ask] = useState(false)
   const close = () => open(null)
@@ -280,16 +294,27 @@ export function Panels({ panel, entry, open, share, state, change, go, goTosafot
   const dafTitle = 'דף ' + dafNumber(Number(daf))
   const incomplete = currentSteps.find((s) => !state.done.includes(s.id))
   const [printingList, setPrintingList] = useState(false)
+  const conceptName = usePanelTarget('concepts')
   if (panel === 'concepts')
     return (
-      <Concepts central entry={entry} done={state.done} initial="" close={close} onJump={go}
-        onTimeline={(period) => { sessionStorage.setItem('timelineEra', period); open('timeline') }} />
+      <Concepts
+        central
+        entry={entry}
+        done={state.done}
+        initial={conceptName}
+        close={close}
+        onJump={go}
+        onTimeline={(period) => {
+          followPanel('timeline', period)
+        }}
+      />
     )
-  if (panel === 'review')
+  if (panel === 'review' || panel === 'unclear')
     return (
       <>
         <Modal title={headings.review} close={close}>
           <Review
+            initialUnclear={panel === 'unclear'}
             currentSteps={currentSteps}
             state={state}
             go={go}
@@ -316,7 +341,7 @@ export function Panels({ panel, entry, open, share, state, change, go, goTosafot
     >
       {panel === 'map' && (
         <>
-          <h3>מסכת מגילה</h3>
+          <TractateProgress state={state} />
           <div className="studyTotals">
             <span>
               גמרא{' '}
@@ -337,47 +362,66 @@ export function Panels({ panel, entry, open, share, state, change, go, goTosafot
               />
             </span>
           </div>
-          <TractateProgress state={state} />
-          <DafMarking state={state} change={change} />
-          <div className="options" role="group" aria-label="בחירת דף במפה">
-            {folios.map((n) => (
-              <button key={n} aria-pressed={daf === n} onClick={() => selectDaf(n)}>
-                דף {dafNumber(Number(n))}
-              </button>
-            ))}
-          </div>
-          <div className="row">
-            <span>
-              {completed} מתוך {currentSteps.length} שלבים בדף {dafNumber(Number(daf))}
-            </span>
-            <ShareButton onClick={() => share('daf', currentSteps[0])} />
-          </div>
-          <progress max={currentSteps.length} value={completed} aria-label="התקדמות בדף" />
-          {currentLessons.map((lesson) => {
-            const count = lesson.steps.filter((s) => state.done.includes(s.id)).length
-            return (
-              <button
-                className={'listRow ' + (lesson === entry.lesson ? 'current' : '')}
-                key={lesson.title}
-                onClick={() => go(lesson.steps[0].id)}
-              >
-                <span className="num">
-                  {count === lesson.steps.length ? <Check /> : lessons.indexOf(lesson) + 1}
-                </span>
-                <span>
-                  <b>{lesson.title}</b>
-                  <small>
-                    {pageName(lesson.steps[0].ref)}
-                    {pageName(lesson.steps[0].ref) !== pageName(lesson.steps.at(-1)!.ref)
-                      ? ' – ' + pageName(lesson.steps.at(-1)!.ref)
-                      : ''}{' '}
-                    · {count} מתוך {lesson.steps.length} שלבים
-                  </small>
-                </span>
-                <ChevronLeft />
-              </button>
-            )
-          })}
+          <DafMarking
+            state={state}
+            change={change}
+            current={entry.ref.split('.')[0].slice(0, -1)}
+            selected={daf}
+            select={selectDaf}
+          >
+            <div className="row">
+              <span>
+                {completed} מתוך {currentSteps.length} שלבים בדף {dafNumber(Number(daf))}
+              </span>
+              <ShareButton onClick={() => share('daf', currentSteps[0])} />
+            </div>
+            <progress max={currentSteps.length} value={completed} aria-label="התקדמות בדף" />
+            {currentLessons.map((lesson) => {
+              const count = lesson.steps.filter((s) => state.done.includes(s.id)).length
+              return (
+                <div key={lesson.steps[0].id} className="dafTopic">
+                  <button
+                    className={'listRow ' + (lesson === entry.lesson ? 'current' : '')}
+                    onClick={() => go(lesson.steps[0].id)}
+                  >
+                    <span className="num">
+                      {count === lesson.steps.length ? <Check /> : lessons.indexOf(lesson) + 1}
+                    </span>
+                    <span>
+                      <b>{lesson.title}</b>
+                      <small>
+                        {pageName(lesson.steps[0].ref)}
+                        {pageName(lesson.steps[0].ref) !== pageName(lesson.steps.at(-1)!.ref)
+                          ? ' – ' + pageName(lesson.steps.at(-1)!.ref)
+                          : ''}{' '}
+                        · {count} מתוך {lesson.steps.length} שלבים
+                      </small>
+                    </span>
+                    <ChevronLeft />
+                  </button>
+                  {lesson.steps.length > 1 && (
+                    <details>
+                      <summary>
+                        בחירת שלב <ChevronLeft aria-hidden="true" />
+                      </summary>
+                      {lesson.steps.map((step, i) => (
+                        <button key={step.id} className="mapStep" onClick={() => go(step.id)}>
+                          <span>
+                            {i + 1} · {step.title}
+                          </span>
+                          {state.done.includes(step.id) ? (
+                            <Check aria-label="הושלם" />
+                          ) : (
+                            <ChevronLeft aria-hidden="true" />
+                          )}
+                        </button>
+                      ))}
+                    </details>
+                  )}
+                </div>
+              )
+            })}
+          </DafMarking>
         </>
       )}
       {panel === 'page' && (
@@ -438,6 +482,7 @@ export function Panels({ panel, entry, open, share, state, change, go, goTosafot
           <LessonSummary lesson={entry.lesson} />
         </>
       )}
+      {panel === 'backup' && <Backup state={state} change={change} />}
       {panel === 'notes' && (
         <Notebook
           goTosafot={goTosafot}
@@ -445,10 +490,11 @@ export function Panels({ panel, entry, open, share, state, change, go, goTosafot
           go={go}
           change={change}
           write={() => open('note')}
+          review={() => open('unclear')}
         />
       )}
       {panel === 'search' && <Find go={go} goTosafot={goTosafot} />}
-      {panel === 'timeline' && <Timeline highlight={timelineEra ?? sessionStorage.getItem('timelineEra') ?? undefined} />}
+      {panel === 'timeline' && <Timeline entry={entry} go={go} highlight={timelineEra} />}
       {panel === 'sources' && <Sources entry={entry} />}
       {panel === 'note' && (
         <>

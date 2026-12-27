@@ -23,11 +23,12 @@ import {
 } from 'lucide-react'
 import { Modal } from '../components/ui.tsx'
 import { brand, dedication } from '../brand.ts'
-import { pageName, type Entry } from '../data/megillah/lessons.ts'
+import { pageName, steps, type Entry } from '../data/megillah/lessons.ts'
+import { tosafot } from '../data/megillah/tosafot.ts'
 import type { Change, Progress } from '../utils/state.ts'
 import { enter, restore, useRoom, forget } from './connection.ts'
 import type { Room, Send, Person } from './protocol.ts'
-import { Study } from './Study.tsx'
+import { Study, PlacePicker } from './Study.tsx'
 import { Recap } from './Recap.tsx'
 import './room.css'
 
@@ -42,45 +43,132 @@ type Props = {
 type Session = Awaited<ReturnType<typeof enter>>
 
 export function Havruta(props: Props) {
-  const [session, join] = useState(() => restore(props.id))
+  const id = props.id === 'offline' ? '' : props.id
+  const [session, join] = useState(() => restore(id))
+  const [connected, setConnected] = useState(navigator.onLine)
+  const [byCode, setByCode] = useState(false)
+  const [code, setCode] = useState('')
+  const [start, choose] = useState(props.entry)
+  const [picker, showPicker] = useState(false)
   const [name, type] = useState('')
   const [error, notice] = useState('')
   const [busy, wait] = useState(false)
   const controller = useRef<AbortController | null>(null)
+  const invited = !!id || byCode
+  const ready = !!name.trim() && !busy && (!byCode || /^\d{8}$/.test(code))
   useEffect(() => {
     window.scrollTo(0, 0)
     document.title = 'חברותא | ' + brand
-    return () => controller.current?.abort()
+    const update = () => {
+      setConnected(navigator.onLine)
+      notice('')
+    }
+    window.addEventListener('online', update)
+    window.addEventListener('offline', update)
+    return () => {
+      controller.current?.abort()
+      window.removeEventListener('online', update)
+      window.removeEventListener('offline', update)
+    }
   }, [])
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (!name.trim() || busy) return
+    if (!ready) return
     wait(true)
     notice('')
     controller.current = new AbortController()
     try {
-      join(await enter(props.id, props.entry.id, name.trim(), controller.current.signal))
+      join(await enter(id, start.id, name.trim(), controller.current.signal, byCode ? code : undefined))
     } catch (e) {
       notice(e instanceof TypeError ? 'אין חיבור לחדר. בדקו את הרשת ונסו שוב.' : (e as Error).message)
       wait(false)
     }
   }
   if (session) return <Meeting {...props} session={session} />
-  const invited = !!props.id
+  if (!connected)
+    return (
+      <Gateway title="חברותא ללא חיבור" exit={props.exit}>
+        <p>נדרש חיבור לאינטרנט כדי להיכנס לחברותא. בינתיים אפשר להמשיך בלימוד האישי.</p>
+        <button
+          className="primary"
+          onClick={() => {
+            setConnected(navigator.onLine)
+            notice(navigator.onLine ? '' : 'עדיין אין חיבור. המסך ייפתח כשהחיבור יחזור.')
+          }}
+        >
+          ניסיון חוזר
+        </button>
+        {error && <p role="status">{error}</p>}
+      </Gateway>
+    )
   return (
     <Gateway title={invited ? 'הצטרפות לחברותא' : 'חברותא חדשה'} exit={props.exit}>
+      {!id && (
+        <div className="hvJoinMode" role="group" aria-label="דרך הכניסה לחברותא">
+          {['חדר חדש', 'הצטרפות בקוד'].map((label, i) => (
+            <button
+              key={label}
+              aria-pressed={byCode === !!i}
+              disabled={busy}
+              onClick={() => {
+                setByCode(!!i)
+                notice('')
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       {invited ? (
         <p>המנחה יאשר את הכניסה שלכם לחדר.</p>
       ) : (
-        <div className="hvStart">
+        <button
+          id="hv-step"
+          className="hvStart"
+          disabled={busy}
+          aria-haspopup="dialog"
+          onClick={() => showPicker(true)}
+        >
           <BookOpen />
-          <div>
-            <small>מתחילים במגילה · {pageName(props.entry.ref)}</small>
-            <strong>{props.entry.lesson.title}</strong>
-          </div>
-        </div>
+          <span>
+            <small>בחירת שלב פתיחה · {pageName(start.ref)}</small>
+            <strong>{start.lesson.title}</strong>
+            <small>
+              שלב {start.index + 1} · {start.title}
+            </small>
+          </span>
+          <ChevronLeft />
+        </button>
+      )}
+      {picker && (
+        <PlacePicker
+          entry={start}
+          close={() => showPicker(false)}
+          jump={(step) => {
+            choose(steps.find((s) => s.id === step)!)
+            showPicker(false)
+          }}
+        />
       )}
       <form onSubmit={submit}>
+        {byCode && (
+          <>
+            <label htmlFor="hv-code">קוד החדר · 8 ספרות</label>
+            <input
+              id="hv-code"
+              inputMode="numeric"
+              dir="ltr"
+              autoComplete="off"
+              maxLength={10}
+              pattern="[0-9]{8}"
+              required
+              value={code}
+              placeholder="0000 0000"
+              onChange={(e) => setCode(e.target.value.replace(/[\s-]/g, ''))}
+            />
+          </>
+        )}
         <label htmlFor="hv-name">השם שלי בחדר</label>
         <input
           id="hv-name"
@@ -92,7 +180,7 @@ export function Havruta(props: Props) {
           required
         />
         {error && <p role="alert">{error}</p>}
-        <button className="primary" disabled={busy || !name.trim()}>
+        <button className="primary" disabled={!ready}>
           {busy ? 'מתחברים…' : invited ? 'בקשת הצטרפות' : 'יצירת חדר'}
           <ChevronLeft />
         </button>
@@ -140,6 +228,7 @@ type Panel = 'invite' | 'manage' | 'exit' | 'end' | null
 function Meeting({ session, exit, compact, state, change }: Props & { session: Session }) {
   const { room, status, message, send, attended } = useRoom(session)
   const [panel, show] = useState<Panel>(null)
+  const [missed, setMissed] = useState<string[]>([])
   const first = useRef(true)
   const online = status === 'online'
   const host = room && room.host === room.me
@@ -147,8 +236,12 @@ function Meeting({ session, exit, compact, state, change }: Props & { session: S
   useEffect(() => {
     if (!room) return
     if (first.current && host && !ended && room.members.length === 1) show('invite')
+    if (first.current && !host && !ended) {
+      const seen = new Set([...session.attended, room.cursor.step, room.cursor.tosafot])
+      setMissed([...room.steps, ...room.tosafot].filter((id) => !seen.has(id)))
+    }
     first.current = false
-  }, [room, host, ended])
+  }, [room, host, ended, session])
   useEffect(() => {
     if (ended || !host) show(null)
     if (ended) window.scrollTo(0, 0)
@@ -256,6 +349,31 @@ function Meeting({ session, exit, compact, state, change }: Props & { session: S
         ) : (
           <>
             {!panel && request}
+            {missed.length > 0 && (
+              <details className="hvMissed">
+                <summary>מה למדנו עד שהצטרפתם? ({missed.length})</summary>
+                <ul>
+                  {steps
+                    .filter((s) => missed.includes(s.id))
+                    .map((s) => (
+                      <li key={s.id}>
+                        <b>
+                          מגילה {pageName(s.ref)} · {s.title}
+                        </b>
+                        <p>{s.explanation}</p>
+                      </li>
+                    ))}
+                  {tosafot
+                    .filter((t) => missed.includes(t.id))
+                    .map((t) => (
+                      <li key={t.id}>
+                        <b>תוספות · {t.title}</b>
+                        <p>{t.summary}</p>
+                      </li>
+                    ))}
+                </ul>
+              </details>
+            )}
             <Study
               room={room}
               send={send}
@@ -270,7 +388,7 @@ function Meeting({ session, exit, compact, state, change }: Props & { session: S
       <footer className="wrap hvMemory">{dedication}</footer>
       {panel === 'invite' && host && !ended && (
         <Modal title="הזמנת חברים" close={close}>
-          <Invite url={invite} locked={room.locked} close={close}>
+          <Invite url={invite} locked={room.locked} code={room.code} close={close}>
             {request}
           </Invite>
         </Modal>
@@ -345,11 +463,13 @@ function Request({ person, send, total }: { person: Person; send: Send; total?: 
 function Invite({
   url,
   locked,
+  code,
   close,
   children,
 }: {
   url: string
   locked: boolean
+  code?: string
   close: () => void
   children: React.ReactNode
 }) {
@@ -390,6 +510,14 @@ function Invite({
         </div>
       )}
       {children}
+      {!locked && code && (
+        <div className="hvCodeRow">
+          <span>קוד הצטרפות</span>
+          <bdi className="hvJoinCode" dir="ltr">
+            {code}
+          </bdi>
+        </div>
+      )}
       <label htmlFor="hv-link">{locked ? 'קישור לחברותא' : 'או שתפו קישור'}</label>
       <div className="hvLink">
         <Link2 />

@@ -1,6 +1,9 @@
+import { useState } from 'react'
+import { SummaryPrint } from './Print.tsx'
 import {
   ArrowLeft,
   BookOpenCheck,
+  Printer,
   ChevronDown,
   CircleHelp,
   Lightbulb,
@@ -70,6 +73,7 @@ export function LessonSummary({ lesson, finish }: { lesson: Lesson; finish?: () 
 }
 
 export function DafSummary({ daf, go }: { daf: string; go: (id: string) => void }) {
+  const [printing, print] = useState(false)
   const title = 'סיכום דף ' + dafNumber(Number(daf))
   return (
     <section className="dafSummary" aria-label={title}>
@@ -77,6 +81,13 @@ export function DafSummary({ daf, go }: { daf: string; go: (id: string) => void 
         <BookOpenCheck aria-hidden="true" />
         {title}
       </h3>
+      {!document.documentElement.hasAttribute('data-portable') && (
+        <button className="textButton" onClick={() => print(true)}>
+          <Printer />
+          הדפסת סיכום הדף
+        </button>
+      )}
+      {printing && <SummaryPrint daf={daf} close={() => print(false)} />}
       <ol aria-label="חמש נקודות מפתח">
         {dafPoints[daf].map((point) => (
           <li key={point}>{point}</li>

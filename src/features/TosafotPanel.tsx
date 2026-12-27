@@ -217,7 +217,7 @@ export function TosafotPanel({ entry, state, change, initial, goTosafot }: Props
   return (
     <section className="tosafotPanel" aria-label="תוספות">
       <div className="tosafotProgress">
-        <span>העמקה לבחירה · דף {pageName(entry.ref).split(' ')[0]}</span>
+        <span>העמקה אופציונלית · דף {pageName(entry.ref).split(' ')[0]}</span>
         <span aria-live="polite">
           {total} מתוך {all.length} נלמדו
         </span>

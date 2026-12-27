@@ -54,6 +54,7 @@ async function check(width) {
   }
 
   await page.goto(url)
+  await page.locator('.continueStudy').click()
   await tab.waitFor()
   await page.evaluate(() => document.fonts.ready)
   assert.ok(await tab.evaluate((el) => el.classList.contains('hasTosafot')))
@@ -102,7 +103,9 @@ async function check(width) {
   assert.deepEqual((await state()).tosafotDone, [])
 
   // A passage without its own commentary still leads to the sugya and page.
+  await page.locator('.markDone').click()
   await page.locator('.next').click()
+  await page.locator('.markDone').click()
   await page.locator('.next').click()
   assert.ok(!(await tab.evaluate((el) => el.classList.contains('hasTosafot'))))
   await tab.click()

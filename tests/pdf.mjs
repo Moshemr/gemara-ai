@@ -261,6 +261,7 @@ try {
     return route.abort()
   })
   await portable.goto(url)
+  await portable.locator('.continueStudy').click()
   await portable.locator('.printOpen').waitFor()
   assert.deepEqual(requested, [])
   await portable.locator('.printOpen').click()

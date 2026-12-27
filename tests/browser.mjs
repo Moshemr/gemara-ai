@@ -43,6 +43,7 @@ try {
     })
   }
   await page.goto(url)
+  await page.locator('.continueStudy').click()
   await page.waitForSelector('.reader')
   await page.evaluate(() => document.fonts.ready)
   assert.equal(await text('footer .dedication'), 'לעילוי נשמת יפה בת דבורה ז״ל ורחמים בן ממה ז״ל')
@@ -167,6 +168,7 @@ try {
     await btn('רש״י').click()
     assert.equal(await el('.rashi p').count(), s.comments.length)
     await layout('Rashi ' + s.id)
+    await click('.markDone')
     await click('.next')
     if (s.id === '4b.24') await btn('לדף ה׳').click()
   }

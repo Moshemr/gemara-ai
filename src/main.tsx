@@ -1,9 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { brand, dedication, slogan } from './brand.ts'
 import { tosafot } from './data/megillah/tosafot.ts'
 import { createRoot } from 'react-dom/client'
 import {
   BookOpen,
+  Ellipsis,
+  ArchiveRestore,
+  CheckCircle2,
+  Printer,
+  Settings,
   NotebookPen,
   Map,
   RotateCcw,
@@ -29,7 +34,7 @@ import { Panels, type Panel } from './features/Panels.tsx'
 import { Visuals } from './features/Visuals.tsx'
 import { LessonSummary } from './features/Summary.tsx'
 import { Reader } from './features/Reader.tsx'
-import { useProgress, type Change } from './utils/state.ts'
+import { useProgress, toggle as flip, isStep, type Change } from './utils/state.ts'
 import { Share } from './features/Share.tsx'
 import { Print, PrintButton } from './features/Print.tsx'
 import { resolveTarget, type Scope } from './utils/sharing.ts'
@@ -44,6 +49,42 @@ import './styles/study.css'
 import { Havruta } from './room/Havruta.tsx'
 import { invitation } from './room/connection.ts'
 
+import { Home } from './features/Home.tsx'
+import { Install, InstallButton } from './features/Install.tsx'
+import { PanelNavigation } from './components/ui.tsx'
+import { UnclearButton } from './features/Review.tsx'
+import { topicFor } from './data/megillah/concepts.ts'
+import './styles/lessonApp.css'
+import './styles/shell.css'
+
+const portable = document.documentElement.hasAttribute('data-portable')
+const routePanel = () => {
+  const path = location.hash.slice(1).split('/')[0]
+  return (
+    [
+      'map',
+      'notes',
+      'backup',
+      'review',
+      'unclear',
+      'timeline',
+      'concepts',
+      'settings',
+      'search',
+      'full',
+      'page',
+      'sources',
+      'finish',
+    ] as Panel[]
+  ).find((p) => p === path)
+}
+function hasStarted() {
+  try {
+    return localStorage.getItem('gemara.started') === 'yes'
+  } catch {
+    return false
+  }
+}
 const navigation = [
   ['לימוד', BookOpen, null],
   ['מפת המסכת', Map, 'map'],
@@ -71,7 +112,7 @@ function App() {
     function followInvite() {
       const next = invitation()
       if (next && room === null) {
-        open(null)
+        setPanel(null)
         toggle(false)
         showPrint(false)
         setRoom(next)
@@ -89,8 +130,8 @@ function App() {
   const [printing, showPrint] = useState(
     () => location.hash === '#print' && (!incoming || incoming.scope === 'step'),
   )
-  const [panel, open] = useState<Panel | null>(
-    incoming?.scope === 'lesson' ? 'full' : incoming?.scope === 'daf' ? 'map' : null,
+  const [panel, setPanel] = useState<Panel | null>(
+    routePanel() ?? (incoming?.scope === 'lesson' ? 'full' : incoming?.scope === 'daf' ? 'map' : null),
   )
   useEffect(() => {
     if (incoming && incoming.scope !== 'step') return
@@ -100,10 +141,151 @@ function App() {
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [incoming])
+  const [home, setHome] = useState(
+    () =>
+      !incoming &&
+      !location.hash.startsWith('#study') &&
+      location.hash !== '#print' &&
+      !invitation() &&
+      !history.state?.study,
+  )
+  const [started, setStarted] = useState(
+    () =>
+      hasStarted() ||
+      state.current !== steps[0].id ||
+      !!(
+        state.done.length ||
+        state.saved.length ||
+        state.review.length ||
+        state.unclear.length ||
+        state.tosafotDone.length ||
+        state.manualDafim.length ||
+        Object.keys(state.notes).length
+      ),
+  )
+  const [visited, visit] = useState(!home)
+  const [era, setEra] = useState<string>()
+  const lastStudyScroll = useRef(0)
+  const drawer = useRef<HTMLDialogElement>(null)
+  const touch = useRef(0)
+  const [menu, toggle] = useState(false)
+  useEffect(() => {
+    if (!menu) return
+    const node = drawer.current!
+    node.showModal()
+    return () => node.close()
+  }, [menu])
+  function saveRoute() {
+    history.replaceState(
+      {
+        ...history.state,
+        study: !home,
+        position: state.current,
+        turn,
+        y: scrollY,
+        panelY: document.querySelector('.appPanel[open]')?.scrollTop,
+      },
+      '',
+    )
+    if (!home && !panel) lastStudyScroll.current = scrollY
+  }
+  function writeRoute(hash: string, study: boolean, position: string, replace = false) {
+    const path =
+      incoming && (!study || (hash === '#study' && position !== state.current)) ? '/' : location.pathname
+    const destination = (portable ? '' : path + location.search) + hash
+    if (location.hash === hash && !replace && position === history.state?.position) return
+    saveRoute()
+    const panelOrigin =
+      !replace && !panel && hash !== '#study' && hash !== '' ? location.hash || '#home' : undefined
+    history[replace ? 'replaceState' : 'pushState'](
+      { study, position, panelOrigin, turn: position === state.current ? turn : 0 },
+      '',
+      destination || location.pathname,
+    )
+  }
+  function open(value: Panel | null) {
+    toggle(false)
+    if (value === 'timeline') setEra(undefined)
+    if (value !== null && value !== 'note') writeRoute('#' + value, !home, state.current)
+    if (!value && routePanel()) {
+      if (
+        history.state?.panelOrigin === (home ? '#home' : '#study') &&
+        history.state?.position === state.current
+      ) {
+        history.back()
+      } else writeRoute(home ? '' : '#study', !home, state.current, true)
+    }
+    setPanel(value)
+  }
+  function learn() {
+    toggle(false)
+    setPanel(null)
+    if (!home) {
+      if (panel) open(null)
+      return
+    }
+    writeRoute('#study', true, state.current, !!panel)
+    setHome(false)
+    visit(true)
+    requestAnimationFrame(() => window.scrollTo(0, lastStudyScroll.current))
+  }
+  function toHome() {
+    setPanel(null)
+    toggle(false)
+    if (!home || panel) writeRoute('', false, state.current, !!panel)
+    setHome(true)
+    setIncoming(undefined)
+    window.scrollTo(0, 0)
+  }
+  useEffect(() => {
+    if (home || incoming || room !== null) return
+    setStarted(true)
+    try {
+      localStorage.setItem('gemara.started', 'yes')
+    } catch {
+      /* private mode */
+    }
+  }, [home, incoming, room])
+  useEffect(() => {
+    if (room !== null) return
+    function restore() {
+      if (invitation()) return
+      const snapshot = history.state
+      const shared = resolveTarget(location.pathname)
+      const target = routePanel()
+      const view =
+        !!shared ||
+        location.hash === '#study' ||
+        location.hash === '#print' ||
+        (!!target && !!snapshot?.study)
+      setHome(!view)
+      if (view) visit(true)
+      setIncoming(shared)
+      setPanel(target ?? (shared?.scope === 'lesson' ? 'full' : shared?.scope === 'daf' ? 'map' : null))
+      showFlow(false)
+      showTopic(null)
+      share(null)
+      toggle(false)
+      showPrint(location.hash === '#print')
+      if (view && isStep(snapshot?.position) && !shared && snapshot.position !== state.current) {
+        update({ current: snapshot.position })
+        setReading(undefined)
+      }
+      if (typeof snapshot?.turn === 'number') selectTurn(snapshot.turn)
+      requestAnimationFrame(() => {
+        window.scrollTo(0, snapshot?.y ?? 0)
+        const body = document.querySelector('.appPanel[open]')
+        if (body && typeof snapshot?.panelY === 'number') body.scrollTop = snapshot.panelY
+      })
+    }
+    history.scrollRestoration = 'manual'
+    window.addEventListener('popstate', restore)
+    return () => window.removeEventListener('popstate', restore)
+  }, [room, state.current])
   // Visiting a shared link should not move an existing reader's saved place.
   const change: Change = (patch) => {
     if (incoming && patch.current) {
-      history.replaceState(null, '', '/')
+      history.replaceState({ study: true, position: patch.current }, '', '/#study')
       setIncoming(undefined)
     }
     if (patch.current || patch.mode) {
@@ -112,7 +294,7 @@ function App() {
     }
     update(patch)
   }
-  const [menu, toggle] = useState(false)
+
   const pos = steps.findIndex((e) => e.id === (incoming?.entry.id ?? state.current))
   const entry = steps[pos],
     { lesson, unit, index, id } = entry
@@ -134,26 +316,32 @@ function App() {
     })
   }
   function go(target: string) {
-    open(null)
+    if (incoming) setIncoming(undefined)
+    writeRoute('#study', true, target)
+    setPanel(null)
+    setHome(false)
+    visit(true)
+    lastStudyScroll.current = 0
     change({ current: target })
     window.scrollTo(0, 0)
   }
   function goTosafot(commentId: string) {
     const item = tosafot.find((t) => t.id === commentId)
     if (!item) return
-    open(null)
-    change({ current: item.stepId, explain: true })
+    go(item.stepId)
+    change({ explain: true })
     setReading({ id: commentId, visit: (reading?.visit ?? 0) + 1 })
   }
   function advance() {
-    if (!state.done.includes(id)) change({ done: [...state.done, id] })
     if (endOfDaf) open('finish')
     else go(steps[pos + 1].id)
   }
   useEffect(() => {
     if (room !== null) return
-    document.title = lesson.title + ' | מגילה ' + pageName(entry.ref) + ' · ' + brand
-  }, [entry, room])
+    document.title = home
+      ? brand + ' · מסכת מגילה'
+      : lesson.title + ' | מגילה ' + pageName(entry.ref) + ' · ' + brand
+  }, [entry, room, home])
   useEffect(() => {
     function escape(e: KeyboardEvent) {
       if (e.key === 'Escape') toggle(false)
@@ -170,14 +358,81 @@ function App() {
         change={update}
         compact={compact}
         exit={() => {
-          history.replaceState(null, '', location.pathname + location.search)
+          history.replaceState(
+            { study: !home },
+            '',
+            location.pathname + location.search + (home ? '' : '#study'),
+          )
           setRoom(null)
-          window.scrollTo(0, 0)
+          requestAnimationFrame(() => window.scrollTo(0, home ? 0 : lastStudyScroll.current))
         }}
       />
     )
+  function roomStart() {
+    if (!home) lastStudyScroll.current = scrollY
+    toggle(false)
+    setPanel(null)
+    if (!navigator.onLine) {
+      setRoom('offline')
+      return
+    }
+    setRoom('')
+  }
+  const bottom = compact && (
+    <nav className="bottomNav" aria-label="ניווט תחתון">
+      <button
+        aria-current={!panel ? 'page' : undefined}
+        onClick={() => (panel ? learn() : home ? learn() : toHome())}
+      >
+        <BookOpen />
+        לימוד
+      </button>
+      <button aria-current={panel === 'map' ? 'page' : undefined} onClick={() => open('map')}>
+        <Map />
+        מפה
+      </button>
+      {!portable && (
+        <button onClick={roomStart}>
+          <UsersRound />
+          חברותא
+        </button>
+      )}
+      <button
+        aria-current={
+          panel === 'notes' || panel === 'review' || panel === 'unclear' ? 'page' : undefined
+        }
+        onClick={() => open('notes')}
+      >
+        <NotebookPen />
+        מחברת
+      </button>
+      <button
+        aria-current={panel === 'timeline' || panel === 'concepts' ? 'page' : undefined}
+        onClick={() => {
+          if (panel) {
+            writeRoute(home ? '' : '#study', !home, state.current, true)
+            setPanel(null)
+          }
+          toggle(true)
+        }}
+      >
+        <Ellipsis />
+        עוד
+      </button>
+    </nav>
+  )
   return (
-    <div className={'app size' + state.size} data-mode={mode}>
+    <div className={'app size' + state.size + (home ? ' homeApp' : ' studyApp')} data-mode={mode}>
+      <a
+        className="skipLink"
+        href={home ? '#home' : '#study'}
+        onClick={(e) => {
+          e.preventDefault()
+          document.getElementById(home ? 'home' : 'study')?.focus()
+        }}
+      >
+        דילוג לתוכן
+      </a>
       <header>
         <div className="wrap top">
           <button
@@ -192,13 +447,13 @@ function App() {
             className="brand"
             onClick={() => {
               toggle(false)
-              go(id)
+              toHome()
             }}
           >
             <img src="/book.svg" alt="" />
             <span className="brandText">
               <span className="brandName">{brand}</span>
-              <small>{slogan}</small>
+              <small>{home ? 'תלמוד בבלי · מסכת מגילה' : slogan}</small>
             </span>
           </button>
           <nav aria-label="תפריט ראשי">
@@ -208,7 +463,7 @@ function App() {
                 aria-current={target === null ? 'page' : undefined}
                 onClick={() => {
                   toggle(false)
-                  target ? open(target) : go(id)
+                  target ? open(target) : learn()
                 }}
               >
                 <Icon />
@@ -241,8 +496,8 @@ function App() {
                 open('settings')
               }}
             >
-              <span>
-                א<small>א</small>
+              <span aria-hidden="true" className="fontGlyph">
+                <small />
               </span>{' '}
               <span>תצוגה</span>
               <ChevronDown />
@@ -251,7 +506,16 @@ function App() {
         </div>
       </header>
       {menu && (
-        <div className="sideDrawer" role="dialog" aria-label="תפריט צדדי">
+        <dialog
+          ref={drawer}
+          className="sideDrawer"
+          aria-label="תפריט צדדי"
+          onCancel={() => toggle(false)}
+          onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
+          onTouchEnd={(e) => {
+            if (e.changedTouches[0].clientX - touch.current > 85) toggle(false)
+          }}
+        >
           <div className="drawerBackdrop" onClick={() => toggle(false)} />
           <aside>
             <button className="drawerClose" aria-label="סגירת תפריט" onClick={() => toggle(false)}>
@@ -264,7 +528,7 @@ function App() {
               <button
                 onClick={() => {
                   toggle(false)
-                  go(id)
+                  learn()
                 }}
               >
                 <BookOpen aria-hidden="true" /> לימוד
@@ -273,7 +537,7 @@ function App() {
                 <button
                   onClick={() => {
                     toggle(false)
-                    setRoom('')
+                    roomStart()
                   }}
                 >
                   <UsersRound aria-hidden="true" /> חברותא
@@ -320,110 +584,156 @@ function App() {
               >
                 <Waypoints aria-hidden="true" /> ציר הזמן
               </button>
+              <button
+                onClick={() => {
+                  toggle(false)
+                  showPrint(true)
+                }}
+              >
+                <Printer />
+                הדפסה לשבת
+              </button>
+              <button onClick={() => open('backup')}>
+                <ArchiveRestore />
+                גיבוי ושחזור
+              </button>
+              <button onClick={() => open('settings')}>
+                <Settings />
+                הגדרות תצוגה
+              </button>
+              <InstallButton />
             </nav>
           </aside>
-        </div>
+        </dialog>
       )}
-      <main className="wrap">
-        {error && <p role="alert">אין גישה לאחסון המקומי. השינויים יישמרו רק עד לרענון הדף.</p>}
-        <div className="intro">
-          <div>
-            <div className="breadcrumbs flex">
-              <button onClick={() => open('map')} aria-label="מסכת מגילה">
-                <span>
-                  <span className="tractateLabel">מסכת </span>מגילה
-                </span>
-              </button>
-              <ChevronLeft />
-              <button onClick={() => open('page')}>
-                דף {pageName(entry.ref)} <ChevronDown />
-              </button>
-              <i />
-              <button onClick={() => open('map')}>
-                סוגיה {unit + 1} מתוך {lessons.length}
-              </button>
+      <Install completed={state.done.length} safe={home && !menu && !panel && !printing && !sharing} />
+      {home && <Home state={state} entry={entry} started={started} learn={learn} open={open} />}
+      {visited && (
+        <main id="study" tabIndex={-1} hidden={home} className="wrap">
+          {error && <p role="alert">אין גישה לאחסון המקומי. השינויים יישמרו רק עד לרענון הדף.</p>}
+          <div className="intro">
+            <div>
+              <div className="breadcrumbs flex">
+                <button onClick={() => open('map')} aria-label="מסכת מגילה">
+                  <span>
+                    <span className="tractateLabel">מסכת </span>מגילה
+                  </span>
+                </button>
+                <ChevronLeft />
+                <button onClick={() => open('page')}>
+                  דף {pageName(entry.ref)} <ChevronDown />
+                </button>
+                <i />
+                <button onClick={() => open('map')}>
+                  סוגיה {unit + 1} מתוך {lessons.length}
+                </button>
+              </div>
+              <h1>{lesson.title}</h1>
+              {mode === 'guided' && (
+                <p className="guideQuestion">
+                  <CircleHelp aria-label="שאלת הסוגיה" />
+                  {guide.question}
+                </p>
+              )}
             </div>
-            <h1>{lesson.title}</h1>
-            {mode === 'guided' && (
-              <p className="guideQuestion">
-                <CircleHelp aria-label="שאלת הסוגיה" />
-                {guide.question}
-              </p>
-            )}
+            <div className="introLinks">
+              <button className="secondary flowOpen" onClick={() => showFlow(true)}>
+                <Waypoints />
+                מהלך הסוגיה
+              </button>
+              <button className="secondary whole" onClick={() => open('full')}>
+                <ScrollText />
+                הסוגיה המלאה
+              </button>
+              <PrintButton open={() => showPrint(true)} />
+            </div>
           </div>
-          <div className="introLinks">
-            <button className="secondary flowOpen" onClick={() => showFlow(true)}>
+          <div className="stepRow" aria-live="polite">
+            <button
+              className="progress"
+              aria-haspopup="dialog"
+              aria-label={'מהלך הסוגיה, שלב ' + (index + 1) + ' מתוך ' + lesson.steps.length}
+              onClick={() => showFlow(true)}
+            >
               <Waypoints />
-              מהלך הסוגיה
+              <span>
+                שלב {index + 1} מתוך {lesson.steps.length}
+              </span>
+              <i aria-hidden="true" />
+              <b>מהלך הסוגיה</b>
+              <ChevronDown />
             </button>
-            <button className="secondary whole" onClick={() => open('full')}>
-              <ScrollText />
-              הסוגיה המלאה
-            </button>
-            <PrintButton open={() => showPrint(true)} />
+            <progress aria-label="מיקום בסוגיה" max={lesson.steps.length} value={index + 1} />
           </div>
-        </div>
-        <div className="workspace" key={id + mode}>
-          <Reader
-            key={reading?.visit}
-            initialTosafot={reading?.id}
-            goTosafot={goTosafot}
-            entry={entry}
-            state={state}
-            change={change}
-            note={() => open('note')}
-            share={() => share({ scope: 'step', entry })}
-            origin={() => open('sources')}
-            active={active}
-            select={selectTurn}
-            more={showTopic}
-            compact={compact}
-          />
-          {!compact && mode !== 'independent' && (
-            <aside className="card visual" aria-label="המחשה">
-              <Visuals entry={entry} turnIndex={active} compact={false} />
-            </aside>
-          )}
-        </div>
-        {last && <LessonSummary lesson={lesson} finish={endOfDaf ? () => open('finish') : undefined} />}
-        <div className="controls">
-          <button className="secondary prev" disabled={pos === 0} onClick={() => go(steps[pos - 1].id)}>
-            <ArrowRight />
-            הקודם
-          </button>
-          <button
-            className="progress"
-            aria-haspopup="dialog"
-            aria-label={'מהלך הסוגיה, שלב ' + (index + 1) + ' מתוך ' + lesson.steps.length}
-            onClick={() => showFlow(true)}
-          >
-            <Waypoints />
-            <span>
-              שלב {index + 1} מתוך {lesson.steps.length}
-            </span>
-            <i aria-hidden="true" />
-            <b>מהלך הסוגיה</b>
-            <ChevronDown />
-          </button>
-          <button className="primary next" onClick={advance}>
-            {endOfDaf ? (
-              <>
-                סיום הדף
-                <Check />
-              </>
-            ) : (
-              <>
-                {steps[pos + 1].ref.split('.')[0] !== entry.ref.split('.')[0]
-                  ? 'לדף ' + pageName(steps[pos + 1].ref)
-                  : last
-                    ? 'לסוגיה הבאה'
-                    : 'השלב הבא'}
-                <ArrowLeft />
-              </>
+          <div className="workspace" key={id + mode}>
+            <Reader
+              visible={!home && !panel && !menu && !printing && !sharing && !flow && topic === null}
+              key={reading?.visit}
+              initialTosafot={reading?.id}
+              goTosafot={goTosafot}
+              entry={entry}
+              state={state}
+              change={change}
+              note={() => open('note')}
+              share={() => share({ scope: 'step', entry })}
+              origin={() => open('sources')}
+              active={active}
+              select={selectTurn}
+              more={showTopic}
+              compact={compact}
+            />
+            {!compact && mode !== 'independent' && (
+              <aside className="card visual" aria-label="המחשה">
+                <Visuals entry={entry} turnIndex={active} compact={false} />
+              </aside>
             )}
-          </button>
-        </div>
-      </main>
+          </div>
+          {last && (
+            <LessonSummary lesson={lesson} finish={endOfDaf ? () => open('finish') : undefined} />
+          )}
+          <div className="controls">
+            <button
+              className="secondary prev"
+              disabled={pos === 0}
+              onClick={() => go(steps[pos - 1].id)}
+            >
+              <ArrowRight />
+              הקודם
+            </button>
+            <button
+              className="markDone"
+              aria-pressed={state.done.includes(id)}
+              aria-label="הושלם"
+              title="סימון השלב כנלמד או ביטול הסימון"
+              onClick={() => change({ done: flip(state.done, id) })}
+            >
+              <CheckCircle2 />
+              הושלם
+            </button>
+            <div className="studyReview">
+              <UnclearButton id={id} state={state} change={change} />
+            </div>
+            <button className="primary next" onClick={advance}>
+              {endOfDaf ? (
+                <>
+                  סיום הדף
+                  <Check />
+                </>
+              ) : (
+                <>
+                  {steps[pos + 1].ref.split('.')[0] !== entry.ref.split('.')[0]
+                    ? 'לדף ' + pageName(steps[pos + 1].ref)
+                    : last
+                      ? 'לסוגיה הבאה'
+                      : 'לשלב הבא'}
+                  <ArrowLeft />
+                </>
+              )}
+            </button>
+          </div>
+        </main>
+      )}
+      {!panel && !menu && bottom}
       <footer className="wrap">
         <p className="dedication">
           <svg aria-hidden="true" width="14" height="19" viewBox="0 0 18 24" fill="none">
@@ -468,9 +778,9 @@ function App() {
           initial={topic}
           onJump={go}
           onTimeline={(period) => {
-            sessionStorage.setItem('timelineEra', period)
             showTopic(null)
             open('timeline')
+            setEra(period)
           }}
           close={() => showTopic(null)}
         />
@@ -499,18 +809,21 @@ function App() {
       )}
       {sharing && <Share entry={sharing.entry} initial={sharing.scope} close={() => share(null)} />}
       {panel && (
-        <Panels
-          key={panel}
-          panel={panel}
-          goTosafot={goTosafot}
-          share={(scope, target = entry) => share({ scope, entry: target })}
-          entry={entry}
-          open={open}
-          state={state}
-          change={change}
-          error={error}
-          go={go}
-        />
+        <PanelNavigation.Provider value={bottom}>
+          <Panels
+            timelineEra={era ?? topicFor(entry, guide.turns[active]?.speaker, active)?.period}
+            key={panel}
+            panel={panel}
+            goTosafot={goTosafot}
+            share={(scope, target = entry) => share({ scope, entry: target })}
+            entry={entry}
+            open={open}
+            state={state}
+            change={change}
+            error={error}
+            go={go}
+          />
+        </PanelNavigation.Provider>
       )}
     </div>
   )
