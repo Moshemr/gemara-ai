@@ -169,7 +169,7 @@ export function Concepts({
   visible.sort((a, b) => a.name.localeCompare(b.name, 'he'))
 
   return (
-    <Modal title={central ? 'מושגי יסוד' : 'מושגי הדף'} close={close}>
+    <Modal sheet={!central} title={central ? 'מושגי יסוד' : 'מושגי הדף'} close={close}>
       <div className="conceptBook" ref={book}>
         {print ? (
           <ConceptPrint entry={entry} index={index} visible={samples} back={() => preview(false)} />

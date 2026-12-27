@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import {
   BookOpen,
   Ellipsis,
+  ArchiveRestore,
   CheckCircle2,
   Printer,
   Settings,
@@ -63,6 +64,7 @@ const routePanel = () => {
     [
       'map',
       'notes',
+      'backup',
       'review',
       'unclear',
       'timeline',
@@ -181,7 +183,7 @@ function App() {
         position: state.current,
         turn,
         y: scrollY,
-        panelY: document.querySelector('.appPanel[open] .modalBody')?.scrollTop,
+        panelY: document.querySelector('.appPanel[open]')?.scrollTop,
       },
       '',
     )
@@ -272,7 +274,7 @@ function App() {
       if (typeof snapshot?.turn === 'number') selectTurn(snapshot.turn)
       requestAnimationFrame(() => {
         window.scrollTo(0, snapshot?.y ?? 0)
-        const body = document.querySelector('.appPanel[open] .modalBody')
+        const body = document.querySelector('.appPanel[open]')
         if (body && typeof snapshot?.panelY === 'number') body.scrollTop = snapshot.panelY
       })
     }
@@ -590,6 +592,10 @@ function App() {
               >
                 <Printer />
                 הדפסה לשבת
+              </button>
+              <button onClick={() => open('backup')}>
+                <ArchiveRestore />
+                גיבוי ושחזור
               </button>
               <button onClick={() => open('settings')}>
                 <Settings />

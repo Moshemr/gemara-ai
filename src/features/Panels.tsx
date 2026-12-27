@@ -3,6 +3,7 @@ import { tosafot } from '../data/megillah/tosafot.ts'
 import { ShareButton } from './Share.tsx'
 import { type Scope } from '../utils/sharing.ts'
 import { Notebook } from './Notebook.tsx'
+import { Backup } from './Backup.tsx'
 import { Review } from './Review.tsx'
 import { UnclearPrint } from './Print.tsx'
 import { label } from '../utils/labels.ts'
@@ -39,6 +40,7 @@ import { Concepts } from './Concepts.tsx'
 const headings = {
   map: 'מפת המסכת',
   notes: 'המחברת שלי',
+  backup: 'גיבוי ושחזור',
   review: 'חזרה על הלימוד',
   unclear: 'חזרה על הלימוד',
   note: 'הערה אישית',
@@ -480,6 +482,7 @@ export function Panels({
           <LessonSummary lesson={entry.lesson} />
         </>
       )}
+      {panel === 'backup' && <Backup state={state} change={change} />}
       {panel === 'notes' && (
         <Notebook
           goTosafot={goTosafot}
