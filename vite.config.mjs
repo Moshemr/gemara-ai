@@ -10,7 +10,22 @@ export default defineConfig({
     {
       name: 'study-metadata',
       transformIndexHtml() {
-        return [{ tag: 'link', attrs: { rel: 'canonical', href: origin + studyPath } }]
+        // These files are generated after Vite runs. Inject their final URLs once
+        // so dev, the built reader and deep share pages use the same install links.
+        const links = [
+          { rel: 'canonical', href: origin + studyPath },
+          {
+            rel: 'icon',
+            href: studyPath + 'favicon.ico',
+            type: 'image/x-icon',
+            sizes: '16x16 32x32 48x48',
+          },
+          { rel: 'icon', href: studyPath + 'favicon-16x16.png', type: 'image/png', sizes: '16x16' },
+          { rel: 'icon', href: studyPath + 'favicon-32x32.png', type: 'image/png', sizes: '32x32' },
+          { rel: 'manifest', href: studyPath + 'manifest.webmanifest' },
+          { rel: 'apple-touch-icon', href: studyPath + 'book-apple-touch-icon.png', sizes: '180x180' },
+        ]
+        return links.map((attrs) => ({ tag: 'link', attrs }))
       },
     },
     {
