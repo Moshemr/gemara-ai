@@ -26,6 +26,8 @@ try {
     const request = route.request()
     const dest = new URL(request.url())
     if (dest.origin === url.origin || dest.protocol === 'data:') return route.continue()
+    // Negishot accessibility widget: allow its script, panel calls and fonts.
+    if (['https://negishot.co.il', 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://cdn.jsdelivr.net', 'https://media.getmood.io'].includes(dest.origin)) return route.continue()
     if (dest.href === expectedNavigation && request.isNavigationRequest()) {
       return route.fulfill({ contentType: 'text/html', body: '<title>External destination</title>' })
     }
