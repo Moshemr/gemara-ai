@@ -317,6 +317,12 @@ main[hidden] {
 .stepRow progress::-moz-progress-bar {
   background: #b38229;
 }
+.localNotice {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 16px;
+  color: #485972;
+}
 .continueStudy {
   display: flex;
   width: 100%;
@@ -687,13 +693,6 @@ main[hidden] {
   width: 48px;
   height: 48px;
 }
-.app footer {
-  color: #536070;
-}
-.app .rights small {
-  color: #56616d;
-  opacity: 1;
-}
 .app button:active {
   filter: brightness(0.94);
 }
@@ -947,9 +946,6 @@ main[hidden] {
   .studyApp .stepRow .progress {
     font-size: 0.9rem;
     min-height: 44px;
-  }
-  .studyApp footer {
-    padding-bottom: 78px;
   }
   .studyApp .top .menu {
     width: 48px;

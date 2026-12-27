@@ -3,6 +3,7 @@
 <head>
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <meta name="negishot" content="https://negishot.co.il/cdn/widget.php?code=NGS_0A8907D5C013">
  <link rel="icon" href="/favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
  <link rel="icon" href="/favicon-16x16.png" type="image/png" sizes="16x16">
  <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">
@@ -11,6 +12,25 @@
  <link rel="stylesheet" href="/design.css">
 </head>
 <body><!--BODY-->
+<button hidden id="widgetLauncher" type="button" aria-label="הגדרות נגישות" title="הגדרות נגישות">
+ <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+  <circle cx="12" cy="4" r="2" fill="currentColor" stroke="none"/>
+  <path d="M4 8Q12 10 20 8M12 9V14M8 21L12 14L16 21"/>
+ </svg>
+</button>
+<dialog id="widgetDialog" aria-labelledby="widgetTitle" aria-describedby="widgetInfo">
+ <h2 id="widgetTitle">כלי הנגישות של <bdi>Negishot</bdi></h2>
+ <div id="widgetInfo">
+  <p>התוסף מאפשר להתאים את גודל הטקסט, הצבעים והניגודיות. אפשר להשתמש באתר גם בלעדיו.</p>
+  <p>בהפעלה ייטען קוד חיצוני שיכול לגשת לאחסון המשותף עם אפליקציית הלימוד. ספקי התוסף והגופנים יקבלו כתובת IP ופרטי דפדפן. בזמן השימוש יישלחו ל־Negishot מזהה ופרטים על הכלים שבחרתם.</p>
+  <p>האישור, המזהה וההעדפות נשמרים בדפדפן עד למחיקה. עוגיית ההעדפות נשמרת ל־30 יום. אפשר לכבות את התוסף ולמחוק את נתוניו דרך ״הגדרות נגישות״ בתחתית העמוד.</p>
+ </div>
+ <p hidden id="widgetDisable">כיבוי התוסף ימחק את האישור, המזהה והעדפות התוסף מהדפדפן ויטען את העמוד מחדש. נתוני הלימוד יישמרו.</p>
+ <p id="widgetError" role="alert"></p>
+ <div class="widgetActions">
+  <button type="button" id="widgetCancel" autofocus>ביטול</button>
+  <button type="button" id="widgetToggle">הפעלת התוסף</button>
+ </div>
+</dialog>
 <script type="module" src="/site.js"></script>
-<script src="https://negishot.co.il/cdn/widget.php?code=NGS_0A8907D5C013" defer></script>
 </body></html>

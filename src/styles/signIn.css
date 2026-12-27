@@ -39,8 +39,10 @@
 .scopeMarks summary {
   min-height: 44px;
 }
-.signIn small button {
-  display: inline;
+.signIn small a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
   text-decoration: underline;
   color: var(--navy-700);
   font-weight: 600;

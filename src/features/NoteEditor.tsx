@@ -48,8 +48,7 @@ export function NoteEditor({ id, state, change, error, close }: Props) {
       pinned: next.pinned,
       updatedAt: Date.now(),
     }
-    const extended =
-      meta || details.title || details.tags.length || details.pinned || change.importBackup
+    const extended = meta || details.title || details.tags.length || details.pinned || change.account
     change({
       [field]: { ...state[field], [id]: body },
       ...(extended ? { noteMeta: { ...state.noteMeta, [id]: details } } : {}),

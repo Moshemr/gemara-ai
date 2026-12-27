@@ -1,0 +1,43 @@
+{
+  "Megillah": {
+    "source": "https://www.sefaria.org/Megillah.4a?lang=he",
+    "references": [
+      "Megillah.3b",
+      "Megillah.4a",
+      "Megillah.4b",
+      "Megillah.5a",
+      "Megillah.5b",
+      "Megillah.6a"
+    ],
+    "edition": "William Davidson Edition - Vocalized Aramaic",
+    "license": "CC-BY-NC",
+    "file": "texts.json",
+    "retrievedOn": null
+  },
+  "Rashi_on_Megillah": {
+    "source": "https://www.sefaria.org/Rashi_on_Megillah.4a?lang=he",
+    "references": [
+      "Rashi_on_Megillah.4a",
+      "Rashi_on_Megillah.4b",
+      "Rashi_on_Megillah.5a",
+      "Rashi_on_Megillah.5b"
+    ],
+    "edition": "Vilna Edition",
+    "license": "Public Domain",
+    "file": "texts.json",
+    "retrievedOn": null
+  },
+  "Tosafot_on_Megillah": {
+    "source": "https://www.sefaria.org/Tosafot_on_Megillah.4a?lang=he",
+    "references": [
+      "Tosafot_on_Megillah.4a",
+      "Tosafot_on_Megillah.4b",
+      "Tosafot_on_Megillah.5a",
+      "Tosafot_on_Megillah.5b"
+    ],
+    "edition": "Vilna Edition",
+    "license": "Public Domain",
+    "file": "tosafot.json",
+    "retrievedOn": null
+  }
+}

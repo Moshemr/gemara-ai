@@ -276,6 +276,8 @@ export function Panels({
   error,
   timelineEra,
 }: Props) {
+  // Keep an open editor anchored if another device moves or resets the reading position.
+  const [noteEntry] = useState(entry)
   const close = () => open(null)
   const [daf, selectDaf] = useState(entry.ref.split('.')[0].slice(0, -1))
   const currentSteps = steps.filter((s) => s.ref.split('.')[0].slice(0, -1) === daf)
@@ -491,8 +493,8 @@ export function Panels({
       {panel === 'sources' && <Sources entry={entry} />}
       {panel === 'note' && (
         <>
-          <p>{label(entry)}</p>
-          <NoteEditor id={entry.id} state={state} change={change} error={error} close={close} />
+          <p>{label(noteEntry)}</p>
+          <NoteEditor id={noteEntry.id} state={state} change={change} error={error} close={close} />
         </>
       )}
       {panel === 'settings' && (

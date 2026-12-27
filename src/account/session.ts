@@ -1,4 +1,12 @@
-import { initial, read, storageKey, type Change, type Progress } from '../utils/state.ts'
+import {
+  initial,
+  read,
+  resetProgress,
+  startedKey,
+  storageKey,
+  type Change,
+  type Progress,
+} from '../utils/state.ts'
 import { batch, changed, nameOf, preview, progress } from './records.ts'
 import type { Item, Personal, Snapshot } from './types.ts'
 
@@ -60,7 +68,9 @@ export function connect(
       if (saved[0]?.id !== receipt) throw new Error('Incomplete merge')
       merging = saved
     } else if (login && !keys.some((name) => name.startsWith(prefix) && name.endsWith('.merge'))) {
-      const source = changed(initial, read(), Date.now(), true)
+      const guest = read()
+      if (guest.error) summary = 'לא ניתן למזג את המחברת מהמכשיר בבטחה. העותק המקורי נשמר בדפדפן.'
+      const source = guest.error ? [] : changed(initial, guest.state, Date.now(), true)
       if (source.length) {
         localStorage.setItem(archive, JSON.stringify(source))
         localStorage.setItem(mergeKey, source[0].id)
@@ -173,37 +183,46 @@ export function connect(
 
   // Each write uses an immutable journal key. Another tab recovering this queue
   // cannot remove newer edits while a previous acknowledgement is in flight.
-  function saveQueue(next: Item[]) {
+  function saveQueue(next: Item[], reset = false) {
     const previous = journal
     const name = next.length ? queuePrefix + crypto.randomUUID() : undefined
     if (name) localStorage.setItem(name, JSON.stringify(next))
-    journal = name
-    if (previous) localStorage.removeItem(previous)
+    try {
+      if (reset) localStorage.removeItem(startedKey)
+      if (previous) localStorage.removeItem(previous)
+      journal = name
+    } catch (cause) {
+      if (name) localStorage.removeItem(name)
+      throw cause
+    }
   }
-  function change(patch: Partial<Progress>, importing = false) {
-    if (closed) return
-    const next = { ...state, ...patch }
+  const change: Change = (patch, action) => {
+    if (closed) return false
+    const next = action === 'reset' ? resetProgress(state) : { ...state, ...patch }
     timestamp = Math.max(timestamp + 1, Date.now())
     const edits = changed(state, next, timestamp)
-    if (edits.length) {
+    if (edits.length || action === 'reset') {
       const touched = new Set(edits.map(nameOf))
       const nextQueue = [...queue.filter((item) => !touched.has(nameOf(item))), ...edits]
       try {
-        saveQueue(nextQueue)
+        saveQueue(nextQueue, action === 'reset')
         error = false
-      } catch (cause) {
-        if (importing) throw cause
+      } catch {
+        // Keep the old state intact for reset/import unless the entire queue is durable.
+        if (action) return false
         error = true
       }
       queue = nextQueue
-      status = 'שומרים בחשבון…'
-      schedule(450)
+      if (queue.length) {
+        status = 'שומרים בחשבון…'
+        schedule(450)
+      }
     }
     state = next
     refresh()
+    return !error
   }
-  // Refuse an import if the complete recovery queue would not fit on this device.
-  change.importBackup = (data: Progress) => change(data, true)
+  change.account = true
 
   async function transfer(path: string, records: Item[]) {
     const remaining = [...records]
@@ -221,7 +240,8 @@ export function connect(
     // The guest may have continued learning elsewhere during an outage. Only
     // retire the exact source we sent, after acknowledgement of every chunk.
     if (localStorage.getItem(mergeKey) === merging[0].id) {
-      if (sameGuest(merging, read())) localStorage.removeItem(storageKey)
+      const guest = read()
+      if (!guest.error && sameGuest(merging, guest.state)) localStorage.removeItem(storageKey)
       localStorage.removeItem(mergeKey)
     }
     summary = 'הלימוד מהמכשיר מוזג לחשבון · ' + done + ' שלבים שהושלמו · ' + notes + ' הערות'

@@ -21,6 +21,7 @@ await build({
 const file = (path) => join(dir, path)
 const load = (path) => read(file(path), 'utf8')
 const home = load('index.html')
+const moduleScript = home.match(/<script type="module"[^>]*src="[^"]+"><\/script>/)[0]
 const imageNames = ['home', 'study', 'map', 'timeline', 'havruta']
 for (const id of imageNames) {
   const source = await loadImage(file('screens/' + id + '.webp'))
@@ -59,7 +60,8 @@ for (const id of Object.keys(documents)) {
     file(id + '/index.html'),
     layout(id)
       .replace('/design.css', css)
-      .replace(/<script type="module".*?<\/script>/g, ''),
+      .replace(/<script type="module".*?<\/script>/g, moduleScript)
+      .replace(/<link rel="preload" href="\/etching.svg"[^>]*>/, ''),
   )
 }
 const urls = [
@@ -72,7 +74,10 @@ write(
   file('sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => '<url><loc>' + u + '</loc></url>').join('')}</urlset>`,
 )
-write(file('robots.txt'), 'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ' + website + '/sitemap.xml\n')
+write(
+  file('robots.txt'),
+  'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ' + website + '/sitemap.xml\n',
+)
 const licenses = ['frank-ruhl-libre', 'heebo']
   .map((f) => read(join(root, '../node_modules/@fontsource-variable', f, 'LICENSE'), 'utf8'))
   .join('\n\n')
@@ -86,7 +91,9 @@ const pages = Object.entries(documents)
   .join('')
 const portable = home
   // The standalone offline file must not load the external accessibility widget.
-  .replace(/<script src="https:\/\/negishot\.co\.il[^>]*><\/script>/g, '')
+  .replace(/<meta name="negishot"[^>]*>/g, '')
+  .replace('class="sfBrand" href="/"', 'class="sfBrand" href="#top"')
+  .replace('href="/#story"', 'href="#story"')
   // Embed the vector book once instead of carrying each desktop icon in the offline file.
   .replace(/(?:<link rel="icon"[^>]*>\s*)+/, '<link rel="icon" href="/logo.svg" type="image/svg+xml">')
   .replace(

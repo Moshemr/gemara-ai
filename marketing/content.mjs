@@ -1,3 +1,8 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { SiteFooter } from '../src/components/SiteFooter.ts'
+import { support as email, manager } from '../src/siteInfo.ts'
+import { legalDocuments } from './legal.mjs'
 import { brand, dedication, slogan } from '../src/brand.ts'
 import { origin as website, studyPath } from '../src/urls.ts'
 import { icon, logo, flourish, star, engraving, stars } from './art.mjs'
@@ -18,7 +23,6 @@ const whatsapp = 'https://wa.me/?text=' + encodeURIComponent(invitation)
 export const app = website + studyPath
 export const trialPath = '/s/megillah/step/4a-5-1/'
 const trial = website + trialPath
-const email = 'support@ai-gemara.org'
 const contact = `<a href="mailto:${email}" dir="ltr">${email}</a>`
 const he = 'he'
 const theme = '#0B1F3A'
@@ -100,31 +104,10 @@ const faq = [
   ],
 ]
 export const documents = {
-  privacy: [
-    'פרטיות',
-    `<h2>באתר הזה</h2><p>אין צורך בחשבון ואין באתר השיווקי טופס הרשמה. לא מופעלים בו שירותי מדידה או מעקב פרסומי. תוסף הנגישות Negishot נטען משרתי negishot.co.il, ולכן כתובת ה־IP ופרטי הדפדפן מועברים אליו לצורך הצגת התוסף, וגופני התוסף עשויים להיטען מ־Google Fonts ומ־jsDelivr. שאר הגופנים והתמונות נטענים מהאתר עצמו. האתר מוגש דרך Cloudflare, שמעבדת נתוני תקשורת כגון כתובת IP לצורך מסירת הדפים ואבטחת השירות.</p>
- <h2>באפליקציית הלימוד</h2><p>ההתקדמות האישית, ההערות והסימונים נשמרים בדפדפן בכתובת של <a href="${app}">אפליקציית הלימוד</a>. ניקוי נתוני הדפדפן עלול למחוק אותם. לפני מעבר למכשיר אחר מומלץ לייצא גיבוי דרך המחברת ולשמור אותו במקום פרטי.</p>
- <h2>חברותא</h2><p>הכינוי שתבחרו בחדר יוצג למשתתפים. מצב הלימוד המשותף נשמר זמנית בשרת. נתוני החדר נמחקים בתוך 15 דקות מסיום השיעור ולכל המאוחר לאחר שש שעות. המחברת האישית וטיוטות התשובות נשארות במכשיר.</p>
- <h2>פנייה במייל</h2><p>כששולחים לנו הודעה מתקבלים כתובת השולח ותוכן הפנייה. לשאלות בנושא פרטיות אפשר לכתוב אל ${contact}.</p>`,
-  ],
-  accessibility: [
-    'נגישות',
-    `<p>המטרה שלנו היא לאפשר לכל אדם לקרוא, להבין ולהתחיל ללמוד בקצב שלו.</p>
- <h2>שימוש באתר</h2><p>בתחילת העמוד יש קישור לדילוג לתוכן. אפשר להשתמש במקש Tab למעבר בין הקישורים והכפתורים, ב־Enter להפעלה וב־Esc לסגירת תמונה מוגדלת או תפריט. ניתן להגדיל את הטקסט דרך הדפדפן.</p>
- <p>האתר תומך בכיוון כתיבה מימין לשמאל ובאפשרות להפחתת תנועה במכשיר. לתמונות הממשק הוספנו הסבר כתוב.</p>
- <h2>תוסף נגישות</h2><p>באתר מופעל תוסף הנגישות Negishot — נגישות לכולם. לחיצה על כפתור הנגישות פותחת כלים להגדלת טקסט, ניגודיות, הדגשת קישורים, קריאה בקול ועוד.</p>
- <h2>נתקלתם בקושי?</h2><p>משה ישמח לקבל דיווח בכתובת ${contact}. ציינו באיזה עמוד נתקלתם בקושי ובאיזה מכשיר ודפדפן השתמשתם.</p>`,
-  ],
-  sources: [
-    'מקורות וקרדיטים',
-    `<h2>המקור התורני</h2><p>נוסח הגמרא המנוקד מתוך <a href="https://www.sefaria.org/Megillah.4a?lang=he">מסכת מגילה בספריא</a>, מהדורת ויליאם דוידסון הדיגיטלית של תלמוד קורן נואֶה עם פירוש הרב עדין אבן־ישראל שטיינזלץ. הניקוד מאת דיקטה. השימוש כפוף לרישיון <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC</a> לשימוש לא מסחרי עם ייחוס.</p>
- <p><a href="https://www.sefaria.org/Rashi_on_Megillah.4a?lang=he">רש״י</a> ו<a href="https://www.sefaria.org/Tosafot_on_Megillah.4a?lang=he">תוספות</a> במהדורת וילנא בספריא הם בנחלת הכלל.</p>
- <h2>ביאורים והמחשות</h2><p>הביאורים, שאלות החזרה והאיורים באפליקציה נוצרו בסיוע בינה מלאכותית. הם מיועדים ללימוד ועשויים לכלול טעויות. אין לפסוק הלכה על פיהם.</p>
- <p>ההזמנה לשתף ולהפיץ מתייחסת לתוכן המקורי של המיזם. יש לשמור על רישיונות המקורות. הגופנים Frank Ruhl Libre ו־Heebo מופצים ברישיון <a href="https://openfontlicense.org/open-font-license-official-text/">SIL Open Font License</a>.</p>`,
-  ],
+  ...legalDocuments,
   contact: [
     'דיווח על טעות',
-    `<p>מצאתם טעות במקור, בביאור או בממשק? כתבו למשה בכתובת ${contact}.</p><p>כדי שנוכל לבדוק את הקטע הנכון, כדאי לציין את המסכת, הדף והשלב, לצרף קישור ולכתוב מה דורש תיקון. אין צורך לשלוח הערות אישיות או קובצי גיבוי.</p>
+    `<p>מצאתם טעות במקור, בביאור או בממשק? כתבו ל${manager} בכתובת ${contact}.</p><p>כדי שנוכל לבדוק את הקטע הנכון, כדאי לציין את המסכת, הדף והשלב, לצרף קישור ולכתוב מה דורש תיקון. אין צורך לשלוח הערות אישיות או קובצי גיבוי.</p>
  <a class="button primary" href="mailto:${email}?subject=${encodeURIComponent('דיווח על טעות בגמרא ברורה')}&amp;body=${encodeURIComponent('דף ושלב\n\nקישור לקטע\n\nמה דורש תיקון?\n')}">כתיבת הודעה ${icon('left')}</a>`,
   ],
 }
@@ -151,7 +134,7 @@ const questionData = {
 export function metadata(id) {
   const title = id ? documents[id][0] + ' | ' + brand : brand + ' | לימוד גמרא למתחילים, צעד אחר צעד'
   const description = id
-    ? documents[id][0] + ' באתר ' + brand
+    ? (documents[id][2] ?? documents[id][0] + ' באתר ' + brand)
     : slogan + ' — מקור מנוקד, ביאור פשוט והעמקה לבחירה. חינם ובלי הרשמה.'
   const url = website + '/' + (id ? id + '/' : '')
   return `<meta name="theme-color" content="${theme}">
@@ -179,18 +162,14 @@ export function render(id) {
  <a class="logo" href="${start}" title="עמוד הבית">${mark}</a>
  ${id ? '<a class="back" href="/">חזרה לעמוד הבית ' + icon('left') + '</a>' : `<nav id="links" aria-label="ניווט ראשי">${nav.map(([slug, name]) => `<a href="#${slug}">${name}</a>`).join('')}</nav>${trialLink()}`}
  </div></header>`
-  const footer = `<footer><div class="wrap">
- <div class="foothead"><a href="${start}" title="עמוד הבית">${mark}</a>
- <nav aria-label="קישורי מידע">${Object.entries(documents)
-   .map(([key, [title]]) => `<a href="/${key}/" data-page="${key}">${title}</a>`)
-   .join('')}</nav>
- <a href="${app}" class="studyLink">לאפליקציית הלימוד ${icon('left')}</a></div>
- <div class="footbase">${memory}<small>כל הזכויות לא שמורות — מוזמנים לשתף ולהפיץ בכפוף לרישיונות המקורות.</small>${contact}</div>
- </div></footer>`
+  const footer = renderToStaticMarkup(createElement(SiteFooter, { marketing: true }))
   if (id)
     return (
       header +
-      `<main class="article" id="main"><h1>${documents[id][0]}</h1>${documents[id][1]}</main>` +
+      `<main class="article${id === 'contact' ? ' contactArticle' : ''}" id="main">
+        <h1>${documents[id][0]}</h1>${documents[id][1]}
+        <div class="articleEnd"><a class="button primary" href="${app}">חזרה ללימוד ${icon('left')}</a></div>
+      </main>` +
       footer
     )
   return (
@@ -265,9 +244,9 @@ export function render(id) {
  <ol>${eras.map(([name, years, sage, note], i) => `<li class="${i === 2 ? 'highlight' : ''}"><details ${i === 2 ? 'open' : ''}><summary><span>${name} ${i === 2 ? '<small>התקופה שלך</small>' : ''}</span>${icon('plus')}</summary><div><p>${years}</p><p><b>${sage}</b> — ${note}</p><a href="${app}#timeline/${encodeURIComponent(name)}">לתקופה באפליקציה ${icon('left')}</a></div></details></li>`).join('')}</ol></div></section>
  <section class="story section wrap" id="story">
  <div>${label('הסיפור שלנו')}<h2>הכול התחיל <br>בדף בשבוע.</h2></div>
- <div><blockquote>״התחלתי ללמוד מסכת מגילה, דף בשבוע. רציתי להבין כל שלב, בקצב שלי, בלי להתבייש לשאול. בניתי את הכלי שהיה חסר לי, ועכשיו הוא פתוח לכולם, חינם.״</blockquote><p class="author">משה</p>${memory}</div></section>
+ <div><blockquote>״התחלתי ללמוד מסכת מגילה, דף בשבוע. רציתי להבין כל שלב, בקצב שלי, בלי להתבייש לשאול. בניתי את הכלי שהיה חסר לי, ועכשיו הוא פתוח לכולם, חינם.״</blockquote><p class="author">${manager}</p>${memory}</div></section>
  <section class="free" id="free"><div class="wrap">${icon('gift')}<div><h2>חינם ופתוח לכולם</h2><p>בלי הרשמה ובלי כרטיס אשראי. אפשר ללמוד, להדפיס ולשתף.</p></div>${trialLink()}</div></section>
- <section id="faq" class="faq section wrap"><div>${label('שאלות נפוצות')}<h2>לפני שמתחילים</h2><p>יש עוד שאלה? <a href="mailto:${email}">כתבו למשה</a></p></div>
+ <section id="faq" class="faq section wrap"><div>${label('שאלות נפוצות')}<h2>לפני שמתחילים</h2><p>יש עוד שאלה? <a href="mailto:${email}">כתבו ל${manager}</a></p></div>
  <div>${faq.map(([q, a]) => `<details><summary>${q}${icon('plus')}</summary><p>${a}</p></details>`).join('')}</div></section>
  <section class="final navy" id="conclusion"><div class="wrap">${logo}<h2>השלב הראשון <em>מחכה לך.</em></h2><p>מתחילים במגילה דף ד׳. צעד אחד, בקצב שלך.</p>
  <div class="actions">${trialLink('נסה שלב אחד עכשיו')}

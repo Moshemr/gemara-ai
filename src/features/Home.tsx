@@ -121,12 +121,14 @@ export function Home({
   state,
   entry,
   started,
+  storageError,
   learn,
   open,
 }: {
   state: Progress
   entry: Entry
   started: boolean
+  storageError: boolean
   learn: () => void
   open: (panel: Panel) => void
 }) {
@@ -180,7 +182,13 @@ export function Home({
             <b>{date}</b>
           </div>
         </div>
-        <ResumeCard state={state} entry={entry} started={started} learn={learn} />
+        <ResumeCard
+          storageError={storageError}
+          state={state}
+          entry={entry}
+          started={started}
+          learn={learn}
+        />
       </div>
       <section className="quickStudy" aria-labelledby="my-study">
         <div className="row">
@@ -219,12 +227,14 @@ export function ResumeCard({
   started,
   learn,
   personal = false,
+  storageError = false,
 }: {
   state: Progress
   entry: Entry
   started: boolean
   learn: () => void
   personal?: boolean
+  storageError?: boolean
 }) {
   const count = completedDafim(state).length
   const percent = Math.round((count / totalDafim) * 1000) / 10
@@ -263,6 +273,13 @@ export function ResumeCard({
         {personal ? 'המשך מהמקום שעצרת' : started ? 'המשך לימוד' : 'התחילו ללמוד'}
         <ArrowLeft />
       </button>
+      {!personal && (
+        <p className="localNotice">
+          {storageError
+            ? 'אין גישה לאחסון. שינויים יישמרו רק עד לרענון.'
+            : 'ההתקדמות נשמרת בדפדפן הזה בלבד'}
+        </p>
+      )}
     </section>
   )
 }

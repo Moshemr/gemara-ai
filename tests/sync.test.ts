@@ -1,6 +1,6 @@
 import test, { type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
-import { initial, storageKey, type Progress } from '../src/utils/state.ts'
+import { initial, resetProgress, startedKey, storageKey, type Progress } from '../src/utils/state.ts'
 import { batch, changed, nameOf, preview, progress } from '../src/account/records.ts'
 import { connect, type AccountState } from '../src/account/session.ts'
 import type { Item, Snapshot } from '../src/account/types.ts'
@@ -261,7 +261,7 @@ test('quota errors preserve the guest and reject backup import before replacing 
   start()
   assert.ok(read().error)
   assert.equal(entries[storageKey], JSON.stringify(guest))
-  assert.throws(() => read().change.importBackup!(guest))
+  assert.equal(read().change(guest, 'import'), false)
   assert.deepEqual(read().state.notes, {})
 })
 
@@ -278,4 +278,59 @@ test('failed uploads cannot prevent logout on a shared device, pending work rema
   assert.equal(location.reloads, 1)
   assert.ok(Object.keys(entries).some((key) => key.startsWith(storageKey + '.account.a.pending.')))
   assert.equal(entries[storageKey], undefined)
+})
+
+test('account reset queues only completion tombstones and the starting position, backup restores them', async (t) => {
+  const { start, read, entries, sync } = browser(t)
+  entries[startedKey] = 'yes'
+  const source = changed(initial, guest, 25)
+  const before = progress(source)
+  const writes: Item[][] = []
+  t.mock.method(globalThis, 'fetch', async (path: string, options: RequestInit) => {
+    assert.equal(path, '/api/progress')
+    const { items } = JSON.parse(String(options.body))
+    writes.push(items)
+    return Response.json(profile('a', [...source, ...items], writes.length))
+  })
+  start(profile('a', source))
+  assert.equal(read().change.account, true)
+  assert.equal(read().change({}, 'reset'), true)
+  assert.deepEqual(read().state, resetProgress(before))
+  assert.equal(entries[startedKey], undefined)
+  await sync()
+  assert.deepEqual(writes[0].map(nameOf).sort(), [
+    'current:',
+    'done:4a.1',
+    'manualDafim:2',
+    'manualDafim:32',
+    'tosafotDone:4a.2.1',
+  ])
+  assert.ok(
+    writes[0].every((item) => item.value === (item.field === 'current' ? initial.current : null)),
+  )
+  assert.deepEqual(read().state, resetProgress(before))
+  assert.equal(read().change(before, 'import'), true)
+  await sync()
+  assert.deepEqual(read().state, before)
+})
+
+test('unreadable guest data is preserved without uploading partial notes or resetting a full journal', async (t) => {
+  const { start, read, entries, sync } = browser(t)
+  const raw = JSON.stringify({ ...guest, done: ['4a.1', 'unknown'] })
+  entries[storageKey] = raw
+  entries[startedKey] = 'yes'
+  const paths: string[] = []
+  t.mock.method(globalThis, 'fetch', async (path: string) => {
+    paths.push(path)
+    return new Response(null, { status: 204 })
+  })
+  start(profile('a', changed(initial, { ...initial, done: ['4a.2'] }, 30)))
+  await sync()
+  assert.deepEqual(paths, ['/api/me?revision=0'])
+  assert.equal(entries[storageKey], raw)
+  assert.deepEqual(read().state.notes, {})
+  Object.preventExtensions(entries)
+  assert.equal(read().change({}, 'reset'), false)
+  assert.deepEqual(read().state.done, ['4a.2'])
+  assert.equal(entries[startedKey], 'yes')
 })

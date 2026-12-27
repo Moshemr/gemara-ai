@@ -673,34 +673,6 @@ dt {
   font-size: 16px;
   color: #4f6273;
 }
-footer {
-  margin-top: auto;
-  padding-bottom: max(20px, env(safe-area-inset-bottom));
-  color: #68747e;
-}
-.dedication {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 6px;
-  text-align: center;
-  text-wrap: balance;
-  color: var(--navy);
-  font: 550 clamp(15px, 2vw, 18px)/1.35 var(--serif);
-  padding: 6px 0;
-}
-.footerLinks {
-  border-top: 1px solid #e3dfd6;
-  padding-top: 14px;
-}
-footer button {
-  font-size: 14px;
-}
-footer .lucide {
-  width: 18px;
-  height: 18px;
-}
-
 /* Comparisons and illustrations */
 .dates {
   padding: 29px;
@@ -1106,7 +1078,6 @@ textarea:focus {
 @media (hover: hover) {
   .textButton:hover,
   .link:hover,
-  footer button:hover,
   .breadcrumbs button:hover,
   .tabs button:hover {
     color: #91621d;
@@ -1455,9 +1426,6 @@ textarea:focus {
   .controls .lucide {
     width: 17px;
   }
-  .footerLinks {
-    flex-direction: column;
-  }
   .modalHeader {
     padding: 13px 16px;
   }
@@ -1647,6 +1615,28 @@ textarea:focus {
 .importSummary p {
   margin-block: 6px;
   line-height: 1.6;
+}
+.resetProgress {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 16px;
+}
+.resetProgress .danger {
+  color: #96392e;
+}
+.resetConfirm {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #fff4ea;
+  line-height: 1.6;
+}
+.resetConfirm h4 {
+  margin: 0 0 6px;
+}
+.resetConfirm .primary {
+  background: #96392e;
+  color: white;
 }
 @media (max-width: 400px) {
   .backup button {

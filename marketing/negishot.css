@@ -1,0 +1,89 @@
+#widgetLauncher {
+  position: fixed;
+  z-index: 17;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  background: var(--cream);
+  box-shadow:
+    0 0 0 2px var(--cream),
+    0 3px 14px #081b3340;
+}
+#widgetLauncher:hover {
+  color: var(--cream);
+  background: var(--ink);
+}
+#widgetDialog {
+  width: 470px;
+  padding: clamp(18px, 5vw, 28px);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--body);
+}
+#widgetTitle {
+  color: var(--ink);
+  font-size: 28px;
+}
+#widgetTitle bdi {
+  font:
+    600 0.8em Arial,
+    sans-serif;
+}
+#widgetDialog p:not(:empty) {
+  margin-top: 12px;
+}
+#widgetError {
+  color: #8c281e;
+  font-weight: 600;
+}
+.widgetActions {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.widgetActions button {
+  border-radius: 24px;
+  min-height: 46px;
+  padding: 6px;
+  line-height: 1.35;
+  background: var(--cream);
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+.widgetActions button:hover {
+  color: var(--cream);
+  background: var(--ink);
+}
+
+/* Leave room for either the local launcher or Negishot’s 52px button. */
+:root:has(meta[name='negishot']) {
+  scroll-padding-bottom: calc(92px + env(safe-area-inset-bottom));
+}
+:root:has(meta[name='negishot']) footer.siteFooter {
+  padding-bottom: calc(92px + env(safe-area-inset-bottom));
+}
+@media (max-width: 800px) {
+  :root.widgetRestore {
+    scroll-padding-bottom: calc(142px + env(safe-area-inset-bottom));
+  }
+  :root.widgetRestore #stickyTrial:not([hidden]) {
+    bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 550px) {
+  :root:has(meta[name='negishot']):not(.widgetRestore) #stickyTrial:not([hidden]) {
+    right: max(86px, 50% - 190px);
+    transform: none;
+    width: min(100% - 104px, 380px);
+    padding-inline: 8px;
+    gap: 8px;
+  }
+}

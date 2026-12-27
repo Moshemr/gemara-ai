@@ -68,11 +68,12 @@ try {
     assert.deepEqual(old.tosafotNotes, { [comment]: 'תוספות מהמחשב' })
   }
   assert.deepEqual(JSON.parse(file.buffer.toString()).data, old)
-  const target = await browser.newPage({
+  const phone = await browser.newContext({
     viewport: { width: 360, height: 780 },
     isMobile: true,
     hasTouch: true,
   })
+  const target = await phone.newPage()
   await target.goto(to)
   await target.locator('.continueStudy').click()
   await addNote(target, 'הערה מהטלפון')
@@ -131,6 +132,58 @@ try {
   assert.equal(await button(card, 'לא הבנתי').getAttribute('aria-pressed'), 'true')
   assert.equal((await readState(target)).current, '4a.1')
   console.log('Verified notebook transfer:', from, '->', to)
+
+  // Reset the transferred progress, keeping private notes and review markers.
+  await target.locator('.next').click()
+  await target.locator('.markDone').click()
+  await target.evaluate(() => {
+    localStorage.setItem('gemara.install.after', '123')
+    sessionStorage.setItem('havruta.test', 'untouched')
+  })
+  const peer = await phone.newPage()
+  await peer.goto(to)
+  await peer.locator('.continueStudy').waitFor()
+  const prior = await readState(target)
+  await button(target, 'תפריט').click()
+  await button(target, 'גיבוי ושחזור').click()
+  const reset = button(target, 'איפוס התקדמות')
+  const confirm = button(target, 'אישור איפוס')
+  await reset.click()
+  assert.ok(await button(target, 'ביטול').evaluate((el) => document.activeElement === el))
+  await target.keyboard.press('Escape')
+  assert.deepEqual(await readState(target), prior)
+  await reset.click()
+  await confirm.click()
+  await target.getByText(/ההתקדמות אופסה/).waitFor()
+  const fresh = { ...prior, current: '4a.1', done: [], tosafotDone: [], manualDafim: [] }
+  assert.deepEqual(await readState(target), fresh)
+  assert.deepEqual(
+    await target.evaluate(() => [
+      localStorage.getItem('gemara.started'),
+      localStorage.getItem('gemara.install.after'),
+      sessionStorage.getItem('havruta.test'),
+    ]),
+    [null, '123', 'untouched'],
+  )
+  await button(target, 'סגירה').click()
+  await target.reload()
+  await button(target, 'התחילו ללמוד').waitFor()
+  await target.goBack()
+  await button(target, 'התחילו ללמוד').waitFor()
+  assert.deepEqual(await readState(target), fresh)
+  await peer.locator('.continueStudy').click()
+  await peer.locator('.markDone').click()
+  assert.deepEqual(await readState(target), { ...fresh, done: ['4a.1'] })
+  await peer.close()
+  await target.evaluate(() => localStorage.setItem('gemara-haya.megillah.v1', '{'))
+  await target.reload()
+  await button(target, 'תפריט').click()
+  await button(target, 'גיבוי ושחזור').click()
+  await reset.click()
+  await confirm.click()
+  await target.getByText(/האיפוס לא בוצע/).waitFor()
+  assert.equal(await target.evaluate(() => localStorage.getItem('gemara-haya.megillah.v1')), '{')
+  console.log('Verified cancellation, selective reset, cross-tab updates and unreadable data protection')
 } finally {
   await browser.close()
 }

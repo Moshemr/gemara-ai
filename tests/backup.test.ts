@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { exportProgress, parseBackup, mergeBackup } from '../src/utils/backup.ts'
-import { restoreProgress, storageKey, type Progress } from '../src/utils/state.ts'
+import { resetProgress, restoreProgress, storageKey, type Progress } from '../src/utils/state.ts'
 
 const preTosafot = {
   current: '4a.5-2',
@@ -25,6 +25,16 @@ const copy: Progress = {
   tosafotUnclear: ['4a.1.1'],
   manualDafim: [2, 3],
 }
+
+test('Reset preserves both notebooks, review queues and display preferences', () => {
+  const original = { ...copy, mode: 'independent' as const }
+  const before = exportProgress(original)
+  const fresh = resetProgress(original)
+  assert.deepEqual(fresh, { ...original, current: '4a.1', done: [], tosafotDone: [], manualDafim: [] })
+  assert.equal(exportProgress(original), before)
+  assert.deepEqual(resetProgress(fresh), fresh)
+  assert.deepEqual(mergeBackup(fresh, parseBackup(before)).data, original)
+})
 
 for (const [era, data] of [
   ['pre-Tosafot', preTosafot],
