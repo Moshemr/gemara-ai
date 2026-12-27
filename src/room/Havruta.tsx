@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { QRCodeSVG } from 'qrcode.react'
 import {
   ArrowRight,
   BookOpen,
@@ -185,6 +186,9 @@ function Meeting({ session, exit, compact, state, change }: Props & { session: S
   const leader = room.members.find((m) => m.id === room.host)
   const present = room.members.filter((m) => m.online).length
   const pending = room.pending[0]
+  const request = host && pending && online && (
+    <Request person={pending} send={send} total={room.pending.length} />
+  )
   const close = () => show(null)
   const invite = location.origin + '/#havruta=' + session.room
   return (
@@ -251,9 +255,7 @@ function Meeting({ session, exit, compact, state, change }: Props & { session: S
           <Recap room={room} change={change} state={state} leave={leave} attended={attended} />
         ) : (
           <>
-            {host && pending && online && (
-              <Request person={pending} send={send} total={room.pending.length} />
-            )}
+            {!panel && request}
             <Study
               room={room}
               send={send}
@@ -268,8 +270,9 @@ function Meeting({ session, exit, compact, state, change }: Props & { session: S
       <footer className="wrap hvMemory">{dedication}</footer>
       {panel === 'invite' && host && !ended && (
         <Modal title="הזמנת חברים" close={close}>
-          <Invite url={invite} locked={room.locked} close={close} />
-          {pending && online && <Request person={pending} send={send} total={room.pending.length} />}
+          <Invite url={invite} locked={room.locked} close={close}>
+            {request}
+          </Invite>
         </Modal>
       )}
       {panel === 'manage' && !ended && (
@@ -339,7 +342,17 @@ function Request({ person, send, total }: { person: Person; send: Send; total?: 
   )
 }
 
-function Invite({ url, locked, close }: { url: string; locked: boolean; close: () => void }) {
+function Invite({
+  url,
+  locked,
+  close,
+  children,
+}: {
+  url: string
+  locked: boolean
+  close: () => void
+  children: React.ReactNode
+}) {
   const [copied, mark] = useState(false)
   const field = useRef<HTMLInputElement>(null)
   const title = brand + ' · חברותא במסכת מגילה'
@@ -354,18 +367,30 @@ function Invite({ url, locked, close }: { url: string; locked: boolean; close: (
   }
   return (
     <div className="hvInvite">
-      <div className="hvStart">
-        <UsersRound />
-        <div>
-          <strong>{locked ? 'החדר נעול' : 'החדר מוכן ללימוד'}</strong>
-          <small>
-            {locked
-              ? 'פתחו את החדר דרך ניהול המשתתפים כדי לקבל בקשות.'
-              : 'שתפו את הקישור ואשרו כל מצטרף בנפרד.'}
-          </small>
+      {locked ? (
+        <div className="hvStart">
+          <LockKeyhole />
+          <div>
+            <strong>החדר נעול</strong>
+            <small>פתחו את החדר דרך ניהול המשתתפים כדי לקבל בקשות.</small>
+          </div>
         </div>
-      </div>
-      <label htmlFor="hv-link">קישור לחברותא</label>
+      ) : (
+        <div className="hvQr">
+          <strong>סרקו כדי להצטרף לחברותא</strong>
+          <QRCodeSVG
+            value={url}
+            size={270}
+            level="M"
+            marginSize={4}
+            fgColor="#102942"
+            aria-label="קוד QR לבקשת הצטרפות לחדר"
+          />
+          <small>לאחר הסריקה הזינו שם והמתינו לאישור המנחה.</small>
+        </div>
+      )}
+      {children}
+      <label htmlFor="hv-link">{locked ? 'קישור לחברותא' : 'או שתפו קישור'}</label>
       <div className="hvLink">
         <Link2 />
         <input

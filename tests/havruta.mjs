@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { createCanvas, loadImage } from '@napi-rs/canvas'
+import jsQR from 'jsqr'
 import { chromium } from 'playwright-core'
 import { PDFDocument } from 'pdf-lib'
 import { preview } from '../scripts/room-preview.mjs'
@@ -40,13 +42,23 @@ async function name(p, n) {
   await p.locator('#hv-name').fill(n)
   await p.locator('.hvForm .primary').click()
 }
+async function scanInvite(dialog) {
+  const image = await loadImage(await dialog.locator('.hvQr svg').screenshot({ animations: 'disabled' }))
+  const { width, height } = image
+  const ctx = createCanvas(width, height).getContext('2d')
+  ctx.drawImage(image, 0, 0)
+  const qr = jsQR(ctx.getImageData(0, 0, width, height).data, width, height)
+  assert(qr, 'The displayed invitation QR must be readable')
+  return qr.data
+}
 async function join(p, url, n, host) {
   await p.goto(url)
   await name(p, n)
-  await ready(p, '.hvWaiting')
-  assert.equal(await p.locator('.roomStudy').count(), 0)
+  await p.getByText('ממתינים לאישור המנחה', { exact: true }).waitFor()
+  assert.equal(await p.locator('.roomStudy, .hvQr').count(), 0)
   await click(host, 'אישור ' + n)
   await ready(p, '.roomStudy')
+  assert.equal(await p.locator('.hvInvitation, .hvQr').count(), 0)
 }
 try {
   const host = await device(390),
@@ -58,10 +70,13 @@ try {
   await ready(host, '.hvForm')
   await layout(host)
   await name(host, 'משה')
-  const url = await host.locator('#hv-link').inputValue()
+  const invite = host.getByRole('dialog', { name: 'הזמנת חברים' })
+  const url = await invite.locator('#hv-link').inputValue()
   assert.match(new URL(url).hash, /^#havruta=[0-9a-f]{32}$/)
+  assert.equal(url, new URL(base).origin + '/' + new URL(url).hash)
   await layout(host)
-  await click(host, 'ללימוד בחדר')
+  const scanned = await scanInvite(invite)
+  assert.equal(scanned, url)
   await first.goto(base)
   await ready(first, '.reader')
   await first.evaluate(
@@ -83,7 +98,8 @@ try {
   // Load the saved notebook, then open a same-document invite.
   await first.reload()
   await ready(first, '.reader')
-  await join(first, url, 'דוד', host)
+  await join(first, scanned, 'דוד', invite)
+  await click(invite, 'ללימוד בחדר')
   const before = await saved(first)
   await join(second, url, 'יעל', host)
   console.log('Approved two learners, nothing private in the invitation')
@@ -116,6 +132,11 @@ try {
   await click(host, people)
   await click(host, 'נעילת החדר')
   await role(host, 'פתיחת החדר').waitFor()
+  await click(host, 'הזמנה')
+  await invite.getByText('החדר נעול', { exact: true }).waitFor()
+  assert.equal(await invite.locator('.hvQr svg').count(), 0)
+  await close(host)
+  await click(host, people)
   const visitor = await device(375)
   await visitor.goto(url)
   await name(visitor, 'אורח')
