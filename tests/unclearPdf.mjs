@@ -11,7 +11,7 @@ import { studySheet, tosafotSheet } from '../scripts/print/template.mjs'
 
 const url = process.env.APP_URL ?? 'http://localhost:4173'
 assert.equal(brand, 'גמרא ברורה')
-assert.equal(slogan, 'צעד אחר צעד בקצב שלך')
+assert.equal(slogan, 'גמרא בהירה, צעד אחר צעד בקצב שלך')
 
 // Expectations are explicit, independent of the application's selection routine.
 const cases = [

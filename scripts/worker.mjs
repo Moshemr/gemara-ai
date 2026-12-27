@@ -1,0 +1,35 @@
+import { build } from 'esbuild'
+import { resolve } from 'node:path'
+import {
+  cleanBuildOutputDir,
+  getWorkerBundleDir,
+  writeAssets,
+  writeRootConfig,
+  writeWorkerConfig,
+} from '@cloudflare/build-output-utils'
+import config from '../cloudflare.config.ts'
+
+// Package the Worker and the existing Vite, sharing and print output in one release.
+const root = process.cwd()
+const mainModule = 'index.mjs'
+await cleanBuildOutputDir(root)
+await build({
+  entryPoints: [config.worker.entrypoint],
+  outfile: resolve(getWorkerBundleDir(root), mainModule),
+  bundle: true,
+  platform: 'browser',
+  target: 'es2022',
+  format: 'esm',
+  external: ['cloudflare:*'],
+})
+await writeRootConfig({ root, buildContext: { isPreview: false } })
+await writeWorkerConfig({
+  root,
+  config: config.worker,
+  manifest: { type: 'complete', mainModule, modules: { [mainModule]: { type: 'esm' } } },
+})
+await writeAssets({
+  root,
+  sourceDirectory: resolve('dist'),
+  filter: (path) => !['megillah.html', '.assetsignore'].includes(path),
+})

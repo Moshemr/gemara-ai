@@ -1,0 +1,220 @@
+.roomRecap {
+  margin: 26px auto 38px;
+  max-width: 1090px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.recapTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.recapTitle p {
+  margin-top: 5px;
+  color: #48627a;
+}
+.recapColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(310px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.recapTopics,
+.recapActions {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+.recapTopic,
+.recapReview,
+.recapProgress,
+.recapDownload {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 3px 9px #132d4606;
+}
+.recapTopic h3 {
+  margin: 4px 0 8px;
+}
+.recapTopic small,
+.recapProgress small,
+.recapFlag small {
+  display: block;
+  font:
+    460 14px/1.55 'Heebo Variable',
+    sans-serif;
+  color: #536a80;
+}
+.recapTopic[data-complete='true'] {
+  border-color: #c6ded6;
+}
+.recapTopic[data-complete='true'] small {
+  color: #1d695c;
+}
+.recapTopic ul {
+  list-style: disc;
+  padding-inline-start: 23px;
+  margin: 6px 0 0;
+  color: #3a526a;
+}
+.recapTopic .lessonSummary {
+  background: none;
+  padding: 0;
+  border: none;
+  margin-top: 0;
+}
+.recapTopic .lessonSummary h3 {
+  position: absolute;
+  height: 1px;
+  width: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.recapTopic .lessonSummary dt {
+  width: auto;
+  white-space: nowrap;
+}
+.recapTopic .lessonSummary dl > div {
+  grid-template-columns: 110px minmax(0, 1fr);
+}
+.recapTopic .lessonSummary dl > div:last-child {
+  padding-bottom: 0;
+}
+.recapReview > p,
+.recapProgress > p,
+.recapDownload > p {
+  margin: 9px 0;
+  color: #425b71;
+  line-height: 1.55;
+}
+.recapFlag {
+  border-top: 1px solid var(--line);
+}
+.recapFlag summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 0;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 17px;
+}
+.recapFlag summary::-webkit-details-marker {
+  display: none;
+}
+.recapFlag[open] > summary .lucide {
+  transform: rotate(180deg);
+}
+.recapReading {
+  border-radius: 10px;
+  padding: 13px 16px;
+  background: #f7f5ef;
+  margin-bottom: 15px;
+}
+.recapReading b {
+  color: #83591f;
+  font-size: 15px;
+}
+.recapReading p {
+  margin: 3px 0 8px;
+}
+.recapReading > p:first-of-type {
+  font: 590 21px/1.65 var(--serif);
+}
+.recapReading .summaryQuiz summary {
+  font-size: 16px;
+  padding-bottom: 6px;
+}
+.recapDownload {
+  border-color: #ddcba7;
+  background: linear-gradient(115deg, #fffdf8, #fdf7eb);
+}
+.recapActions .primary {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  gap: 7px;
+  padding-inline: 10px;
+  margin-top: 14px;
+}
+.recapActions .textButton {
+  min-height: 40px;
+}
+.recapDownload [role='alert'] {
+  color: #9b3826;
+}
+.recapChoices {
+  max-height: min(42vh, 420px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.recapChoices label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 4px;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+  font-weight: 540;
+}
+.recapChoices input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: #1a6b5e;
+  margin: 0;
+}
+.recapChoices label:has(:disabled) {
+  color: #56677a;
+  cursor: default;
+}
+.recapChoices label:hover {
+  background: #f4f7f9;
+}
+.recapProgress [role='status']:not(:empty) {
+  margin-top: 9px;
+  text-align: center;
+  color: #1d695c;
+  font-weight: 550;
+}
+@media (max-width: 900px) {
+  .recapTopic .lessonSummary dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+}
+@media (max-width: 760px) {
+  .roomRecap {
+    margin-top: 16px;
+  }
+  .recapColumns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .recapActions {
+    display: contents;
+  }
+  .recapDownload {
+    grid-row: 1;
+  }
+  .recapTopic,
+  .recapReview,
+  .recapProgress,
+  .recapDownload {
+    padding: 15px;
+  }
+  .recapTitle p {
+    font-size: 15px;
+  }
+  .roomRecap h2 {
+    font-size: 23px;
+  }
+}
