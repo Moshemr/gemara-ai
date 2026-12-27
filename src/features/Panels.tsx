@@ -2,6 +2,7 @@ import { summaries, LessonSummary, DafSummary } from './Summary.tsx'
 import { tosafot } from '../data/megillah/tosafot.ts'
 import { ShareButton } from './Share.tsx'
 import { type Scope } from '../utils/sharing.ts'
+import { NoteEditor } from './NoteEditor.tsx'
 import { Notebook } from './Notebook.tsx'
 import { Backup } from './Backup.tsx'
 import { Review } from './Review.tsx'
@@ -17,7 +18,6 @@ import {
   Plus,
   RotateCcw,
   Search,
-  Trash2,
 } from 'lucide-react'
 import { dafNumber } from '../data/megillah/folio.ts'
 import {
@@ -276,16 +276,7 @@ export function Panels({
   error,
   timelineEra,
 }: Props) {
-  const [draft, edit] = useState(state.notes[entry.id] ?? '')
-  const [confirm, ask] = useState(false)
   const close = () => open(null)
-  function save(value: string) {
-    const notes = { ...state.notes }
-    if (value) notes[entry.id] = value
-    else delete notes[entry.id]
-    change({ notes })
-    close()
-  }
   const [daf, selectDaf] = useState(entry.ref.split('.')[0].slice(0, -1))
   const currentSteps = steps.filter((s) => s.ref.split('.')[0].slice(0, -1) === daf)
   const currentLessons = [...new Set(currentSteps.map((s) => s.lesson))]
@@ -486,6 +477,7 @@ export function Panels({
       {panel === 'backup' && <Backup state={state} change={change} />}
       {panel === 'notes' && (
         <Notebook
+          error={error}
           goTosafot={goTosafot}
           state={state}
           go={go}
@@ -500,34 +492,7 @@ export function Panels({
       {panel === 'note' && (
         <>
           <p>{label(entry)}</p>
-          <textarea
-            data-focus
-            aria-label="תוכן ההערה"
-            rows={6}
-            value={draft}
-            onChange={(e) => edit(e.target.value)}
-            placeholder="מה התחדש לך בלימוד?"
-          />
-          <p className="muted">
-            {error ? 'האחסון חסום. ההערה זמינה רק עד רענון העמוד.' : 'ההערה תישמר בדפדפן במכשיר הזה.'}
-          </p>
-          <div className="row">
-            <button className="primary" disabled={!draft.trim()} onClick={() => save(draft.trim())}>
-              שמירת הערה
-            </button>
-            {state.notes[entry.id] && (
-              <button
-                className="textButton danger"
-                onClick={() => {
-                  if (confirm) save('')
-                  else ask(true)
-                }}
-              >
-                <Trash2 />
-                {confirm ? 'אישור מחיקה' : 'מחיקה'}
-              </button>
-            )}
-          </div>
+          <NoteEditor id={entry.id} state={state} change={change} error={error} close={close} />
         </>
       )}
       {panel === 'settings' && (

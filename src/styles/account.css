@@ -1,0 +1,256 @@
+.personalHome .frontCover {
+  padding-block: 28px;
+}
+.personalGreeting {
+  color: var(--cream-50);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.personalGreeting h1 {
+  font-size: clamp(2rem, 4vw, 3.8rem);
+}
+.personalGreeting p {
+  font-size: clamp(1rem, 1.6vw, 1.3rem);
+  margin-top: 8px;
+}
+.personalGreeting .textButton {
+  color: var(--gold-300);
+  font-size: 1.06rem;
+  margin-top: 12px;
+}
+.personalHome button,
+.personalHome summary,
+.personalSettings button,
+.noteEditor button,
+.tosafotActions button,
+.notebookFilters select,
+.notebookEntry button {
+  min-height: 44px;
+}
+.personalHome .icon,
+.notebookEntry .icon,
+dialog:has(.personalSettings, .noteEditor) .modalHeader .icon {
+  min-width: 44px;
+  min-height: 44px;
+}
+.personalHome .continueStudy {
+  min-height: 54px;
+  padding-inline: 36px;
+}
+.personalGrid {
+  width: min(92%, 1090px);
+  margin: 24px auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.personalCard {
+  padding: clamp(16px, 2vw, 25px);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 10px #4f3b180a;
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.personalCard .row,
+.noteEditor .row {
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.personalCard p,
+.personalCard .search,
+.personalCard details {
+  margin-top: 10px;
+}
+.personalCard progress {
+  margin-block: 8px;
+}
+.personalCard summary {
+  cursor: pointer;
+  padding-block: 10px;
+  border-block-start: 1px solid var(--line);
+}
+.personalCard .textButton {
+  display: flex;
+  justify-content: flex-start;
+}
+.personalCard .lucide,
+.notebookEntry .lucide,
+.personalSettings .lucide,
+.noteEditor .lucide {
+  color: #936520;
+}
+.personalSettings .danger,
+.personalSettings .danger .lucide,
+.noteEditor .danger,
+.noteEditor .danger .lucide {
+  color: #93382f;
+}
+.personalNotes .noteItem span {
+  -webkit-line-clamp: 2;
+}
+.weeklyStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-block-start: 16px;
+  font-size: 0.93rem;
+  color: var(--ink-500);
+  text-align: center;
+}
+.weeklyStats span {
+  padding: 4px;
+}
+.weeklyStats span + span {
+  border-inline-start: 1px solid var(--line);
+}
+.weeklyStats b {
+  display: block;
+  color: var(--navy);
+  font: 700 2rem var(--serif);
+}
+.personalSettings {
+  overflow-wrap: anywhere;
+}
+.personalSettings label,
+.noteEditor label {
+  display: block;
+  font-size: 1rem;
+  font-weight: 500;
+  margin: 10px 0;
+}
+.personalSettings input:not([type='checkbox']),
+.personalSettings select,
+.noteEditor input,
+.notebookFilters select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 9px;
+  background: white;
+  border: 1px solid #afb6be;
+  color: var(--ink);
+  padding: 8px;
+  font:
+    400 1rem 'Heebo Variable',
+    Arial,
+    sans-serif;
+}
+.personalSettings fieldset {
+  margin: 20px 0;
+  padding: 10px 14px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.personalSettings legend {
+  font-weight: 600;
+  padding-inline: 8px;
+}
+.personalSettings .mailChoice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+  margin: 0;
+}
+.personalSettings input[type='checkbox'] {
+  accent-color: var(--navy);
+  margin: 0;
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.reminderDays,
+.notebookFilters,
+.accountActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.accountActions {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.notebookEntry {
+  gap: 4px;
+}
+.notebookEntry .noteItem {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.notebookEntry .noteItem svg {
+  display: inline;
+  width: 15px;
+  height: 15px;
+  vertical-align: middle;
+}
+.notebookFilters select {
+  flex: 1 1 125px;
+  min-width: 0;
+}
+.tosafotActions .starComment[aria-pressed='true'],
+.noteEditor [aria-pressed='true'] {
+  color: #79551e;
+  background: #f9edcf;
+  border-radius: 9px;
+}
+.noteEditor [aria-pressed] {
+  padding-inline: 8px;
+}
+.noteEditor .actions {
+  margin-block: 8px;
+}
+.notebookPrint {
+  position: fixed;
+  inset: 0;
+  width: 0;
+  height: 0;
+  border: 0;
+}
+@media (max-width: 790px) {
+  .personalHome .frontCover {
+    padding-block: 0 10px;
+  }
+  .personalGreeting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    max-width: 525px;
+    margin: auto;
+    padding: 16px 4px;
+  }
+  .personalGreeting p {
+    display: none;
+  }
+  .personalGreeting h1 {
+    font-size: 1.7rem;
+  }
+  .personalGreeting .textButton {
+    margin: 0;
+    font-size: 0.95rem;
+  }
+  .personalGrid {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(92%, 525px);
+    margin: 6px auto;
+    gap: 12px;
+  }
+  .personalCard h2 {
+    font-size: 1.38rem;
+  }
+  .weeklyStats {
+    font-size: 0.88rem;
+  }
+  .personalHome .continueStudy {
+    font-size: 1rem;
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  .personalHome .continueStudy svg:last-child {
+    position: static;
+  }
+}

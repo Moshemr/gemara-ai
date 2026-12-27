@@ -34,7 +34,14 @@ for (const [era, data] of [
     era + ' local notebooks and v1 backups keep prior marks and merge without clearing new ones',
     () => {
       const backup = { app: 'gemara-haya.megillah', version: 1, data }
-      const expected = { tosafotDone: [], tosafotNotes: {}, ...data, unclear: [], tosafotUnclear: [], manualDafim: [] }
+      const expected = {
+        tosafotDone: [],
+        tosafotNotes: {},
+        ...data,
+        unclear: [],
+        tosafotUnclear: [],
+        manualDafim: [],
+      }
       assert.equal(storageKey, 'gemara-haya.megillah.v1')
       assert.deepEqual(restoreProgress(data), expected)
       const restored = parseBackup(JSON.stringify(backup))
@@ -160,4 +167,38 @@ test('Invalid files are rejected before any writes', () => {
     JSON.stringify({ ...JSON.parse(exportProgress(copy)), version: 99 }),
   ])
     assert.throws(() => parseBackup(raw))
+})
+
+test('Note details and personal Tosafot stars stay attached to their sources across v1 imports', () => {
+  const note = { title: 'חזרה', tags: ['עיון'], pinned: true, updatedAt: 1 }
+  const richer = { ...copy, noteMeta: { '4a.1': note, '4a.1.1': note }, tosafotStarred: ['4a.1.1'] }
+  assert.deepEqual(restoreProgress(richer), richer)
+  assert.deepEqual(parseBackup(exportProgress(richer)), richer)
+  assert.deepEqual(mergeBackup(richer, copy).data, richer)
+  const newer = {
+    ...copy,
+    noteMeta: { '4a.1': { ...note, updatedAt: 2, title: 'כותרת', tags: ['הלכה'], pinned: false } },
+    tosafotStarred: ['4a.2.1'],
+  }
+  const merged = mergeBackup(richer, newer).data
+  assert.deepEqual(merged.noteMeta?.['4a.1'], {
+    ...note,
+    updatedAt: 2,
+    title: 'כותרת',
+    tags: ['עיון', 'הלכה'],
+  })
+  assert.deepEqual(merged.tosafotStarred, ['4a.1.1', '4a.2.1'])
+  assert.deepEqual(mergeBackup(merged, richer).data, merged)
+  for (const patch of [
+    { tosafotStarred: ['4a.1'] },
+    { noteMeta: { '4a.2': note } },
+    { noteMeta: { '4a.1': { ...note, tags: [1] } } },
+    { noteMeta: { ['__proto__']: note } },
+  ]) {
+    assert.throws(() => parseBackup(exportProgress({ ...copy, ...patch } as Progress)))
+    assert.deepEqual(
+      restoreProgress({ ...copy, ...patch }),
+      'tosafotStarred' in patch ? { ...copy, tosafotStarred: [] } : copy,
+    )
+  }
 })

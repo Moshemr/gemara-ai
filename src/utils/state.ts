@@ -4,6 +4,7 @@ import { tosafot } from '../data/megillah/tosafot.ts'
 export const modes = ['guided', 'standard', 'independent'] as const
 export type Mode = (typeof modes)[number]
 export type Settings = { size: number; vowels: boolean; explain: boolean; mode?: Mode }
+export type NoteMeta = { title: string; tags: string[]; pinned: boolean; updatedAt: number }
 export type Progress = Settings & {
   current: string
   saved: string[]
@@ -15,10 +16,12 @@ export type Progress = Settings & {
   tosafotDone: string[]
   tosafotNotes: Record<string, string>
   manualDafim: number[]
+  noteMeta?: Record<string, NoteMeta>
+  tosafotStarred?: string[]
 }
 // Keep the original key across name changes and additive upgrades.
 export const storageKey = 'gemara-haya.megillah.v1'
-const initial: Progress = {
+export const initial: Progress = {
   current: steps[0].id,
   saved: [],
   notes: {},
@@ -43,6 +46,23 @@ export const isTosafot = knownId(tosafot)
 export const isDaf = (v: unknown): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= 2 && v <= 32
 
+// A note belongs either to a Gemara step or to a Tosafot comment. Their stable IDs are disjoint.
+export function isNoteMeta(value: unknown): value is NoteMeta {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const meta = value as Record<string, unknown>
+  return (
+    typeof meta.title === 'string' &&
+    meta.title.length <= 160 &&
+    Array.isArray(meta.tags) &&
+    meta.tags.length <= 20 &&
+    meta.tags.every((tag) => typeof tag === 'string' && tag.trim() && tag.length <= 40) &&
+    typeof meta.pinned === 'boolean' &&
+    typeof meta.updatedAt === 'number' &&
+    Number.isSafeInteger(meta.updatedAt) &&
+    meta.updatedAt >= 0
+  )
+}
+
 // Local storage may contain part of an older notebook. Recover each valid item
 // independently, while uploaded files are checked in full before importing.
 export function restoreProgress(value: unknown): Progress {
@@ -57,6 +77,15 @@ export function restoreProgress(value: unknown): Progress {
       Object.entries(v).filter(([id, note]) => valid(id) && typeof note === 'string' && note.trim()),
     )
   }
+  const gemara = notes(saved.notes)
+  const comments = notes(saved.tosafotNotes, isTosafot)
+  const meta: Record<string, NoteMeta> = {}
+  if (saved.noteMeta && typeof saved.noteMeta === 'object') {
+    for (const [id, value] of Object.entries(saved.noteMeta)) {
+      if ((Object.hasOwn(gemara, id) || Object.hasOwn(comments, id)) && isNoteMeta(value))
+        meta[id] = value
+    }
+  }
   return {
     ...initial,
     current: isStep(saved.current) ? saved.current : initial.current,
@@ -65,12 +94,14 @@ export function restoreProgress(value: unknown): Progress {
     review: list(saved.review),
     unclear: list(saved.unclear),
     tosafotUnclear: list(saved.tosafotUnclear, isTosafot),
-    notes: notes(saved.notes),
+    notes: gemara,
+    ...(Object.keys(meta).length ? { noteMeta: meta } : {}),
+    ...(Array.isArray(saved.tosafotStarred)
+      ? { tosafotStarred: list(saved.tosafotStarred, isTosafot) }
+      : {}),
     tosafotDone: list(saved.tosafotDone, isTosafot),
-    tosafotNotes: notes(saved.tosafotNotes, isTosafot),
-    manualDafim: Array.isArray(saved.manualDafim)
-      ? [...new Set(saved.manualDafim.filter(isDaf))]
-      : [],
+    tosafotNotes: comments,
+    manualDafim: Array.isArray(saved.manualDafim) ? [...new Set(saved.manualDafim.filter(isDaf))] : [],
     size: typeof saved.size === 'number' && [0, 1, 2, 3].includes(saved.size) ? saved.size : 1,
     ...(modes.includes(saved.mode as Mode) ? { mode: saved.mode as Mode } : {}),
     vowels: saved.vowels !== false,
@@ -78,7 +109,7 @@ export function restoreProgress(value: unknown): Progress {
   }
 }
 
-function read() {
+export function read() {
   try {
     return restoreProgress(JSON.parse(localStorage.getItem(storageKey) ?? 'null'))
   } catch {
@@ -99,9 +130,12 @@ export function useProgress() {
       fail(true)
     }
   }, [state])
-  function change(p: Partial<Progress>) {
+  const change: Change = (p) => {
     replace((old) => ({ ...old, ...p }))
   }
   return { state, change, error }
 }
-export type Change = (patch: Partial<Progress>) => void
+export type Change = {
+  (patch: Partial<Progress>): void
+  importBackup?: (data: Progress) => void
+}

@@ -41,12 +41,13 @@ export function Backup({ state, change }: { state: Progress; change: Change }) {
     if (!merge) return
     try {
       // setItem is atomic. Keep the in-memory state intact if storage is full or disabled.
-      localStorage.setItem(storageKey, JSON.stringify(merge.data))
+      if (change.importBackup) change.importBackup(merge.data)
+      else localStorage.setItem(storageKey, JSON.stringify(merge.data))
     } catch {
       notify('אין מקום פנוי או שהאחסון חסום. הייבוא לא בוצע והמחברת לא השתנתה.')
       return
     }
-    change(merge.data)
+    if (!change.importBackup) change(merge.data)
     setPending(null)
     notify('הייבוא הושלם. אפשר לסגור את המחברת ולהמשיך מהמקום שנשמר בגיבוי.')
   }
@@ -54,8 +55,9 @@ export function Backup({ state, change }: { state: Progress; change: Change }) {
     <section className="backup" aria-label="גיבוי והעברה">
       <h3>גיבוי והעברה</h3>
       <p className="muted">
-        המחברת נשמרת בדפדפן הזה בלבד. למעבר למכשיר או לאתר אחר, ייצאו קובץ וייבאו אותו שם. הקובץ כולל את
-        ההתקדמות, הסימונים וההערות האישיות בגמרא ובתוספות.
+        {change.importBackup ? 'הייבוא ימוזג עם המחברת בחשבון.' : 'המחברת נשמרת בדפדפן הזה בלבד.'} אפשר
+        לשמור עותק ולעבור איתו למכשיר אחר. הקובץ קריא וכולל את ההתקדמות, הסימונים וההערות האישיות בגמרא
+        ובתוספות.
       </p>
       <div className="actions">
         <button className="secondary" onClick={download}>

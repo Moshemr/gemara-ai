@@ -27,6 +27,7 @@ import {
   CircleHelp,
   Heart,
   UsersRound,
+  UserRound,
 } from 'lucide-react'
 import '@fontsource-variable/frank-ruhl-libre'
 import '@fontsource-variable/heebo'
@@ -59,6 +60,9 @@ import { Install, InstallButton } from './features/Install.tsx'
 import { PanelNavigation } from './components/ui.tsx'
 import './styles/lessonApp.css'
 import './styles/shell.css'
+import './styles/account.css'
+import './styles/signIn.css'
+import { useAccount } from './account/useAccount.ts'
 
 // React's use() must receive the same promise when a suspended render retries.
 // The service worker also stores these chunks for offline navigation.
@@ -67,6 +71,8 @@ function deferred<T>(load: () => Promise<T>) {
   return () => (pending ??= load().catch(() => null))
 }
 const studyTools = deferred(() => import('./features/StudyTools.ts'))
+const accountTools = deferred(() => import('./features/Account.tsx'))
+const signInTools = deferred(() => import('./features/SignIn.tsx'))
 const groupTools = deferred(() => import('./room/Havruta.tsx'))
 
 const portable = document.documentElement.hasAttribute('data-portable')
@@ -116,7 +122,22 @@ function useCompact() {
   return compact
 }
 function App() {
-  const { state, change: update, error } = useProgress()
+  const guest = useProgress()
+  const { current, enabled, message } = useAccount(portable)
+  const { state, change: update, error } = current ?? guest
+  const [signing, signIn] = useState(false)
+  const [hint, showHint] = useState(false)
+  useEffect(() => {
+    if (!enabled || current || !state.done.length) return
+    try {
+      if (!localStorage.getItem('gemara.loginHint')) {
+        localStorage.setItem('gemara.loginHint', 'yes')
+        showHint(true)
+      }
+    } catch {
+      /* No persistent hint in private mode. */
+    }
+  }, [enabled, !!current, state.done.length])
   const [incoming, setIncoming] = useState(() => resolveTarget(location.pathname))
   const compact = useCompact()
   const [room, setRoom] = useState(invitation)
@@ -318,6 +339,9 @@ function App() {
     update(patch)
   }
 
+  if (update.importBackup) change.importBackup = update.importBackup
+  const account = current && home ? use(accountTools()) : null
+  const sign = signing ? use(signInTools()) : null
   const pos = steps.findIndex((e) => e.id === (incoming?.entry.id ?? state.current))
   const entry = steps[pos],
     { lesson, unit, index, id } = entry
@@ -508,6 +532,16 @@ function App() {
             </button>
           </nav>
           <div className="flex utilities">
+            {enabled && (
+              <button
+                className="accountButton"
+                aria-label={current ? 'האזור האישי' : 'התחברות'}
+                onClick={() => (current ? toHome() : startTransition(() => signIn(true)))}
+              >
+                <UserRound aria-hidden="true" />
+                <span>{current ? 'האזור האישי' : 'התחברות'}</span>
+              </button>
+            )}
             <button
               className="icon"
               title="חיפוש בדפים"
@@ -639,7 +673,42 @@ function App() {
         </dialog>
       )}
       <Install completed={state.done.length} safe={home && !menu && !panel && !printing && !sharing} />
-      {home && <Home state={state} entry={entry} started={started} learn={learn} open={open} />}
+      {sign && <sign.SignIn close={() => signIn(false)} />}
+      {((signing && !sign) || (home && current && !account)) && (
+        <p className="syncNotice" role="alert">
+          הטעינה נכשלה. בדקו את החיבור ורעננו את הדף.
+        </p>
+      )}
+      {(message || current?.personal.syncStatus) && (
+        <p className="syncNotice" role="status">
+          {message || current?.personal.syncStatus}
+        </p>
+      )}
+      {home && !current && hint && (
+        <div className="syncNotice">
+          <button onClick={() => startTransition(() => signIn(true))}>
+            התחברו כדי שההתקדמות תישמר בכל מכשיר
+          </button>
+          <button aria-label="הסתרת הצעת התחברות" onClick={() => showHint(false)}>
+            <X />
+          </button>
+        </div>
+      )}
+      {home && current && account && (
+        <account.Account
+          personal={current.personal}
+          state={state}
+          change={change}
+          entry={entry}
+          learn={learn}
+          open={open}
+          go={go}
+          goTosafot={goTosafot}
+        />
+      )}
+      {home && !current && (
+        <Home state={state} entry={entry} started={started} learn={learn} open={open} />
+      )}
       {study && visited && guide && (
         <main id="study" tabIndex={-1} hidden={home} className="wrap">
           {error && <p role="alert">אין גישה לאחסון המקומי. השינויים יישמרו רק עד לרענון הדף.</p>}
@@ -720,6 +789,7 @@ function App() {
               </aside>
             )}
           </div>
+          <study.MarkScope entry={entry} state={state} change={change} />
           {last && (
             <study.LessonSummary lesson={lesson} finish={endOfDaf ? () => open('finish') : undefined} />
           )}

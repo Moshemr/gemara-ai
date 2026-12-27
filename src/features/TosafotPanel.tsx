@@ -1,17 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import {
-  BookOpen,
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  ExternalLink,
-  SquarePen,
-  Star,
-  Trash2,
-} from 'lucide-react'
+import { BookOpen, Check, ChevronDown, ChevronLeft, ExternalLink, SquarePen, Star } from 'lucide-react'
 import { pageName, type Entry } from '../data/megillah/lessons.ts'
 import { tosafot, tosafotFor, type Tosafot } from '../data/megillah/tosafot.ts'
 import { toggle, type Change, type Progress } from '../utils/state.ts'
+import { NoteEditor } from './NoteEditor.tsx'
 import { UnclearButton } from './Review.tsx'
 
 type Props = {
@@ -23,22 +15,10 @@ type Props = {
 }
 
 function Annotation({ id, state, change }: Pick<Props, 'state' | 'change'> & { id: string }) {
-  const [draft, edit] = useState<string | null>(null)
-  const [confirm, ask] = useState(false)
-  const notes = state.tosafotNotes
-  const saved = notes[id]
+  const [editing, edit] = useState(false)
+  const saved = state.tosafotNotes[id]
   const done = state.tosafotDone.includes(id)
-  const close = () => {
-    edit(null)
-    ask(false)
-  }
-  function save(value: string) {
-    const next = { ...notes }
-    if (value) next[id] = value
-    else delete next[id]
-    change({ tosafotNotes: next })
-    close()
-  }
+  const stars = state.tosafotStarred ?? []
   return (
     <>
       <div className="tosafotActions" role="group" aria-label="פעולות לפירוש התוספות">
@@ -50,52 +30,26 @@ function Annotation({ id, state, change }: Pick<Props, 'state' | 'change'> & { i
           <Check aria-hidden="true" />
           למדתי
         </button>
+        <button
+          className="starComment"
+          aria-pressed={stars.includes(id)}
+          onClick={() => change({ tosafotStarred: toggle(stars, id) })}
+        >
+          <Star aria-hidden="true" /> {stars.includes(id) ? 'מסומן בכוכב' : 'סימון בכוכב'}
+        </button>
         <UnclearButton id={id} state={state} change={change} comment />
         <button
           className="tosafotNote"
           aria-label="הערה לתוספות"
-          aria-expanded={draft !== null}
-          onClick={() => (draft !== null ? close() : edit(saved ?? ''))}
+          aria-expanded={editing}
+          onClick={() => edit(!editing)}
         >
           <SquarePen aria-hidden="true" />
           {saved ? 'עריכת הערה' : 'הערה אישית'}
         </button>
       </div>
-      {draft !== null ? (
-        <div className="tosafotEditor">
-          <textarea
-            autoFocus
-            aria-label="הערה אישית לתוספות"
-            placeholder="מה התחדש לי בתוספות?"
-            value={draft}
-            onChange={(e) => {
-              ask(false)
-              edit(e.target.value)
-            }}
-            rows={3}
-          />
-          {confirm ? (
-            <div className="tosafotActions">
-              למחוק את ההערה?
-              <button className="deleteNote" onClick={() => save('')}>
-                מחיקה
-              </button>
-              <button onClick={() => ask(false)}>ביטול</button>
-            </div>
-          ) : (
-            <div className="tosafotActions">
-              <button className="primary" disabled={!draft.trim()} onClick={() => save(draft.trim())}>
-                שמירה
-              </button>
-              <button onClick={close}>ביטול</button>
-              {saved && (
-                <button className="deleteNote" aria-label="מחיקת הערה לתוספות" onClick={() => ask(true)}>
-                  <Trash2 aria-hidden="true" />
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+      {editing ? (
+        <NoteEditor id={id} state={state} change={change} close={() => edit(false)} />
       ) : (
         saved && <p className="tosafotSaved">{saved}</p>
       )}
