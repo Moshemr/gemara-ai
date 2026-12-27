@@ -34,6 +34,7 @@ import { resolveTarget, type Scope } from './utils/sharing.ts'
 import { Concepts } from './features/Concepts.tsx'
 import { FlowMap } from './features/StudyFlow.tsx'
 import { guideFor } from './data/megillah/dialogue.ts'
+import { TractateProgress } from './features/Helpers.tsx'
 import './styles/style.css'
 import './styles/guide.css'
 import './styles/print.css'
@@ -166,7 +167,7 @@ function App() {
               <small>{slogan}</small>
             </span>
           </button>
-          <nav className={menu ? 'visible' : ''} aria-label="תפריט ראשי">
+          <nav aria-label="תפריט ראשי">
             {navigation.map(([name, Icon, target]) => (
               <button
                 key={name}
@@ -180,6 +181,10 @@ function App() {
                 {name}
               </button>
             ))}
+            <button onClick={() => toggle(true)}>
+              <BookOpenText />
+              כלי עזר
+            </button>
           </nav>
           <div className="flex utilities">
             <button
@@ -211,7 +216,26 @@ function App() {
           </div>
         </div>
       </header>
-      {menu && <div className="backdrop" onClick={() => toggle(false)} />}
+      {menu && (
+        <div className="sideDrawer" role="dialog" aria-label="תפריט צדדי">
+          <div className="drawerBackdrop" onClick={() => toggle(false)} />
+          <aside>
+            <button className="drawerClose" aria-label="סגירת תפריט" onClick={() => toggle(false)}><X /></button>
+            <h2>{brand}</h2>
+            <p className="drawerSlogan">{slogan}</p>
+            <TractateProgress state={state} />
+            <nav aria-label="תפריט צדדי">
+              <button onClick={() => { toggle(false); go(id) }}>📚 לימוד</button>
+              <button onClick={() => { toggle(false); open('map') }}>🗺️ מפת המסכת</button>
+              <button onClick={() => { toggle(false); open('notes') }}>📝 המחברת שלי</button>
+              <button onClick={() => { toggle(false); open('review') }}>🔄 חזרה על הלימוד</button>
+              <span className="drawerGroup">כלי עזר ללימוד</span>
+              <button onClick={() => { toggle(false); open('concepts') }}>📘 מושגי יסוד</button>
+              <button onClick={() => { toggle(false); open('timeline') }}>🕰️ ציר הזמן</button>
+            </nav>
+          </aside>
+        </div>
+      )}
       <main className="wrap">
         {error && <p role="alert">אין גישה לאחסון המקומי. השינויים יישמרו רק עד לרענון הדף.</p>}
         <div className="intro">
@@ -330,6 +354,11 @@ function App() {
           </svg>
           <span>{dedication}</span>
         </p>
+        <div className="rights">
+          <b>כל הזכויות לא שמורות</b>
+          <p>לזיכוי הרבים, ניתן לשכפל ולהפיץ כמה שיותר ❤️</p>
+          <small>ההיתר מתייחס לתוכן המקורי של האתר. נוסח הגמרא המנוקד כפוף לרישיון שימוש לא מסחרי במתן קרדיט.</small>
+        </div>
         <div className="row footerLinks">
           <button onClick={() => open('sources')}>
             <BookOpenText />
@@ -345,6 +374,7 @@ function App() {
           entry={entry}
           initial={topic}
           onJump={go}
+          onTimeline={(period) => { sessionStorage.setItem('timelineEra', period); showTopic(null); open('timeline') }}
           close={() => showTopic(null)}
         />
       )}

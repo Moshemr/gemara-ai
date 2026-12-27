@@ -1,4 +1,4 @@
-import { isStep, isTosafot, modes, type Progress, type Mode } from './state.ts'
+import { isStep, isTosafot, isDaf, modes, type Progress, type Mode } from './state.ts'
 
 // These identify the original backup format, independently of the display name.
 const version = 1
@@ -32,7 +32,7 @@ export function parseBackup(text: string): Progress {
     throw new Error('Unsupported backup')
   }
   const { current, saved, done, review, notes, size, vowels, explain, mode } = file.data
-  const { unclear = [], tosafotUnclear = [], tosafotDone = [], tosafotNotes = {} } = file.data
+  const { unclear = [], tosafotUnclear = [], tosafotDone = [], tosafotNotes = {}, manualDafim = [] } = file.data
   if (
     !isStep(current) ||
     typeof size !== 'number' ||
@@ -53,6 +53,10 @@ export function parseBackup(text: string): Progress {
     notes: readNotes(notes),
     tosafotDone: readList(tosafotDone, isTosafot),
     tosafotNotes: readNotes(tosafotNotes, isTosafot),
+    manualDafim: (() => {
+      if (!Array.isArray(manualDafim) || !manualDafim.every(isDaf)) throw new Error('Invalid dafim')
+      return [...new Set(manualDafim)]
+    })(),
     ...(mode === undefined ? {} : { mode: mode as Mode }),
     size,
     vowels,
@@ -90,6 +94,7 @@ export function mergeBackup(local: Progress, incoming: Progress) {
     tosafotUnclear: union(local.tosafotUnclear, incoming.tosafotUnclear),
     tosafotDone: union(local.tosafotDone, incoming.tosafotDone),
     tosafotNotes: mergeNotes(local.tosafotNotes, incoming.tosafotNotes),
+    manualDafim: [...new Set([...local.manualDafim, ...incoming.manualDafim])],
   }
   return { data, conflicts }
 }

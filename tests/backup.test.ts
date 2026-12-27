@@ -23,6 +23,7 @@ const copy: Progress = {
   ...preFlags,
   unclear: ['4a.5-2'],
   tosafotUnclear: ['4a.1.1'],
+  manualDafim: [2, 3],
 }
 
 for (const [era, data] of [
@@ -33,7 +34,7 @@ for (const [era, data] of [
     era + ' local notebooks and v1 backups keep prior marks and merge without clearing new ones',
     () => {
       const backup = { app: 'gemara-haya.megillah', version: 1, data }
-      const expected = { tosafotDone: [], tosafotNotes: {}, ...data, unclear: [], tosafotUnclear: [] }
+      const expected = { tosafotDone: [], tosafotNotes: {}, ...data, unclear: [], tosafotUnclear: [], manualDafim: [] }
       assert.equal(storageKey, 'gemara-haya.megillah.v1')
       assert.deepEqual(restoreProgress(data), expected)
       const restored = parseBackup(JSON.stringify(backup))

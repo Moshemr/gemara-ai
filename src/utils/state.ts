@@ -14,6 +14,7 @@ export type Progress = Settings & {
   tosafotUnclear: string[]
   tosafotDone: string[]
   tosafotNotes: Record<string, string>
+  manualDafim: number[]
 }
 // Keep the original key across name changes and additive upgrades.
 export const storageKey = 'gemara-haya.megillah.v1'
@@ -27,6 +28,7 @@ const initial: Progress = {
   tosafotUnclear: [],
   tosafotDone: [],
   tosafotNotes: {},
+  manualDafim: [],
   size: 1,
   vowels: true,
   explain: true,
@@ -38,6 +40,8 @@ function knownId(items: readonly { id: string }[]) {
 }
 export const isStep = knownId(steps)
 export const isTosafot = knownId(tosafot)
+export const isDaf = (v: unknown): v is number =>
+  typeof v === 'number' && Number.isInteger(v) && v >= 2 && v <= 32
 
 // Local storage may contain part of an older notebook. Recover each valid item
 // independently, while uploaded files are checked in full before importing.
@@ -64,6 +68,9 @@ export function restoreProgress(value: unknown): Progress {
     notes: notes(saved.notes),
     tosafotDone: list(saved.tosafotDone, isTosafot),
     tosafotNotes: notes(saved.tosafotNotes, isTosafot),
+    manualDafim: Array.isArray(saved.manualDafim)
+      ? [...new Set(saved.manualDafim.filter(isDaf))]
+      : [],
     size: typeof saved.size === 'number' && [0, 1, 2, 3].includes(saved.size) ? saved.size : 1,
     ...(modes.includes(saved.mode as Mode) ? { mode: saved.mode as Mode } : {}),
     vowels: saved.vowels !== false,
