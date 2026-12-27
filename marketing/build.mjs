@@ -3,7 +3,8 @@ import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { readFileSync as read, writeFileSync as write, mkdirSync } from 'node:fs'
 import { join, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { documents, metadata, render, website } from './content.mjs'
+import { allTargets } from '../src/utils/sharing.ts'
+import { app, documents, metadata, render, website } from './content.mjs'
 import { chromium } from 'playwright-core'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
@@ -61,12 +62,17 @@ for (const id of Object.keys(documents)) {
       .replace(/<script type="module".*?<\/script>/g, ''),
   )
 }
-const urls = [website + '/', ...Object.keys(documents).map((id) => website + '/' + id + '/')]
+const urls = [
+  website + '/',
+  ...Object.keys(documents).map((id) => website + '/' + id + '/'),
+  app,
+  ...allTargets().map((target) => target.url),
+]
 write(
   file('sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => '<url><loc>' + u + '</loc></url>').join('')}</urlset>`,
 )
-write(file('robots.txt'), 'User-agent: *\nAllow: /\nSitemap: ' + website + '/sitemap.xml\n')
+write(file('robots.txt'), 'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ' + website + '/sitemap.xml\n')
 const licenses = ['frank-ruhl-libre', 'heebo']
   .map((f) => read(join(root, '../node_modules/@fontsource-variable', f, 'LICENSE'), 'utf8'))
   .join('\n\n')

@@ -6,7 +6,9 @@ export default defineConfig({
     compatibilityDate: '2026-12-23',
     workersDev: true,
     entrypoint: 'worker/index.ts',
-    assets: { runWorkerFirst: ['/api/*'] },
+    // Keep the study routes in front of the marketing custom domain. Cloudflare
+    // manages the zone routes separately from this prebuilt Worker bundle.
+    assets: { runWorkerFirst: ['/api/*', '/s/*', '/pdf/*', '/learn', '/learn/'] },
     exports: { HavrutaRoom: exports.durableObject({ storage: 'sqlite' }) },
     env: {
       ASSETS: bindings.assets(),

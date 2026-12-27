@@ -7,8 +7,8 @@ import { steps } from '../src/data/megillah/lessons.ts'
 import { printSheets, studyMasters } from '../src/utils/printSheets.ts'
 import { brand } from '../src/brand.ts'
 import { allTargets, origin, printFor, scopes, targetFor } from '../src/utils/sharing.ts'
+import { appURL as url } from './app-url.mjs'
 
-const url = process.env.APP_URL ?? 'http://localhost:4173'
 const lookup = (dict, name) => dict?.lookup(PDFName.of(name))
 function embeddedFont(page) {
   const fonts = lookup(page.node.Resources(), 'Font')

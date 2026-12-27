@@ -1,5 +1,6 @@
 import { Suspense, startTransition, use, useEffect, useRef, useState } from 'react'
 import { brand, dedication, slogan } from './brand.ts'
+import { studyPath } from './urls.ts'
 import { tosafot } from './data/megillah/tosafot.ts'
 import { createRoot } from 'react-dom/client'
 import {
@@ -202,9 +203,17 @@ function App() {
   }
   function writeRoute(hash: string, study: boolean, position: string, replace = false) {
     const path =
-      incoming && (!study || (hash === '#study' && position !== state.current)) ? '/' : location.pathname
+      incoming && (!study || (hash === '#study' && position !== state.current))
+        ? studyPath
+        : location.pathname
     const destination = (portable ? '' : path + location.search) + hash
-    if (location.hash === hash && !replace && position === history.state?.position) return
+    if (
+      path === location.pathname &&
+      location.hash === hash &&
+      !replace &&
+      position === history.state?.position
+    )
+      return
     saveRoute()
     const panelOrigin =
       !replace && !panel && hash !== '#study' && hash !== '' ? location.hash || '#home' : undefined
@@ -299,7 +308,7 @@ function App() {
   // Visiting a shared link should not move an existing reader's saved place.
   const change: Change = (patch) => {
     if (incoming && patch.current) {
-      history.replaceState({ study: true, position: patch.current }, '', '/#study')
+      history.replaceState({ study: true, position: patch.current }, '', studyPath + '#study')
       setIncoming(undefined)
     }
     if (patch.current || patch.mode) {
@@ -473,7 +482,7 @@ function App() {
               toHome()
             }}
           >
-            <img src="/book.svg" alt="" />
+            <img src="/learn/book.svg" alt="" />
             <span className="brandText">
               <span className="brandName">{brand}</span>
               <small>{home ? 'תלמוד בבלי · מסכת מגילה' : slogan}</small>

@@ -6,8 +6,8 @@ import { steps } from '../src/data/megillah/lessons.ts'
 import { tosafot } from '../src/data/megillah/tosafot.ts'
 import { previewPath } from '../src/utils/sharing.ts'
 import { printSheets, studyMasters } from '../src/utils/printSheets.ts'
+import { appURL as url } from './app-url.mjs'
 
-const url = process.env.APP_URL ?? 'http://localhost:4173'
 assert.equal(steps.length, 74)
 const all = steps.map((_, i) => i + 1)
 
@@ -189,7 +189,7 @@ try {
   assert.equal(await stored(), before)
 
   // The print link should work both from the reader and on first load.
-  await page.goto(new URL('/#print', url).href)
+  await page.goto(new URL('#print', url).href)
   await checks.nth(1).check()
   await checks.nth(9).check()
   // Failure of the second source must preserve the entire selection for retry.

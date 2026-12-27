@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { Download, RefreshCw, WifiOff, X } from 'lucide-react'
 import { Modal } from '../components/ui.tsx'
 import { brand } from '../brand.ts'
+import { studyPath } from '../urls.ts'
 import '../styles/install.css'
 
 type Prompt = Event & {
@@ -31,7 +32,7 @@ let status = {
   installed: standalone,
   dismissed: deferred(),
   online: navigator.onLine,
-  ready: false,
+  ready: null as ServiceWorker | null,
   waiting: null as ServiceWorker | null,
   prompt: null as Prompt | null,
 }
@@ -76,25 +77,36 @@ if (!portable) {
   window.addEventListener('offline', () => update({ online: false }))
   if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     const sw = navigator.serviceWorker
-    function register() {
-      sw.register('/sw.js', { updateViaCache: 'none' })
+    function register(scope: string) {
+      sw.register(scope + 'sw.js', { updateViaCache: 'none' })
+        .catch(() => {
+          window.addEventListener('online', () => register(scope), { once: true })
+          return sw.getRegistration(scope)
+        })
         .then((registration) => {
-          // A first install also enters 'waiting' briefly before activation.
-          // Only offer a refresh when this page is running a previous worker.
-          const check = () => update({ waiting: sw.controller ? registration.waiting : null })
-          function watch() {
-            registration.installing?.addEventListener('statechange', check)
+          // The active /learn/ worker owns both scopes' offline content. A
+          // /s/ client has its own controller, even after SPA navigation.
+          if (!registration || scope !== studyPath) return
+          const check = () => {
+            const ready = registration.active?.state === 'activated' ? registration.active : null
+            update({ ready, waiting: ready ? registration.waiting : null })
+          }
+          const watch = () => {
+            for (const worker of [registration.installing, registration.waiting, registration.active])
+              worker?.addEventListener('statechange', check)
             check()
           }
           watch()
           registration.addEventListener('updatefound', watch)
-          sw.addEventListener('controllerchange', check)
-          sw.ready.then(() => update({ ready: true }))
         })
-        .catch(() => window.addEventListener('online', register, { once: true }))
+        .catch(() => {}) // Storage and service workers can both be disabled by the browser.
     }
-    if (document.readyState === 'complete') register()
-    else window.addEventListener('load', register, { once: true })
+    function install() {
+      register(studyPath)
+      register('/s/')
+    }
+    if (document.readyState === 'complete') install()
+    else window.addEventListener('load', install, { once: true })
   }
 }
 
@@ -153,8 +165,7 @@ export function Install({ completed, safe }: { completed: number; safe: boolean 
   const { online, ready, waiting, prompt, installed, dismissed } = useStatus()
   const study = completed > 0 || !safe
   useEffect(() => {
-    if (study && ready && online)
-      navigator.serviceWorker.ready.then((reg) => reg.active?.postMessage('study'))
+    if (study && ready && online) ready.postMessage('study')
   }, [study, ready, online])
   if (portable) return null
   if (!online)
@@ -173,8 +184,8 @@ export function Install({ completed, safe }: { completed: number; safe: boolean 
         יש עדכון
         <button
           onClick={() => {
-            navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), {
-              once: true,
+            waiting.addEventListener('statechange', () => {
+              if (waiting.state === 'activated') location.reload()
             })
             waiting.postMessage('refresh')
           }}

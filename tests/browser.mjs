@@ -3,8 +3,8 @@ import { chromium } from 'playwright-core'
 import { steps, plain } from '../src/data/megillah/lessons.ts'
 import { existsSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { appURL as url } from './app-url.mjs'
 
-const url = process.env.APP_URL ?? 'http://localhost:3000'
 const executablePath =
   process.env.CHROMIUM_PATH ?? (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined)
 const browser = await chromium.launch({ executablePath })
@@ -45,6 +45,9 @@ try {
   await page.goto(url)
   await page.locator('.continueStudy').click()
   await page.waitForSelector('.reader')
+  const logo = await el('.brand img').getAttribute('src')
+  if (process.env.STANDALONE) assert.match(logo, /^data:image\/svg\+xml;base64,/)
+  else assert.equal(logo, '/learn/book.svg')
   await page.evaluate(() => document.fonts.ready)
   assert.equal(await text('footer .dedication'), 'לעילוי נשמת יפה בת דבורה ז״ל ורחמים בן ממה ז״ל')
   assert.equal(await text('.brandName'), 'גמרא ברורה')

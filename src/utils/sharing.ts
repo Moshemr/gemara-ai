@@ -1,7 +1,8 @@
 import { brand, slogan, dedication } from '../brand.ts'
 import { pageName, steps, type Entry } from '../data/megillah/lessons.ts'
+import { origin } from '../urls.ts'
 
-export const origin = 'https://gemara-ai.moshikorr.workers.dev'
+export { origin }
 export const scopes = {
   step: 'השלב הזה',
   lesson: 'הסוגיה',

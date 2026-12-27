@@ -1,4 +1,5 @@
 import { brand, dedication, slogan } from '../src/brand.ts'
+import { origin as website, studyPath } from '../src/urls.ts'
 import { icon, logo, flourish, star, engraving, stars } from './art.mjs'
 
 const art = (svg) =>
@@ -11,11 +12,12 @@ const art = (svg) =>
       .replaceAll('currentColor', '#f0cb86'),
   ) +
   '">'
-export const website = 'https://ai-gemara.org'
+export { website }
 const invitation = `נלמד גמרא יחד? ב״${brand}״ אפשר לנסות שלב קצר במסכת מגילה, בחינם ובלי הרשמה.\n${website}/`
 const whatsapp = 'https://wa.me/?text=' + encodeURIComponent(invitation)
-const app = 'https://gemara-ai.moshikorr.workers.dev/'
-const trial = app + 's/megillah/step/4a-5-1/'
+export const app = website + studyPath
+export const trialPath = '/s/megillah/step/4a-5-1/'
+const trial = website + trialPath
 const email = 'support@ai-gemara.org'
 const contact = `<a href="mailto:${email}" dir="ltr">${email}</a>`
 const he = 'he'

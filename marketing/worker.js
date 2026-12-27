@@ -1,4 +1,4 @@
-// Keep the study worker, local progress and room traffic on the existing origin.
+// Cloudflare routes /learn/, /s/, /pdf/ and /api/ to the study Worker on the same domain.
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)

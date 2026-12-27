@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import { Modal } from '../components/ui.tsx'
 import { brand, dedication } from '../brand.ts'
+import { studyPath } from '../urls.ts'
 import { pageName, steps, type Entry } from '../data/megillah/lessons.ts'
 import { tosafot } from '../data/megillah/tosafot.ts'
 import type { Change, Progress } from '../utils/state.ts'
@@ -205,7 +206,7 @@ function Gateway({
   return (
     <div className="hvGateway">
       <div className="hvIdentity">
-        <img src="/book.svg" alt="" />
+        <img src="/learn/book.svg" alt="" />
         {brand}
       </div>
       <section className="card hvForm">
@@ -282,13 +283,13 @@ function Meeting({ session, exit, compact, state, change }: Props & { session: S
     <Request person={pending} send={send} total={room.pending.length} />
   )
   const close = () => show(null)
-  const invite = location.origin + '/#havruta=' + session.room
+  const invite = location.origin + studyPath + '#havruta=' + session.room
   return (
     <div className={'app hvApp size' + state.size} data-mode="guided">
       <header>
         <div className="wrap hvHeader">
           <div className="hvIdentity">
-            <img alt="" src="/book.svg" />
+            <img alt="" src="/learn/book.svg" />
             <div>
               חברותא
               <small>

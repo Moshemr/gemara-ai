@@ -30,6 +30,6 @@ export function preview(port = 0) {
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const mf = preview(Number(process.env.PORT || 4185))
-  console.log('Havruta preview', (await mf.ready).href)
+  console.log('Havruta preview', new URL('/learn/', await mf.ready).href)
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => mf.dispose())
 }

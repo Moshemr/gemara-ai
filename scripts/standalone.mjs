@@ -44,7 +44,7 @@ const {
   loader: { '.css': 'empty' },
   define: { 'import.meta.env.PROD': 'true', 'process.env.NODE_ENV': '"production"' },
 })
-const html = read('/index.html')
+const html = read('/learn/index.html')
   .replace(/<link rel="(?:manifest|apple-touch-icon|preload|modulepreload)"[^>]+>/g, '')
   .replace(
     /(?:<link rel="icon"[^>]+>\s*)+/,
@@ -59,7 +59,7 @@ const html = read('/index.html')
     const script = app.text.replace(/<\/script/gi, '<\\/script')
     return '<script type="module">' + script + '</script>'
   })
-  .replaceAll('/book.svg', embed('/book.svg'))
+  .replaceAll('/learn/book.svg', embed('/learn/book.svg'))
   .replace(
     '</body>',
     () => '<div hidden>' + notice.replaceAll('&', '&amp;').replaceAll('<', '&lt;') + '</div></body>',

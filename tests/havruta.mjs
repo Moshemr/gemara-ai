@@ -8,7 +8,7 @@ import { preview } from '../scripts/room-preview.mjs'
 import { storageKey } from '../src/utils/state.ts'
 
 const server = process.env.ROOM_URL ? null : preview()
-const base = process.env.ROOM_URL ?? (await server.ready).origin
+const base = new URL('/learn/', process.env.ROOM_URL ?? (await server.ready).origin).href
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',
 })
@@ -73,7 +73,7 @@ try {
   const invite = host.getByRole('dialog', { name: 'הזמנת חברים' })
   const url = await invite.locator('#hv-link').inputValue()
   assert.match(new URL(url).hash, /^#havruta=[0-9a-f]{32}$/)
-  assert.equal(url, new URL(base).origin + '/' + new URL(url).hash)
+  assert.equal(url, base + new URL(url).hash)
   await layout(host)
   const scanned = await scanInvite(invite)
   assert.equal(scanned, url)
@@ -205,6 +205,7 @@ try {
     await ready(page, '.roomRecap')
     await click(page, 'חזרה ללימוד האישי')
     await ready(page, '.reader, .continueStudy')
+    assert.equal(new URL(page.url()).pathname, '/learn/')
   }
   assert.equal((await saved(first)).current, '5b.3')
   assert.deepEqual(errors, [])

@@ -8,7 +8,7 @@ import { brand, slogan } from '../src/brand.ts'
 import { storageKey } from '../src/utils/state.ts'
 
 const server = process.env.PWA_URL ? null : preview()
-const baseURL = process.env.PWA_URL ?? (await server.ready).origin
+const baseURL = new URL(process.env.PWA_URL ?? (await server.ready)).origin
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',
 })
@@ -52,7 +52,7 @@ try {
     })
   })
   page.on('response', measure)
-  await page.goto('/')
+  await page.goto('/learn/')
   await home.waitFor()
   await page.evaluate(() => document.fonts.ready)
   await page.waitForFunction(() => navigator.serviceWorker.controller)
@@ -68,12 +68,27 @@ try {
   )
   assert(!paths.some((path) => path.includes('-latin-')), 'Full Latin fonts loaded on mobile home')
   assert.equal(paths.filter((path) => path.includes('-numerals-')).length, 2)
+  await page.waitForFunction(
+    async () => (await navigator.serviceWorker.getRegistration('/s/'))?.active?.state === 'activated',
+  )
+  const scopes = await page.evaluate(async () => {
+    const workers = navigator.serviceWorker
+    return Promise.all(
+      ['/learn/', '/s/megillah/page/5a/', '/', '/pdf/', '/api/rooms', '/assets/'].map(
+        async (path) => (await workers.getRegistration(path))?.scope ?? null,
+      ),
+    )
+  })
+  assert.deepEqual(scopes, [baseURL + '/learn/', baseURL + '/s/', null, null, null, null])
   const manifestUrl = await page.locator('link[rel=manifest]').evaluate((link) => link.href)
+  assert.equal(new URL(manifestUrl).pathname, '/learn/manifest.webmanifest')
   const manifest = await (await page.request.get(manifestUrl)).json()
   assert.equal(manifest.name, brand)
   assert.equal(manifest.description, slogan)
   assert.equal(manifest.display, 'standalone')
-  assert.equal(manifest.start_url, '/')
+  assert.equal(manifest.id, '/learn/')
+  assert.equal(manifest.scope, '/learn/')
+  assert.equal(manifest.start_url, '/learn/')
   assert.equal(manifest.dir, 'rtl')
   assert.equal(manifest.lang, 'he')
   assert(manifest.icons.some((i) => i.purpose === 'maskable'))
@@ -81,6 +96,7 @@ try {
     const file = size ? `favicon-${size}x${size}.png` : 'favicon.ico'
     const selector = size ? `[sizes="${size}x${size}"][type="image/png"]` : '[href*=".ico"]'
     const href = await page.locator('link[rel=icon]' + selector).evaluate((link) => link.href)
+    assert(href.startsWith(baseURL + '/learn/'), href)
     const expected = readFileSync(new URL('../marketing/public/' + file, import.meta.url))
     assert.deepEqual(await (await page.request.get(href)).body(), expected, file)
   }
@@ -88,6 +104,7 @@ try {
   const installIcons = [...manifest.icons, { src: touch, sizes: '180x180' }]
   for (const icon of installIcons) {
     const href = new URL(icon.src, manifestUrl).href
+    assert(href.startsWith(baseURL + '/learn/'), href)
     const image = await loadImage(await (await page.request.get(href)).body())
     const { width, height } = image
     assert.equal(width + 'x' + height, icon.sizes, href)
@@ -109,7 +126,7 @@ try {
     storageKey,
   )
   assert.equal(await offer.count(), 0)
-  await page.goto('/#home')
+  await page.goto('/learn/#home')
   await home.waitFor()
   await offer.locator('.installLater').click()
   assert.equal(await offer.count(), 0)
@@ -123,7 +140,7 @@ try {
   assert.equal(await offer.count(), 0)
   console.log('Verified invitation after first success and persistent dismissal')
 
-  await page.waitForFunction(async () => !!(await caches.match('/art/city.webp')))
+  await page.waitForFunction(async () => !!(await caches.match('/learn/art/city.webp')))
   await context.setOffline(true)
   await page.reload()
   await home.waitFor()
@@ -148,6 +165,10 @@ try {
   assert.deepEqual(await state(), before)
   await page.goto('/s/megillah/page/5a/')
   await done.waitFor()
+  assert.equal(
+    await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL),
+    baseURL + '/s/sw.js',
+  )
   assert.equal((await state()).current, before.current)
   const cached = await page.evaluate(async () => {
     const cacheNames = await caches.keys()
@@ -156,6 +177,10 @@ try {
       .map((req) => req.url)
   })
   assert(!cached.some((url) => /\/api\/|\/pdf\/|#havruta=/.test(url)))
+  assert(
+    cached.every((url) => url.startsWith(baseURL + '/learn/')),
+    'Non-study content was cached',
+  )
   for (const { src } of installIcons)
     assert(cached.includes(new URL(src, manifestUrl).href), 'Missing offline icon: ' + src)
   console.log('Offline home, lesson, Tosafot, study marks and shared deep link OK')
@@ -163,24 +188,27 @@ try {
   await context.setOffline(false)
   // Simulate the hashed reader a home tab from an earlier build has yet to import.
   const otherTab = await context.newPage()
-  await otherTab.goto('/')
+  await otherTab.goto('/learn/')
   await otherTab.locator('.continueStudy').waitFor()
   await otherTab.evaluate(async () => {
     await caches.open('gemara-study-obsolete')
     const previous = await caches.open('gemara-study-previous')
     await previous.put(
-      '/assets/StudyTools-previous.js',
+      '/learn/assets/StudyTools-previous.js',
       new Response('export default "previous"', { headers: { 'Content-Type': 'text/javascript' } }),
     )
   })
   // Changing the script URL exercises the waiting lifecycle without changing the deployed app.
   await page.evaluate(async () => {
-    await navigator.serviceWorker.register('/sw.js?test-update')
+    await navigator.serviceWorker.register('/learn/sw.js?test-update')
   })
-  await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting)
+  await page.waitForFunction(
+    async () => !!(await navigator.serviceWorker.getRegistration('/learn/'))?.waiting,
+  )
   assert.equal(await page.getByText('יש עדכון').count(), 0)
   await page.locator('.bottomNav button').first().click()
   await home.waitFor()
+  assert.equal(new URL(page.url()).pathname, '/learn/')
   const refresh = page.getByRole('button', { name: 'רענון', exact: true })
   await Promise.all([page.waitForEvent('load'), refresh.click()])
   await home.waitFor()
@@ -189,7 +217,7 @@ try {
   await context.setOffline(true)
   assert.equal(await otherTab.evaluate(() => caches.has('gemara-study-obsolete')), false)
   assert.equal(
-    await otherTab.evaluate(async () => (await import('/assets/StudyTools-previous.js')).default),
+    await otherTab.evaluate(async () => (await import('/learn/assets/StudyTools-previous.js')).default),
     'previous',
   )
   await otherTab.close()
@@ -208,7 +236,7 @@ try {
       event.stopImmediatePropagation()
     }),
   )
-  await apple.goto('/')
+  await apple.goto('/learn/')
   await apple.locator('.bottomNav').getByRole('button', { name: 'עוד' }).click()
   await apple.locator('.installAction').click()
   await apple.locator('.installHelp').filter({ hasText: 'שיתוף' }).waitFor()

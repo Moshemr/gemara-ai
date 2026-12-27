@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 12
     env:
       CF_SEND_TELEMETRY: 'false'
-      APP_URL: http://127.0.0.1:4173
+      APP_URL: http://127.0.0.1:4173/learn/
       CHROMIUM_PATH: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@v6
@@ -24,6 +24,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run verify
+      - run: npm run check:domain
       - run: npm run check:havruta
       - run: npm run check:pwa
       - name: Check browser, transfer and offline reading
@@ -42,3 +43,11 @@ jobs:
           npm run check:unclear-pdf
           npm run check:transfer
           STANDALONE=1 npm run check:ui
+      - name: Check marketing links and shared sitemap
+        run: |
+          npm run verify:marketing
+          npm run preview:marketing &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --retry 10 --retry-connrefused --retry-delay 1 --silent --output /dev/null http://127.0.0.1:5190/
+          npm run check:marketing
