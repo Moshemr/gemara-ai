@@ -2,13 +2,13 @@ const menu = document.getElementById('menuToggle')
 if (menu) {
   const links = document.getElementById('links')
   const sticky = document.getElementById('stickyTrial')
-  const trials = [...document.querySelectorAll('main [data-try]')]
+  const actions = document.querySelectorAll('main [data-try], .whatsapp')
   const viewer = document.getElementById('viewer')
   const body = document.getElementById('dialogBody')
-  const visibleTrials = new Set()
+  const visibleActions = new Set()
   let pastIntro = false
   function updateSticky() {
-    sticky.hidden = links.classList.contains('open') || !pastIntro || visibleTrials.size > 0
+    sticky.hidden = links.classList.contains('open') || !pastIntro || visibleActions.size > 0
   }
   function setMenu(open) {
     links.classList.toggle('open', open)
@@ -32,20 +32,32 @@ if (menu) {
   document.addEventListener('focusin', (e) => {
     if (links.classList.contains('open') && !e.target.closest('header')) setMenu(false)
   })
-  // The floating link only appears when there is no other trial link on screen.
+  // Never cover the trial or sharing controls with the floating link.
   const watch = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        if (entry.target === trials[0])
+        if (entry.target === actions[0])
           pastIntro = entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 64)
-        if (entry.isIntersecting) visibleTrials.add(entry.target)
-        else visibleTrials.delete(entry.target)
+        if (entry.isIntersecting) visibleActions.add(entry.target)
+        else visibleActions.delete(entry.target)
       }
       updateSticky()
     },
     { rootMargin: '-64px 0px 0px 0px' },
   )
-  trials.forEach((t) => watch.observe(t))
+  actions.forEach((action) => watch.observe(action))
+  if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    const reveal = new IntersectionObserver((entries, observer) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue
+        target.classList.add('arrive')
+        observer.unobserve(target)
+      }
+    })
+    document
+      .querySelectorAll('.how li > span, .gallery figure, .final .mark')
+      .forEach((node) => reveal.observe(node))
+  }
   const items = [...links.querySelectorAll('a')]
   const navWatch = new IntersectionObserver(
     (entries) => {

@@ -21,13 +21,13 @@ try {
     if (msg.type() === 'error') errors.push(msg.text())
   })
   // Check the real click destination without contacting the study app or third parties.
-  let clickingTrial = false
+  let expectedNavigation = null
   await page.context().route('**/*', async (route) => {
     const request = route.request()
     const dest = new URL(request.url())
     if (dest.origin === url.origin || dest.protocol === 'data:') return route.continue()
-    if (clickingTrial && dest.href === trial && request.isNavigationRequest()) {
-      return route.fulfill({ contentType: 'text/html', body: '<title>Study</title>' })
+    if (dest.href === expectedNavigation && request.isNavigationRequest()) {
+      return route.fulfill({ contentType: 'text/html', body: '<title>External destination</title>' })
     }
     errors.push('Unexpected external request: ' + dest.href)
     return route.abort()
@@ -65,6 +65,15 @@ try {
   }
   assert.equal(await el('#timeline ol > li').count(), 7)
   assert.equal(await el('#faq details').count(), 7)
+  assert.equal(await el('html').evaluate((n) => getComputedStyle(n).scrollBehavior), 'auto')
+  const faq = JSON.parse(await el('script[type="application/ld+json"]').textContent())
+  assert.equal(faq['@type'], 'FAQPage')
+  const install = el('#faq details').filter({ has: el('summary').filter({ hasText: 'מסך הבית' }) })
+  const question = (await install.locator('summary').textContent()).trim()
+  const answer = (await install.locator('p').textContent()).trim()
+  assert.ok(answer.length <= 125, 'Keep installation instructions concise')
+  assert.match(answer, /Safari/)
+  assert.equal(faq.mainEntity.find((q) => q.name === question)?.acceptedAnswer.text, answer)
   const invalidLinks = await el('a').evaluateAll((links) =>
     links
       .map((a) => a.getAttribute('href')?.trim())
@@ -133,6 +142,20 @@ try {
     await summary.click()
     assert.equal(await question.evaluate((node) => node.open), initial)
   }
+  const share = el('#conclusion').getByRole('link', { name: 'שיתוף בוואטסאפ', exact: true })
+  assert.equal(await share.getAttribute('target'), '_blank')
+  const whatsapp = new URL(await share.getAttribute('href'))
+  assert.equal(whatsapp.origin + whatsapp.pathname, 'https://wa.me/')
+  assert.deepEqual([...whatsapp.searchParams.keys()], ['text'])
+  const invite = whatsapp.searchParams.get('text')
+  assert.match(invite, /[א-ת]/)
+  assert.deepEqual(invite.match(/https?:\/\/\S+/g), ['https://ai-gemara.org/'])
+  expectedNavigation = whatsapp.href
+  const [popup] = await Promise.all([page.context().waitForEvent('page'), share.click()])
+  await popup.waitForURL(whatsapp.href, { timeout: 8000 })
+  await popup.close()
+  expectedNavigation = null
+
   const pictures = el('img')
   assert.ok((await pictures.count()) > 0, 'Missing screenshots')
   for (const image of await pictures.all()) {
@@ -152,7 +175,7 @@ try {
   const hero = el('h1').locator('xpath=following::a[@data-try and not(@id="stickyTrial")][1]')
   assert.equal(await hero.getAttribute('href'), trial)
   assert.match(await hero.innerText(), /נסה\s+שלב\s+אחד/)
-  clickingTrial = true
+  expectedNavigation = trial
   await Promise.all([
     page.context().waitForEvent('request', {
       predicate: (req) => req.isNavigationRequest() && req.url() === trial,

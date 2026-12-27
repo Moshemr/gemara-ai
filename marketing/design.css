@@ -1002,6 +1002,7 @@ details[open] summary .icon {
 .faq details p {
   padding-bottom: 24px;
   font-size: 17px;
+  white-space: pre-line;
 }
 .final {
   padding: 70px 0;
@@ -1017,6 +1018,20 @@ details[open] summary .icon {
 .final p {
   margin-block: 13px 24px;
   font-size: 20px;
+}
+.final .actions {
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 0;
+}
+.whatsapp {
+  gap: 10px;
+  border-color: #8ce6bc99;
+}
+.whatsapp .icon {
+  width: 25px;
+  height: 25px;
+  color: #8ce6bc;
 }
 footer {
   background: #06172e;
@@ -1765,6 +1780,16 @@ body:has(dialog[open]) {
   .final p {
     font-size: 17px;
   }
+  .final .actions {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .final .button {
+    width: min(100%, 310px);
+    min-height: 52px;
+    padding-inline: 16px;
+    font-size: 18px;
+  }
   footer nav {
     justify-content: center;
     gap: 3px 20px;
@@ -1840,6 +1865,37 @@ body:has(dialog[open]) {
     font-size: 14px;
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes draw-underline {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+  .flourish {
+    transform-origin: right;
+    animation: draw-underline 550ms ease-out 120ms backwards;
+  }
+  .callout {
+    animation: rise-in 380ms ease-out 140ms backwards;
+  }
+  .callout.explain {
+    animation-delay: 290ms;
+  }
+  .arrive {
+    animation: rise-in 380ms ease-out;
+  }
+  details[open] > :not(summary),
+  dialog[open],
+  .bar nav.open {
+    animation: rise-in 180ms ease-out;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   :root {
     scroll-behavior: auto;
@@ -1897,7 +1953,7 @@ body:has(dialog[open]) {
     --estimate: 330px;
   }
   #conclusion {
-    --estimate: 235px;
+    --estimate: 299px;
   }
   footer {
     --estimate: 410px;

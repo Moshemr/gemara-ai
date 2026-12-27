@@ -12,6 +12,8 @@ const art = (svg) =>
   ) +
   '">'
 export const website = 'https://ai-gemara.org'
+const invitation = `נלמד גמרא יחד? ב״${brand}״ אפשר לנסות שלב קצר במסכת מגילה, בחינם ובלי הרשמה.\n${website}/`
+const whatsapp = 'https://wa.me/?text=' + encodeURIComponent(invitation)
 const app = 'https://gemara-ai.moshikorr.workers.dev/'
 const trial = app + 's/megillah/step/4a-5-1/'
 const email = 'support@ai-gemara.org'
@@ -92,7 +94,7 @@ const faq = [
   ],
   [
     'איך מוסיפים את האפליקציה למסך הבית?',
-    'בטלפון פותחים את אפליקציית הלימוד, נכנסים ל״עוד״ ובוחרים ״הוספה למסך הבית״. באייפון פותחים ב־Safari ובוחרים ״שיתוף״ ואז ״הוסף למסך הבית״. לאחר שמירת הדפים בדפדפן תומך אפשר ללמוד גם בלי רשת. חברותא והורדת דפי הדפסה דורשות חיבור.',
+    'באפליקציית הלימוד בחרו ״עוד״ ואז ״הוספה למסך הבית״.\nבאייפון פתחו אותה ב־Safari ובחרו ״שיתוף״ ואז ״הוסף למסך הבית״.',
   ],
 ]
 export const documents = {
@@ -263,7 +265,10 @@ export function render(id) {
  <section class="free" id="free"><div class="wrap">${icon('gift')}<div><h2>חינם ופתוח לכולם</h2><p>בלי הרשמה ובלי כרטיס אשראי. אפשר ללמוד, להדפיס ולשתף.</p></div>${trialLink()}</div></section>
  <section id="faq" class="faq section wrap"><div>${label('שאלות נפוצות')}<h2>לפני שמתחילים</h2><p>יש עוד שאלה? <a href="mailto:${email}">כתבו למשה</a></p></div>
  <div>${faq.map(([q, a]) => `<details><summary>${q}${icon('plus')}</summary><p>${a}</p></details>`).join('')}</div></section>
- <section class="final navy" id="conclusion"><div class="wrap">${logo}<h2>השלב הראשון <em>מחכה לך.</em></h2><p>מתחילים במגילה דף ד׳. צעד אחד, בקצב שלך.</p>${trialLink('נסה שלב אחד עכשיו')}</div></section>
+ <section class="final navy" id="conclusion"><div class="wrap">${logo}<h2>השלב הראשון <em>מחכה לך.</em></h2><p>מתחילים במגילה דף ד׳. צעד אחד, בקצב שלך.</p>
+ <div class="actions">${trialLink('נסה שלב אחד עכשיו')}
+ <a class="button outline whatsapp" href="${whatsapp}" target="_blank" rel="noopener noreferrer">${icon('whatsapp')}שיתוף בוואטסאפ</a>
+ </div></div></section>
  </main>${footer}
  ${trialLink('נסה שלב אחד', 'id="stickyTrial" hidden')}
  <dialog id="viewer" aria-labelledby="dialogTitle"><div class="dialogHead"><h2 id="dialogTitle"></h2><button class="dismiss" type="button" aria-label="סגירה">${icon('close')}</button></div><div id="dialogBody"></div></dialog>`
