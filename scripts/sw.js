@@ -23,8 +23,12 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      for (const key of await caches.keys())
-        if (key.startsWith(prefix) && key !== name) await caches.delete(key)
+      // A second tab may still need to import its own version of the reader
+      // after the first tab accepts an update. Bound this to one previous release.
+      const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      const old = (await caches.keys()).filter((key) => key.startsWith(prefix) && key !== name)
+      if (tabs.length > 1) old.pop()
+      await Promise.all(old.map((key) => caches.delete(key)))
       await self.clients.claim()
     })(),
   )
@@ -52,6 +56,16 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/'))
     return
   const path = url.pathname
+  // Only immutable JS URLs may fall back to a previous offline bundle.
+  if (
+    req.destination === 'script' &&
+    !url.search &&
+    /^\/assets\/[\w-]+-[\w-]{8}\.js$/.test(path) &&
+    !bundle.shell.includes(path)
+  ) {
+    event.respondWith(caches.match(req).then((hit) => hit || fetch(req)))
+    return
+  }
   // Shared links keep their location for the router. Crawlers still receive
   // the generated Open Graph HTML. Never cache API, room or personal requests.
   const home =

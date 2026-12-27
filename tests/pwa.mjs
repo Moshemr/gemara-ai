@@ -11,7 +11,8 @@ const baseURL = process.env.PWA_URL ?? (await server.ready).origin
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',
 })
-const page = await browser.newPage({ baseURL, viewport: { width: 360, height: 800 } })
+const context = await browser.newContext({ baseURL, viewport: { width: 360, height: 800 } })
+const page = await context.newPage()
 page.setDefaultTimeout(15000)
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
@@ -91,7 +92,7 @@ try {
   console.log('Verified invitation after first success and persistent dismissal')
 
   await page.waitForFunction(async () => !!(await caches.match('/art/city.webp')))
-  await page.context().setOffline(true)
+  await context.setOffline(true)
   await page.reload()
   await home.waitFor()
   await page.locator('.installNotice').filter({ hasText: 'ללא חיבור' }).waitFor()
@@ -125,7 +126,19 @@ try {
   assert(!cached.some((url) => /\/api\/|\/pdf\/|#havruta=/.test(url)))
   console.log('Offline home, lesson, Tosafot, study marks and shared deep link OK')
 
-  await page.context().setOffline(false)
+  await context.setOffline(false)
+  // Simulate the hashed reader a home tab from an earlier build has yet to import.
+  const otherTab = await context.newPage()
+  await otherTab.goto('/')
+  await otherTab.locator('.continueStudy').waitFor()
+  await otherTab.evaluate(async () => {
+    await caches.open('gemara-study-obsolete')
+    const previous = await caches.open('gemara-study-previous')
+    await previous.put(
+      '/assets/StudyTools-previous.js',
+      new Response('export default "previous"', { headers: { 'Content-Type': 'text/javascript' } }),
+    )
+  })
   // Changing the script URL exercises the waiting lifecycle without changing the deployed app.
   await page.evaluate(async () => {
     await navigator.serviceWorker.register('/sw.js?test-update')
@@ -139,7 +152,15 @@ try {
   await home.waitFor()
   assert.deepEqual(await state(), before)
   assert.deepEqual(errors, [])
-  console.log('Verified opt-in refresh at home with no loss of progress')
+  await context.setOffline(true)
+  assert.equal(await otherTab.evaluate(() => caches.has('gemara-study-obsolete')), false)
+  assert.equal(
+    await otherTab.evaluate(async () => (await import('/assets/StudyTools-previous.js')).default),
+    'previous',
+  )
+  await otherTab.close()
+  await context.setOffline(false)
+  console.log('Verified opt-in refresh, saved progress and offline import from a second tab')
 
   const apple = await browser.newPage({
     baseURL,
