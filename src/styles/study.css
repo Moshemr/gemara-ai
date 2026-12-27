@@ -35,6 +35,31 @@
     gap: 10px;
   }
 }
+@media (min-width: 791px) and (max-width: 1100px) {
+  .top .utilities {
+    gap: 5px;
+  }
+  .top nav {
+    gap: 11px;
+  }
+  .top nav button {
+    font-size: 15px;
+  }
+  .top {
+    gap: 10px;
+  }
+}
+@media (min-width: 1241px) {
+  .top {
+    gap: 24px;
+  }
+  .top nav {
+    gap: 20px;
+  }
+  .top nav button {
+    gap: 6px;
+  }
+}
 @media (max-width: 790px) {
   .brandText {
     justify-items: center;

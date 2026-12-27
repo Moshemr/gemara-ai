@@ -319,17 +319,3 @@
   z-index: 5;
   box-shadow: 0 6px 18px #122b441a;
 }
-@media (min-width: 791px) and (max-width: 1060px) {
-  .top .utilities {
-    gap: 5px;
-  }
-  .top nav {
-    gap: 11px;
-  }
-  .top nav button {
-    font-size: 15px;
-  }
-  .top {
-    gap: 10px;
-  }
-}
