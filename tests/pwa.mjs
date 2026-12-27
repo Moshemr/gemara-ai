@@ -36,12 +36,27 @@ try {
     paths.push(pathname)
     if (res.status() === 200) resources.push(res.body().then((bytes) => weight(pathname, bytes)))
   }
+  // Catch even a single-frame update banner on a fresh installation.
+  await page.addInitScript(() => {
+    if (navigator.serviceWorker.controller) return
+    const observer = new MutationObserver((records) => {
+      for (const record of records)
+        for (const node of record.addedNodes)
+          if (node instanceof Element && node.matches('.installNotice'))
+            window.firstNotice = node.textContent
+    })
+    observer.observe(document, { childList: true, subtree: true })
+    navigator.serviceWorker.addEventListener('controllerchange', () => observer.disconnect(), {
+      once: true,
+    })
+  })
   page.on('response', measure)
   await page.goto('/')
   await home.waitFor()
   await page.evaluate(() => document.fonts.ready)
   await page.waitForFunction(() => navigator.serviceWorker.controller)
   page.off('response', measure)
+  assert.equal(await page.evaluate(() => window.firstNotice), undefined)
   const bytes = (await Promise.all(resources)).reduce((a, b) => a + b, 0)
   assert(bytes > 0 && bytes <= homeBudget, 'Home transfer exceeds budget: ' + bytes)
   assert(bytes <= 250_000, 'Mobile transfer regressed: ' + bytes)

@@ -79,7 +79,9 @@ if (!portable) {
     function register() {
       sw.register('/sw.js', { updateViaCache: 'none' })
         .then((registration) => {
-          const check = () => update({ waiting: registration.waiting })
+          // A first install also enters 'waiting' briefly before activation.
+          // Only offer a refresh when this page is running a previous worker.
+          const check = () => update({ waiting: sw.controller ? registration.waiting : null })
           function watch() {
             registration.installing?.addEventListener('statechange', check)
             check()
