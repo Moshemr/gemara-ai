@@ -1,0 +1,25 @@
+/* Match the compact navigation breakpoint. Larger screens retain the full faces. */
+@media (max-width: 790px) {
+  /* Load after Fontsource so other characters still use the original faces. */
+  @font-face {
+    font-family: 'Heebo Variable';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url('./heebo-numerals.woff2?no-inline') format('woff2');
+    unicode-range:
+      U+0020-0040, U+00A0, U+00B7, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A,
+      U+2044, U+2212;
+  }
+
+  @font-face {
+    font-family: 'Frank Ruhl Libre Variable';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 300 900;
+    src: url('./frank-ruhl-libre-numerals.woff2?no-inline') format('woff2');
+    unicode-range:
+      U+0020-0040, U+00A0, U+00B7, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A,
+      U+2044, U+2212;
+  }
+}

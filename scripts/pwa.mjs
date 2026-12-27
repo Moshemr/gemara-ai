@@ -60,7 +60,7 @@ export async function buildPwa(dir = 'dist') {
   for (const [path, bytes] of await appIdentity(read('/book.svg').toString()))
     writeFileSync(dir + path, bytes)
 
-  // Initial HTML, direct imports, Hebrew and Latin type, and the home artwork.
+  // Initial HTML, direct imports, preloaded fonts and the home artwork.
   // The browser test also checks actual requests, including assets added by JS.
   const assets = readdirSync(dir + '/assets').map((file) => '/assets/' + file)
   const art = readdirSync(dir + '/art').map((file) => '/art/' + file)
@@ -68,25 +68,30 @@ export async function buildPwa(dir = 'dist') {
     '/',
     '/book.svg',
     '/manifest.webmanifest',
-    ...assets.filter((file) => html.includes(file) || /-(hebrew|latin)-wght.*woff2$/.test(file)),
+    ...assets.filter((file) => html.includes(file)),
     ...art.filter((file) => file.endsWith('.svg')),
   ]
   const bytes = home.reduce((total, file) => total + weight(file, read(file)), 0)
   console.log('Home assets (gzip) ' + bytes + ' / ' + homeBudget + ' bytes')
   if (bytes > homeBudget) throw new Error('Home page exceeds the 450 KB budget')
 
+  // Precache both normal Latin faces and the reader for offline lessons. Rare
+  // symbols, math and extended Latin are cached only if the browser uses them.
+  const optionalFonts = assets.filter((file) => /-(math|symbols|latin-ext)-wght-/.test(file))
   const shell = [
     ...new Set([
       ...home,
       '/apple-touch-icon.png',
       ...icons.map(([file]) => file),
-      ...assets.filter((file) => !file.startsWith('/assets/composePdf-')),
+      ...assets.filter(
+        (file) => !file.startsWith('/assets/composePdf-') && !optionalFonts.includes(file),
+      ),
     ]),
   ]
   const pictures = art.filter((file) => file.endsWith('.webp'))
   const template = readFileSync(new URL('./sw.js', import.meta.url), 'utf8')
   const hash = createHash('sha256').update(template)
-  for (const file of [...shell, ...pictures]) hash.update(file).update(read(file))
-  const config = { shell, pictures, version: hash.digest('hex').slice(0, 20) }
+  for (const file of [...shell, ...pictures, ...optionalFonts]) hash.update(file).update(read(file))
+  const config = { shell, pictures, optionalFonts, version: hash.digest('hex').slice(0, 20) }
   writeFileSync(dir + '/sw.js', 'const bundle = ' + JSON.stringify(config) + '\n' + template)
 }

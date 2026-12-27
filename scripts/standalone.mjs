@@ -1,5 +1,6 @@
 // Package the Vite production build as one portable HTML document.
 import { readFileSync, writeFileSync } from 'node:fs'
+import { build } from 'esbuild'
 import { extname } from 'node:path'
 const read = (path) => readFileSync('dist' + path, 'utf8')
 const types = { '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webp': 'image/webp' }
@@ -29,15 +30,29 @@ const notice = [
   )
   .join('\n\n')
 writeFileSync('dist/NOTICE.txt', notice)
+// The portable copy must also open from file://, where imports of split
+// scripts are unavailable. Bundle its JS in memory and embed Vite's CSS below.
+const {
+  outputFiles: [app],
+} = await build({
+  entryPoints: ['src/main.tsx'],
+  platform: 'browser',
+  target: 'es2022',
+  bundle: true,
+  minify: true,
+  write: false,
+  loader: { '.css': 'empty' },
+  define: { 'import.meta.env.PROD': 'true', 'process.env.NODE_ENV': '"production"' },
+})
 const html = read('/index.html')
-  .replace(/<link rel="(?:manifest|apple-touch-icon)"[^>]+>/g, '')
+  .replace(/<link rel="(?:manifest|apple-touch-icon|preload|modulepreload)"[^>]+>/g, '')
   .replace('<html ', '<html data-portable ')
   .replace(/<link rel="stylesheet"[^>]+href="([^"]+)">/, (_, asset) => {
     const css = read(asset).replace(/url\((\/[^)]+)\)/g, (_, file) => 'url(' + embed(file) + ')')
     return '<style>' + css + '</style>'
   })
-  .replace(/<script type="module"[^>]+src="([^"]+)"><\/script>/, (_, asset) => {
-    const script = read(asset).replace(/<\/script/gi, '<\\/script')
+  .replace(/<script type="module"[^>]+src="([^"]+)"><\/script>/, () => {
+    const script = app.text.replace(/<\/script/gi, '<\\/script')
     return '<script type="module">' + script + '</script>'
   })
   .replaceAll('/book.svg', embed('/book.svg'))

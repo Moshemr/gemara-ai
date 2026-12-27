@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import {
   ArrowLeft,
   BookOpen,
@@ -8,7 +9,7 @@ import {
 } from 'lucide-react'
 import { brand, slogan } from '../brand.ts'
 import { pageName, type Entry } from '../data/megillah/lessons.ts'
-import { completedDafim, totalDafim } from './Helpers.tsx'
+import { completedDafim, totalDafim } from './TractateProgress.tsx'
 import type { Panel } from './Panels.tsx'
 import type { Progress } from '../utils/state.ts'
 import { dafNumber } from '../data/megillah/folio.ts'
@@ -28,7 +29,7 @@ function hebrewDate() {
 }
 
 // Decorative linework. All readable content stays in the HTML.
-function Frontispiece() {
+const Frontispiece = memo(function Frontispiece() {
   return (
     <svg className="homeBook" viewBox="0 0 210 205" aria-hidden="true" fill="none">
       <defs>
@@ -114,7 +115,8 @@ function Frontispiece() {
       </g>
     </svg>
   )
-}
+})
+
 export function Home({
   state,
   entry,

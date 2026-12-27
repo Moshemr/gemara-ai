@@ -13,7 +13,6 @@ import { pageName, type Entry } from '../data/megillah/lessons.ts'
 import { tosafot, tosafotFor, type Tosafot } from '../data/megillah/tosafot.ts'
 import { toggle, type Change, type Progress } from '../utils/state.ts'
 import { UnclearButton } from './Review.tsx'
-import '../styles/tosafot.css'
 
 type Props = {
   entry: Entry

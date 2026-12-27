@@ -5,7 +5,6 @@ import { toggle, type Change, type Progress } from '../utils/state.ts'
 import { Bookmark, SquarePen, Search, MessageCircleQuestion, ChevronLeft } from 'lucide-react'
 import { label } from '../utils/labels.ts'
 import { Backup } from './Backup.tsx'
-import '../styles/notebook.css'
 
 // Keep each comment next to its passage, even if several comments share a step.
 const entries = steps.flatMap<{ step: Entry; comment?: Tosafot }>((step) => [

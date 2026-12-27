@@ -32,8 +32,6 @@ import { LessonSummary } from '../features/Summary.tsx'
 import { Visuals } from '../features/Visuals.tsx'
 import type { Progress } from '../utils/state.ts'
 import { atStep, type Cursor, type Room, type Send } from './protocol.ts'
-import '../styles/tosafot.css'
-import './study.css'
 
 const layers = [
   ['explanation', 'ביאור', Lightbulb],

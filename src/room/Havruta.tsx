@@ -30,7 +30,6 @@ import { enter, restore, useRoom, forget } from './connection.ts'
 import type { Room, Send, Person } from './protocol.ts'
 import { Study, PlacePicker } from './Study.tsx'
 import { Recap } from './Recap.tsx'
-import './room.css'
 
 type Props = {
   id: string

@@ -1036,3 +1036,19 @@ dialog[aria-label='גיבוי ושחזור'] .backup {
   padding-top: 0;
   border: 0;
 }
+
+/* Avoid a flashing placeholder on a warm cache. */
+.studyLoading {
+  color: var(--navy-900);
+  text-align: center;
+  padding-block: 30vh;
+  animation: showLoading 160ms ease-out both;
+}
+@keyframes showLoading {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

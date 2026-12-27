@@ -18,8 +18,6 @@ import {
 import { Modal } from '../components/ui.tsx'
 import { pageName, plain, steps, type Entry } from '../data/megillah/lessons.ts'
 import { topicFor, topicsFor, type Topic } from '../data/megillah/concepts.ts'
-import '../styles/concepts.css'
-import '../styles/conceptSheets.css'
 
 const groups = [
   ['מושגי גמרא', BookOpenText],

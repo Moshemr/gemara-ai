@@ -36,7 +36,6 @@ import {
 import type { Entry } from '../data/megillah/lessons.ts'
 import { dates, friday, places, sabbath, schedule } from '../data/megillah/calendar.ts'
 import { guideFor } from '../data/megillah/dialogue.ts'
-import '../styles/visuals.css'
 import { Modal } from '../components/ui.tsx'
 
 import { illustrated, illustrations } from '../data/megillah/art.ts'

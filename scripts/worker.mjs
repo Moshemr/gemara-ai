@@ -33,5 +33,5 @@ await writeWorkerConfig({
 await writeAssets({
   root,
   sourceDirectory: resolve('dist'),
-  filter: (path) => !['megillah.html', '.assetsignore'].includes(path),
+  filter: (path) => !path.startsWith('.vite/') && !['megillah.html', '.assetsignore'].includes(path),
 })

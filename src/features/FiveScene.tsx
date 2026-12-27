@@ -25,7 +25,6 @@ import {
 import { illustrations, type Illustration } from '../data/megillah/art.ts'
 import { guideFor } from '../data/megillah/dialogue.ts'
 import type { Entry } from '../data/megillah/lessons.ts'
-import '../styles/five.css'
 
 const descriptions = {
   assembly: 'בית הכנסת והתכנסות הציבור לתפילה',
