@@ -51,6 +51,11 @@ try {
           save()
           window.addEventListener('pagehide', save)
           localStorage.setItem('negishot_sid', 'test')
+          // Match the provider's maximum text size. CSS zoom leaves media queries unchanged.
+          const style = document.createElement('style')
+          style.id = 'negishot-font-style'
+          style.textContent = 'html body {zoom:2!important} @media(max-width:768px){html body{zoom:1.4!important}}'
+          document.head.append(style)
           const host = document.createElement('div')
           host.id = 'negishot-ui-host'
           document.body.append(host)
@@ -240,13 +245,25 @@ try {
   await info.close()
 
   // Explicit activation persists on the document pages. Revoking it must keep study data.
+  async function checkEnlargedLayout() {
+    for (const width of [320, 790, 1280]) {
+      await page.setViewportSize({ width, height: 844 })
+      assert.ok(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        'Negishot zoom overflow at ' + width,
+      )
+    }
+    await page.setViewportSize({ width: 390, height: 844 })
+  }
   await launcher.click()
   await el('#widgetToggle').click()
   await el('#negishot-ui-host').waitFor({ state: 'attached' })
   assert.equal(widgetLoads, 1)
+  await checkEnlargedLayout()
   await page.goto(new URL('/cookies/', url).href)
   await el('#negishot-ui-host').waitFor({ state: 'attached' })
   assert.equal(widgetLoads, 2)
+  await checkEnlargedLayout()
   await page.evaluate(() => localStorage.setItem('study-test', 'keep'))
   await el('[data-widget-settings]').click()
   assert.ok(await el('#widgetDisable').isVisible())
