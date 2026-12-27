@@ -75,8 +75,7 @@
   min-height: 40px;
   font-size: 15px;
 }
-.hvFine,
-.hvMemory {
+.hvFine {
   color: #546373;
   font-size: 14px;
   line-height: 1.6;
@@ -91,9 +90,18 @@
   color: #567763;
   width: 18px;
 }
-.hvMemory {
+.hvPrivacy {
   text-align: center;
-  background: none;
+  font-size: 16px;
+  max-width: 38ch;
+  color: #465365;
+}
+.hvPrivacy a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .hvStart {
   width: 100%;

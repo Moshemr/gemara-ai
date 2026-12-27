@@ -1,12 +1,19 @@
 """Refresh pinned, credited Hebrew editions. Stops on edition or pagination changes."""
 import json
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
 
 directory = Path(__file__).resolve().parents[1] / "src/data/megillah"
+api = "https://www.sefaria.org/api/v3/texts/"
+editions = {
+    "Megillah": ("William Davidson Edition - Vocalized Aramaic", "CC-BY-NC", "texts.json"),
+    "Rashi_on_Megillah": ("Vilna Edition", "Public Domain", "texts.json"),
+    "Tosafot_on_Megillah": ("Vilna Edition", "Public Domain", "tosafot.json"),
+}
 pages = {"4a": (11, 10), "4b": (24, 24), "5a": (19, 18), "5b": (18, 18)}
 # Counts by Gemara segment, including two separate comments with the same heading at 4b:21.
 tosafot_layout = {
@@ -17,23 +24,42 @@ tosafot_layout = {
 }
 
 
+def references(work):
+    folios = ["3b", *pages, "6a"] if work == "Megillah" else pages
+    return [f"{work}.{page}" for page in folios]
+
+
+def provenance(retrieved_on):
+    # Historical imports have no recorded retrieval date. See docs/provenance.md.
+    return {
+        work: {
+            "source": f"https://www.sefaria.org/{work}.{next(iter(pages))}?lang=he",
+            "references": references(work),
+            "edition": title,
+            "license": license_name,
+            "file": filename,
+            "retrievedOn": retrieved_on,
+        }
+        for work, (title, license_name, filename) in editions.items()
+    }
+
+
 def fetch(ref):
-    commentary = ref.startswith(("Rashi_on_", "Tosafot_on_"))
-    title = "Vilna Edition" if commentary else "William Davidson Edition - Vocalized Aramaic"
+    title, license_name, _ = editions[ref.split(".")[0]]
     query = urlencode({"version": "hebrew|" + title, "return_format": "text_only"})
-    with urlopen("https://www.sefaria.org/api/v3/texts/" + ref + "?" + query, timeout=30) as response:
+    with urlopen(api + ref + "?" + query, timeout=30) as response:
         data = json.load(response)
     v = data["versions"][0]
     if data["ref"] != ref.replace("_", " ").replace(".", " ") or data["warnings"]:
         raise ValueError(f"Unexpected Sefaria reference or warnings for {ref}")
-    if v["versionTitle"] != title or v["license"] != ("Public Domain" if commentary else "CC-BY-NC"):
+    if v["versionTitle"] != title or v["license"] != license_name:
         raise ValueError(f"Unexpected edition or license for {ref}")
     return v["text"]
 
 
 def fetch_tosafot():
     # Query the actual folios. The links endpoint also includes a cross-reference to 3b.
-    refs = ["Tosafot_on_Megillah." + page for page in pages]
+    refs = references("Tosafot_on_Megillah")
     comments = {}
     with ThreadPoolExecutor(3) as pool:
         for page, segments in zip(pages, pool.map(fetch, refs)):
@@ -52,12 +78,10 @@ def fetch_tosafot():
 
 
 def fetch_gemara():
-    refs = ["Megillah.3b", "Megillah.6a"]
-    for page in pages:
-        refs.extend(["Megillah." + page, "Rashi_on_Megillah." + page])
+    refs = references("Megillah") + references("Rashi_on_Megillah")
     with ThreadPoolExecutor(3) as pool:
         sources = dict(zip(refs, pool.map(fetch, refs)))
-    prev, nxt = (sources[ref] for ref in refs[:2])
+    prev, nxt = sources["Megillah.3b"], sources["Megillah.6a"]
     assert len(prev) == 17 and len(nxt) == 19
     texts = {}
     for page, lengths in pages.items():
@@ -77,5 +101,7 @@ def save(name, data):
 if __name__ == "__main__":
     gemara = fetch_gemara()
     tosafot = fetch_tosafot()
+    retrieved_on = datetime.now(timezone.utc).date().isoformat()
     save("texts.json", gemara)
     save("tosafot.json", tosafot)
+    save("provenance.json", provenance(retrieved_on))

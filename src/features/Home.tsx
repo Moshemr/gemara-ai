@@ -121,12 +121,14 @@ export function Home({
   state,
   entry,
   started,
+  storageError,
   learn,
   open,
 }: {
   state: Progress
   entry: Entry
   started: boolean
+  storageError: boolean
   learn: () => void
   open: (panel: Panel) => void
 }) {
@@ -216,6 +218,11 @@ export function Home({
             {started ? 'המשך לימוד' : 'התחילו ללמוד'}
             <ArrowLeft />
           </button>
+          <p className="localNotice">
+            {storageError
+              ? 'אין גישה לאחסון. שינויים יישמרו רק עד לרענון.'
+              : 'ההתקדמות נשמרת בדפדפן הזה בלבד'}
+          </p>
         </section>
       </div>
       <section className="quickStudy" aria-labelledby="my-study">

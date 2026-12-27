@@ -1,8 +1,12 @@
+import './negishot.js'
+
+const year = document.querySelector('[data-year]')
+if (year) year.textContent = String(new Date().getFullYear())
 const menu = document.getElementById('menuToggle')
 if (menu) {
   const links = document.getElementById('links')
   const sticky = document.getElementById('stickyTrial')
-  const actions = document.querySelectorAll('main [data-try], .whatsapp')
+  const actions = document.querySelectorAll('main [data-try], .whatsapp, footer.siteFooter')
   const viewer = document.getElementById('viewer')
   const body = document.getElementById('dialogBody')
   const visibleActions = new Set()
@@ -25,6 +29,7 @@ if (menu) {
   })
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && links.classList.contains('open')) {
+      event.stopImmediatePropagation()
       setMenu(false)
       menu.focus()
     }
@@ -74,7 +79,8 @@ if (menu) {
     document.getElementById('dialogTitle').textContent = title
     body.replaceChildren(element)
     body.classList.toggle('article', article)
-    viewer.showModal()
+    if (!viewer.open) viewer.showModal()
+    else viewer.querySelector('.dismiss').focus()
     viewer.scrollTop = 0
   }
   document.querySelectorAll('.zoom').forEach((button) =>
@@ -90,14 +96,23 @@ if (menu) {
   viewer.addEventListener('click', (e) => {
     if (e.target === viewer) viewer.close()
   })
-  for (const a of document.querySelectorAll('a[data-page]')) {
-    const page = document.getElementById('portable-' + a.dataset.page)
-    if (page)
-      a.addEventListener('click', (e) => {
-        e.preventDefault()
-        show(page.dataset.title, page.content.cloneNode(true), true)
-      })
-  }
+  // In the single-file copy, also handle links inside cloned documents.
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('a')
+    if (!link) return
+    const page = link.dataset.page && document.getElementById('portable-' + link.dataset.page)
+    if (page) {
+      event.preventDefault()
+      show(page.dataset.title, page.content.cloneNode(true), true)
+    } else if (viewer.contains(link) && link.hash) {
+      const heading = document.getElementById(link.hash.slice(1))
+      if (heading && body.contains(heading)) {
+        event.preventDefault()
+        heading.focus()
+        heading.scrollIntoView()
+      }
+    }
+  })
   // Local hooks only. No analytics provider, identifier, storage or network request.
   for (const link of document.querySelectorAll('[data-try]')) {
     link.addEventListener('click', () =>

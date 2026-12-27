@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
-import { Download, Upload } from 'lucide-react'
+import { Download, RotateCcw, Upload } from 'lucide-react'
 import { exportProgress, parseBackup, mergeBackup } from '../utils/backup.ts'
-import { storageKey, type Progress, type Change } from '../utils/state.ts'
+import type { Progress, Change } from '../utils/state.ts'
 import { steps } from '../data/megillah/lessons.ts'
 import { label } from '../utils/labels.ts'
 import { brand } from '../brand.ts'
@@ -13,6 +13,8 @@ export function Backup({ state, change }: { state: Progress; change: Change }) {
   const [pending, setPending] = useState<Progress | null>(null)
   const [message, notify] = useState('')
   const [busy, setBusy] = useState(false)
+  const [confirming, confirm] = useState(false)
+  const resetButton = useRef<HTMLButtonElement>(null)
   const merge = pending && mergeBackup(state, pending)
   function download() {
     const blob = new Blob([exportProgress(state)], { type: 'application/json' })
@@ -39,16 +41,22 @@ export function Backup({ state, change }: { state: Progress; change: Change }) {
   }
   function apply() {
     if (!merge) return
-    try {
-      // setItem is atomic. Keep the in-memory state intact if storage is full or disabled.
-      localStorage.setItem(storageKey, JSON.stringify(merge.data))
-    } catch {
-      notify('אין מקום פנוי או שהאחסון חסום. הייבוא לא בוצע והמחברת לא השתנתה.')
+    if (!change(merge.data, 'import')) {
+      notify('לא ניתן לשמור את השינויים. הייבוא לא בוצע והמחברת לא השתנתה.')
       return
     }
-    change(merge.data)
     setPending(null)
     notify('הייבוא הושלם. אפשר לסגור את המחברת ולהמשיך מהמקום שנשמר בגיבוי.')
+  }
+  function finishReset(apply: boolean) {
+    confirm(false)
+    resetButton.current?.focus()
+    if (!apply) return
+    notify(
+      change({}, 'reset')
+        ? 'ההתקדמות אופסה. אפשר להתחיל שוב בדף ד׳. ההערות והסימניות נשמרו.'
+        : 'האיפוס לא בוצע. לא ניתן לקרוא או לשמור את המחברת בבטחה. בדקו את הגדרות האחסון בדפדפן.',
+    )
   }
   return (
     <section className="backup" aria-label="גיבוי והעברה">
@@ -62,7 +70,11 @@ export function Backup({ state, change }: { state: Progress; change: Change }) {
           <Download />
           ייצוא גיבוי
         </button>
-        <button className="secondary" disabled={busy} onClick={() => input.current?.click()}>
+        <button
+          className="secondary"
+          disabled={busy || confirming}
+          onClick={() => input.current?.click()}
+        >
           <Upload />
           ייבוא גיבוי
         </button>
@@ -114,6 +126,50 @@ export function Backup({ state, change }: { state: Progress; change: Change }) {
           </div>
         </div>
       )}
+      <div className="resetProgress">
+        <button
+          ref={resetButton}
+          className="secondary danger"
+          aria-expanded={confirming}
+          disabled={busy || !!pending}
+          onClick={() => {
+            notify('')
+            confirm(!confirming)
+          }}
+        >
+          <RotateCcw aria-hidden="true" />
+          איפוס התקדמות
+        </button>
+        {confirming && (
+          <div
+            className="resetConfirm"
+            role="group"
+            aria-labelledby="resetTitle"
+            aria-describedby="resetDetails"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.preventDefault()
+                finishReset(false)
+              }
+            }}
+          >
+            <h4 id="resetTitle">להתחיל מחדש בדף ד׳?</h4>
+            <p id="resetDetails">
+              בדפדפן הזה יימחקו מקום הלימוד וסימוני ההשלמה של שלבים, תוספות ודפים. ההערות, הסימניות,
+              סימוני החזרה ו״לא הבנתי״ והגדרות התצוגה יישמרו. כדי לשחזר את ההתקדמות בהמשך, ייצאו גיבוי
+              לפני האיפוס.
+            </p>
+            <div className="actions">
+              <button className="secondary" autoFocus onClick={() => finishReset(false)}>
+                ביטול
+              </button>
+              <button className="primary" onClick={() => finishReset(true)}>
+                אישור איפוס
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
       <div role="status">{message}</div>
     </section>
   )

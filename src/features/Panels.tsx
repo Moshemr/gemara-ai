@@ -276,13 +276,15 @@ export function Panels({
   error,
   timelineEra,
 }: Props) {
-  const [draft, edit] = useState(state.notes[entry.id] ?? '')
+  // Another tab can reset the reading position while this note is being edited.
+  const [noteEntry] = useState(entry)
+  const [draft, edit] = useState(state.notes[noteEntry.id] ?? '')
   const [confirm, ask] = useState(false)
   const close = () => open(null)
   function save(value: string) {
     const notes = { ...state.notes }
-    if (value) notes[entry.id] = value
-    else delete notes[entry.id]
+    if (value) notes[noteEntry.id] = value
+    else delete notes[noteEntry.id]
     change({ notes })
     close()
   }
@@ -499,7 +501,7 @@ export function Panels({
       {panel === 'sources' && <Sources entry={entry} />}
       {panel === 'note' && (
         <>
-          <p>{label(entry)}</p>
+          <p>{label(noteEntry)}</p>
           <textarea
             data-focus
             aria-label="תוכן ההערה"
@@ -515,7 +517,7 @@ export function Panels({
             <button className="primary" disabled={!draft.trim()} onClick={() => save(draft.trim())}>
               שמירת הערה
             </button>
-            {state.notes[entry.id] && (
+            {state.notes[noteEntry.id] && (
               <button
                 className="textButton danger"
                 onClick={() => {

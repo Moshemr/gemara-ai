@@ -1,5 +1,5 @@
 import { Suspense, startTransition, use, useEffect, useRef, useState } from 'react'
-import { brand, dedication, slogan } from './brand.ts'
+import { brand, slogan } from './brand.ts'
 import { studyPath } from './urls.ts'
 import { tosafot } from './data/megillah/tosafot.ts'
 import { createRoot } from 'react-dom/client'
@@ -25,7 +25,6 @@ import {
   BookOpenText,
   Waypoints,
   CircleHelp,
-  Heart,
   UsersRound,
 } from 'lucide-react'
 import '@fontsource-variable/frank-ruhl-libre'
@@ -33,7 +32,7 @@ import '@fontsource-variable/heebo'
 import './fonts/numerals.css'
 import { pageName, steps, lessons, type Entry } from './data/megillah/lessons.ts'
 import type { Panel } from './features/Panels.tsx'
-import { useProgress, toggle as flip, isStep, type Change } from './utils/state.ts'
+import { useProgress, toggle as flip, isStep, startedKey, type Change } from './utils/state.ts'
 import { resolveTarget, type Scope } from './utils/sharing.ts'
 import { TractateProgress } from './features/TractateProgress.tsx'
 // Keep the original cascade stable regardless of the order in which routes load.
@@ -59,6 +58,8 @@ import { Install, InstallButton } from './features/Install.tsx'
 import { PanelNavigation } from './components/ui.tsx'
 import './styles/lessonApp.css'
 import './styles/shell.css'
+import './styles/footer.css'
+import { StudyFooter } from './components/StudyFooter.tsx'
 
 // React's use() must receive the same promise when a suspended render retries.
 // The service worker also stores these chunks for offline navigation.
@@ -92,7 +93,7 @@ const routePanel = () => {
 }
 function hasStarted() {
   try {
-    return localStorage.getItem('gemara.started') === 'yes'
+    return localStorage.getItem(startedKey) === 'yes'
   } catch {
     return false
   }
@@ -161,23 +162,16 @@ function App() {
       !invitation() &&
       !history.state?.study,
   )
-  const [started, setStarted] = useState(
-    () =>
-      hasStarted() ||
-      state.current !== steps[0].id ||
-      !!(
-        state.done.length ||
-        state.saved.length ||
-        state.review.length ||
-        state.unclear.length ||
-        state.tosafotDone.length ||
-        state.manualDafim.length ||
-        Object.keys(state.notes).length
-      ),
-  )
+  const [opened, setOpened] = useState(hasStarted)
+  const started =
+    opened ||
+    state.current !== steps[0].id ||
+    !!(state.done.length || state.tosafotDone.length || state.manualDafim.length)
   const [visited, visit] = useState(!home)
   const [era, setEra] = useState<string>()
   const lastStudyScroll = useRef(0)
+  // Ignore positions from before a reset even when navigating back after a reload.
+  const studyEpoch = useRef(history.state?.studyEpoch ?? 0)
   const drawer = useRef<HTMLDialogElement>(null)
   const touch = useRef(0)
   const [menu, toggle] = useState(false)
@@ -191,6 +185,7 @@ function App() {
     history.replaceState(
       {
         ...history.state,
+        studyEpoch: studyEpoch.current,
         study: !home,
         position: state.current,
         turn,
@@ -218,7 +213,13 @@ function App() {
     const panelOrigin =
       !replace && !panel && hash !== '#study' && hash !== '' ? location.hash || '#home' : undefined
     history[replace ? 'replaceState' : 'pushState'](
-      { study, position, panelOrigin, turn: position === state.current ? turn : 0 },
+      {
+        study,
+        position,
+        panelOrigin,
+        turn: position === state.current ? turn : 0,
+        studyEpoch: studyEpoch.current,
+      },
       '',
       destination || location.pathname,
     )
@@ -262,17 +263,36 @@ function App() {
   }
   useEffect(() => {
     if (home || incoming || room !== null) return
-    setStarted(true)
+    setOpened(true)
     try {
-      localStorage.setItem('gemara.started', 'yes')
+      localStorage.setItem(startedKey, 'yes')
     } catch {
       /* private mode */
     }
   }, [home, incoming, room])
   useEffect(() => {
+    function sync(event: StorageEvent) {
+      if (event.key !== startedKey) return
+      setOpened(event.newValue === 'yes')
+      if (event.newValue === null) {
+        studyEpoch.current++
+        lastStudyScroll.current = 0
+        history.replaceState(
+          { ...history.state, studyEpoch: studyEpoch.current, position: steps[0].id },
+          '',
+        )
+      }
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [])
+  useEffect(() => {
     if (room !== null) return
     function restore() {
       if (invitation()) return
+      if (history.state?.position && (history.state.studyEpoch ?? 0) !== studyEpoch.current) {
+        history.replaceState({ studyEpoch: studyEpoch.current }, '', portable ? '#home' : studyPath)
+      }
       const snapshot = history.state
       const shared = resolveTarget(location.pathname)
       const target = routePanel()
@@ -306,16 +326,29 @@ function App() {
     return () => window.removeEventListener('popstate', restore)
   }, [room, state.current])
   // Visiting a shared link should not move an existing reader's saved place.
-  const change: Change = (patch) => {
-    if (incoming && patch.current) {
+  const change: Change = (patch, action) => {
+    const saved = update(patch, action)
+    if (action && !saved) return false
+    if (action === 'reset') {
+      setOpened(false)
+      setHome(true)
+      setIncoming(undefined)
+      lastStudyScroll.current = 0
+      history.replaceState(
+        { study: false, position: steps[0].id, studyEpoch: ++studyEpoch.current },
+        '',
+        (portable ? '' : studyPath) + '#' + panel,
+      )
+      window.scrollTo(0, 0)
+    } else if (incoming && patch.current) {
       history.replaceState({ study: true, position: patch.current }, '', studyPath + '#study')
       setIncoming(undefined)
     }
-    if (patch.current || patch.mode) {
+    if (action === 'reset' || patch.current || patch.mode) {
       selectTurn(0)
       setReading(undefined)
     }
-    update(patch)
+    return saved
   }
 
   const pos = steps.findIndex((e) => e.id === (incoming?.entry.id ?? state.current))
@@ -639,7 +672,16 @@ function App() {
         </dialog>
       )}
       <Install completed={state.done.length} safe={home && !menu && !panel && !printing && !sharing} />
-      {home && <Home state={state} entry={entry} started={started} learn={learn} open={open} />}
+      {home && (
+        <Home
+          state={state}
+          storageError={error}
+          entry={entry}
+          started={started}
+          learn={learn}
+          open={open}
+        />
+      )}
       {study && visited && guide && (
         <main id="study" tabIndex={-1} hidden={home} className="wrap">
           {error && <p role="alert">אין גישה לאחסון המקומי. השינויים יישמרו רק עד לרענון הדף.</p>}
@@ -766,42 +808,7 @@ function App() {
         </main>
       )}
       {!panel && !menu && bottom}
-      <footer className="wrap">
-        <p className="dedication">
-          <svg aria-hidden="true" width="14" height="19" viewBox="0 0 18 24" fill="none">
-            <path
-              d="M9 1c.4 3.6-3.9 4.7-3.9 8.2a3.9 3.9 0 0 0 7.8 0C12.9 6 10.5 3 9 1Z"
-              fill="#b58236"
-            />
-            <path d="M9 7c0 1.6-1.6 2.4-1.6 4a1.6 1.6 0 0 0 3.2 0C10.6 9.3 9.6 8 9 7Z" fill="#fff1c4" />
-            <path
-              d="M9 13v2m-5 0h10l-1 6H5l-1-6Zm-2 7h14"
-              stroke="#996728"
-              strokeWidth="1.3"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-          </svg>
-          <span>{dedication}</span>
-        </p>
-        <div className="rights">
-          <b>כל הזכויות לא שמורות</b>
-          <p>
-            לזיכוי הרבים, ניתן לשכפל ולהפיץ כמה שיותר{' '}
-            <Heart className="rightsHeart" aria-hidden="true" />
-          </p>
-          <small>
-            ההיתר מתייחס לתוכן המקורי של האתר. נוסח הגמרא המנוקד כפוף לרישיון שימוש לא מסחרי במתן קרדיט.
-          </small>
-        </div>
-        <div className="row footerLinks">
-          <button onClick={() => open('sources')}>
-            <BookOpenText />
-            מקורות וקרדיטים
-          </button>
-          <small>ללימוד בלבד · אין לפסוק הלכה מהביאורים</small>
-        </div>
-      </footer>
+      <StudyFooter passage={home ? undefined : entry.ref} showSources={() => open('sources')} />
       {study && topic !== null && (
         <study.Concepts
           done={state.done}

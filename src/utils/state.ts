@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { steps } from '../data/megillah/lessons.ts'
 import { tosafot } from '../data/megillah/tosafot.ts'
 export const modes = ['guided', 'standard', 'independent'] as const
@@ -18,6 +18,7 @@ export type Progress = Settings & {
 }
 // Keep the original key across name changes and additive upgrades.
 export const storageKey = 'gemara-haya.megillah.v1'
+export const startedKey = 'gemara.started'
 const initial: Progress = {
   current: steps[0].id,
   saved: [],
@@ -68,9 +69,7 @@ export function restoreProgress(value: unknown): Progress {
     notes: notes(saved.notes),
     tosafotDone: list(saved.tosafotDone, isTosafot),
     tosafotNotes: notes(saved.tosafotNotes, isTosafot),
-    manualDafim: Array.isArray(saved.manualDafim)
-      ? [...new Set(saved.manualDafim.filter(isDaf))]
-      : [],
+    manualDafim: Array.isArray(saved.manualDafim) ? [...new Set(saved.manualDafim.filter(isDaf))] : [],
     size: typeof saved.size === 'number' && [0, 1, 2, 3].includes(saved.size) ? saved.size : 1,
     ...(modes.includes(saved.mode as Mode) ? { mode: saved.mode as Mode } : {}),
     vowels: saved.vowels !== false,
@@ -78,30 +77,83 @@ export function restoreProgress(value: unknown): Progress {
   }
 }
 
-function read() {
+export const resetProgress = (state: Progress): Progress => ({
+  ...state,
+  current: initial.current,
+  done: [],
+  tosafotDone: [],
+  manualDafim: [],
+})
+
+type Notebook = { state: Progress; raw?: string | null; error: boolean }
+function read(): Notebook {
   try {
-    return restoreProgress(JSON.parse(localStorage.getItem(storageKey) ?? 'null'))
+    const raw = localStorage.getItem(storageKey)
+    if (raw === null) return { state: initial, raw, error: false }
+    const saved = JSON.parse(raw)
+    const state = restoreProgress(saved)
+    // Older notebooks may omit newer fields. If recovery dropped data, keep
+    // the original intact and allow reading and exporting the valid parts.
+    if (
+      !saved ||
+      typeof saved !== 'object' ||
+      Array.isArray(saved) ||
+      Object.entries(saved).some(
+        ([k, v]) => JSON.stringify(state[k as keyof Progress]) !== JSON.stringify(v),
+      )
+    )
+      return { state, error: true }
+    return { state, raw, error: false }
   } catch {
-    return initial
+    return { state: initial, error: true }
   }
 }
 export function toggle(list: string[], id: string) {
   return list.includes(id) ? list.filter((v) => v !== id) : [...list, id]
 }
 export function useProgress() {
-  const [state, replace] = useState<Progress>(read)
-  const [error, fail] = useState(false)
-  useEffect(() => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(state))
-      fail(false)
-    } catch {
-      fail(true)
-    }
-  }, [state])
-  function change(p: Partial<Progress>) {
-    replace((old) => ({ ...old, ...p }))
+  const [notebook, replace] = useState(read)
+  const latest = useRef(notebook)
+  function publish(next: Notebook) {
+    latest.current = next
+    replace(next)
   }
-  return { state, change, error }
+  const change: Change = (patch, action) => {
+    const before = latest.current
+    const state = action === 'reset' ? resetProgress(before.state) : { ...before.state, ...patch }
+    try {
+      // Never replay an old tab's notebook over a reset or a newer edit.
+      if (before.raw === undefined || localStorage.getItem(storageKey) !== before.raw) {
+        throw new Error('Notebook changed or unreadable')
+      }
+      const raw = JSON.stringify(state)
+      localStorage.setItem(storageKey, raw)
+      if (action === 'reset') {
+        try {
+          localStorage.removeItem(startedKey)
+        } catch (error) {
+          if (before.raw === null) localStorage.removeItem(storageKey)
+          else localStorage.setItem(storageKey, before.raw)
+          throw error
+        }
+      }
+      publish({ state, raw, error: false })
+      return true
+    } catch {
+      // Normal study still works in memory. Import and reset require a
+      // successful write before changing anything on screen.
+      if (!action) publish({ ...before, state, error: true })
+      return false
+    }
+  }
+  useEffect(() => {
+    if (latest.current.raw === null) change({})
+    function sync(event: StorageEvent) {
+      if (event.key === storageKey && !latest.current.error) publish(read())
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [])
+  return { state: notebook.state, change, error: notebook.error }
 }
-export type Change = (patch: Partial<Progress>) => void
+export type Change = (patch: Partial<Progress>, action?: 'reset' | 'import') => boolean

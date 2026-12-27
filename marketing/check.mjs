@@ -1,26 +1,27 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
+import { legalPages, legalUpdated } from '../src/siteInfo.ts'
 import { allTargets } from '../src/utils/sharing.ts'
 
 const url = new URL(process.env.MARKETING_URL ?? 'http://127.0.0.1:5190/')
-const localPreview = ['127.0.0.1', 'localhost'].includes(url.hostname)
 const widget = 'https://negishot.co.il/cdn/widget.php?code='
 const website = 'https://ai-gemara.org'
 const app = website + '/learn/'
 const trial = website + '/s/megillah/step/4a-5-1/'
-const infoPages = ['sources', 'contact', 'privacy', 'accessibility']
+const infoPages = ['privacy', 'cookies', 'terms', 'accessibility', 'sources', 'contact']
 const widths = [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920]
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',
 })
 
 try {
-  const page = await browser.newPage({
+  const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     reducedMotion: 'reduce',
     serviceWorkers: 'block',
   })
-  page.setDefaultTimeout(8000)
+  const page = await context.newPage()
+  context.setDefaultTimeout(8000)
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (msg) => {
@@ -28,6 +29,7 @@ try {
   })
   // Intercept clicks before same-origin requests so this works on the live domain too.
   let expectedNavigation = null
+  let widgetLoads = 0
   await page.context().route('**/*', async (route) => {
     const request = route.request()
     const dest = new URL(request.url())
@@ -35,12 +37,26 @@ try {
       return route.fulfill({ contentType: 'text/html', body: '<title>Link destination</title>' })
     }
     if (dest.origin === url.origin || dest.protocol === 'data:') return route.continue()
-    // Local previews check the embed without depending on an external provider.
-    if (localPreview && dest.href.startsWith(widget) && request.resourceType() === 'script') {
-      return route.fulfill({ contentType: 'text/javascript', body: '' })
+    // Stub the provider even for production checks. It saves preferences again on pagehide.
+    if (dest.href.startsWith(widget) && request.resourceType() === 'script') {
+      widgetLoads++
+      return route.fulfill({
+        contentType: 'text/javascript',
+        body: `
+          const code = new URL(document.currentScript.src).searchParams.get('code')
+          const save = () => {
+            localStorage.setItem('negishot_prefs_' + code, '{}')
+            document.cookie = 'negishot_prefs=test; Path=/; SameSite=Lax'
+          }
+          save()
+          window.addEventListener('pagehide', save)
+          localStorage.setItem('negishot_sid', 'test')
+          const host = document.createElement('div')
+          host.id = 'negishot-ui-host'
+          document.body.append(host)
+        `,
+      })
     }
-    // Negishot accessibility widget: allow its script, panel calls and fonts.
-    if (['https://negishot.co.il', 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', 'https://cdn.jsdelivr.net', 'https://media.getmood.io'].includes(dest.origin)) return route.continue()
     errors.push('Unexpected external request: ' + dest.href)
     return route.abort()
   })
@@ -68,7 +84,17 @@ try {
   const response = await page.goto(url.href)
   assert.ok(response?.ok(), 'Failed to load ' + url.href)
   await settle()
-  assert.equal(await el(`script[defer][src^="${widget}"]`).count(), 1)
+  const launcher = el('#widgetLauncher')
+  assert.ok(await launcher.isVisible())
+  await launcher.focus()
+  await page.keyboard.press('Enter')
+  assert.ok(await el('#widgetDialog').isVisible())
+  await page.keyboard.press('Escape')
+  assert.ok(await launcher.evaluate((n) => document.activeElement === n))
+  await launcher.click()
+  await el('#widgetCancel').click()
+  assert.equal(widgetLoads, 0)
+  assert.equal(await page.evaluate(() => localStorage.length), 0)
   assert.equal(await el('html').getAttribute('dir'), 'rtl')
   assert.match(await el('html').getAttribute('lang'), /^he(\-|$)/i)
   assert.equal(await el('h1').count(), 1)
@@ -102,8 +128,7 @@ try {
   const trials = await el('a[data-try], a#stickyTrial').evaluateAll((links) => links.map((a) => a.href))
   assert.ok(trials.length >= 2)
   for (const href of trials) assert.equal(href, trial)
-  const studyLinks = await el('a.studyLink').evaluateAll((links) => links.map((a) => a.href))
-  assert.deepEqual(studyLinks, [app, app])
+  assert.equal(await el('main a.studyLink').getAttribute('href'), app)
   assert.equal(await page.evaluate(stickyVisible), false, 'Sticky CTA duplicates the opening CTA')
 
   const menu = el('#menuToggle')
@@ -120,7 +145,13 @@ try {
   await el('a[href="#how"]:visible').first().click()
   await page.waitForURL((current) => current.hash === '#how')
   await el('#timeline').evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }))
-  await page.waitForFunction(stickyVisible)
+  for (const width of [320, 430, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    await settle()
+    await page.waitForFunction(stickyVisible)
+    const sticky = await el('#stickyTrial').boundingBox()
+    assert.ok(sticky.x + sticky.width <= width - 84, width + 'px CTA covers accessibility button')
+  }
   const period = el('#timeline li').first().locator('summary')
   await period.click()
   assert.equal(
@@ -140,13 +171,11 @@ try {
     await page.keyboard.press('Escape')
     assert.equal(await el('dialog[open]').count(), 0)
   }
-  const icons = (html) =>
-    page.evaluate((source) => {
-      const doc = source ? new DOMParser().parseFromString(source, 'text/html') : document
-      const tags = doc.querySelectorAll('link[rel="icon"]')
-      return Array.from(tags, (n) => [n.getAttribute('href'), n.type, n.sizes.value]).sort()
-    }, html)
-  const homeIcons = await icons()
+  const icons = (tab) =>
+    tab
+      .locator('link[rel="icon"]')
+      .evaluateAll((tags) => tags.map((n) => [n.getAttribute('href'), n.type, n.sizes.value]).sort())
+  const homeIcons = await icons(page)
   assert.ok(homeIcons.some(([src]) => new URL(src, url).pathname === '/favicon.ico'))
   const ico = await page.request.get(new URL('/favicon.ico', url).href)
   assert.equal(ico.status(), 200)
@@ -161,21 +190,83 @@ try {
     })
     assert.deepEqual(dims, [size, size])
   }
-  for (const path of infoPages) {
-    const response = await page.request.get(new URL(path + '/', url).href)
-    assert.equal(response.status(), 200)
-    const html = await response.text()
-    assert.deepEqual(await icons(html), homeIcons, path + ' favicons')
-    assert.ok(html.includes(website + '/' + path + '/'))
-    assert.ok(html.includes('href="' + app + '"'))
-    if (path === 'contact') assert.ok(html.includes('mailto:support@ai-gemara.org'))
+  const checkFooter = async (tab) => {
+    const footer = tab.locator('footer.siteFooter')
+    const text = (await footer.innerText()).replace(/\s+/g, ' ')
+    assert.match(text, /לשימוש לא מסחרי.*קרדיט/)
+    assert.ok(text.includes('© ' + new Date().getFullYear()))
+    assert.equal(await footer.locator('time').getAttribute('datetime'), legalUpdated)
+    assert.ok(await footer.locator('a[href^="mailto:support@ai-gemara.org"]').first().isVisible())
+    assert.match(await footer.locator(`a[href="${app}"]`).innerText(), /התחלת לימוד/)
+    for (const id of infoPages) {
+      const link = footer.locator(`a[href="/${id}/"]`).first()
+      assert.ok(await link.isVisible(), id + ' footer link')
+      assert.equal(await link.innerText(), legalPages[id] ?? 'דיווח על טעות')
+    }
+    return text
   }
+  const footerText = await checkFooter(page)
+  const info = await context.newPage()
+  for (const path of infoPages) {
+    const response = await info.goto(new URL('/' + path + '/', url).href)
+    assert.equal(response.status(), 200, path)
+    assert.ok(await info.locator('[data-widget-settings]').isVisible())
+    assert.equal(widgetLoads, 0, path + ' loads Negishot before consent')
+    assert.deepEqual(await icons(info), homeIcons, path + ' favicons')
+    assert.equal(
+      await info.locator('link[rel=canonical]').getAttribute('href'),
+      website + '/' + path + '/',
+    )
+    assert.equal(await info.locator('html[lang|=he][dir=rtl]').count(), 1)
+    assert.match(await info.locator('main h1').innerText(), /[א-ת]/)
+    assert.equal(await checkFooter(info), footerText, path + ' footer')
+    assert.doesNotMatch(
+      await info.locator('body').innerText(),
+      /\b(TODO|TBD|Lorem ipsum)\b|\{\{|\[\[|example\.com/i,
+    )
+    if (path === 'contact') {
+      assert.ok(await info.locator('main a[href^="mailto:support@ai-gemara.org"]').first().isVisible())
+      continue
+    }
+    assert.equal(await info.locator('main time').getAttribute('datetime'), legalUpdated, path)
+    const toc = info.locator('main nav[aria-label="תוכן העניינים"] a')
+    const valid = await toc.evaluateAll(
+      (links) =>
+        links.length > 0 &&
+        links.every((a) => a.hash && document.getElementById(decodeURIComponent(a.hash.slice(1)))),
+    )
+    assert.ok(valid, path + ' table of contents')
+  }
+  await info.close()
+
+  // Explicit activation persists on the document pages. Revoking it must keep study data.
+  await launcher.click()
+  await el('#widgetToggle').click()
+  await el('#negishot-ui-host').waitFor({ state: 'attached' })
+  assert.equal(widgetLoads, 1)
+  await page.goto(new URL('/cookies/', url).href)
+  await el('#negishot-ui-host').waitFor({ state: 'attached' })
+  assert.equal(widgetLoads, 2)
+  await page.evaluate(() => localStorage.setItem('study-test', 'keep'))
+  await el('[data-widget-settings]').click()
+  assert.ok(await el('#widgetDisable').isVisible())
+  await Promise.all([page.waitForEvent('load'), el('#widgetToggle').click()])
+  assert.equal(widgetLoads, 2)
+  assert.ok(await launcher.isVisible())
+  assert.deepEqual(await page.evaluate(() => ({ ...localStorage })), { 'study-test': 'keep' })
+  assert.ok(!(await page.context().cookies()).some((c) => c.name === 'negishot_prefs'))
+  await page.goto(url.href)
+  await settle()
+  assert.equal(widgetLoads, 2)
   const sitemap = await page.request.get(new URL('/sitemap.xml', url).href)
   assert.equal(sitemap.status(), 200)
-  const locations = await page.evaluate((xml) => {
-    const doc = new DOMParser().parseFromString(xml, 'application/xml')
-    return Array.from(doc.querySelectorAll('urlset > url > loc'), (node) => node.textContent)
-  }, await sitemap.text())
+  const locations = await page.evaluate(
+    (xml) => {
+      const doc = new DOMParser().parseFromString(xml, 'application/xml')
+      return Array.from(doc.querySelectorAll('urlset > url > loc'), (node) => node.textContent)
+    },
+    await sitemap.text(),
+  )
   const expected = [
     website + '/',
     ...infoPages.map((id) => website + '/' + id + '/'),
@@ -261,9 +352,9 @@ try {
   ])
   assert.deepEqual(errors, [])
   console.log(
-    'Marketing page passed: study links, sitemap, navigation, FAQ, screenshots, privacy and ' +
+    'Marketing page passed: study links, legal pages, footer, sitemap, navigation, FAQ, screenshots and ' +
       widths.length +
-      ' viewport widths.' + (localPreview ? ' Negishot embed only (local preview).' : ''),
+      ' viewport widths. Negishot opt-in and revocation (stubbed).',
   )
 } finally {
   await browser.close()

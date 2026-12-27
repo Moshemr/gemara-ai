@@ -22,8 +22,10 @@ import {
   X,
 } from 'lucide-react'
 import { Modal } from '../components/ui.tsx'
-import { brand, dedication } from '../brand.ts'
-import { studyPath } from '../urls.ts'
+import { brand } from '../brand.ts'
+import { SiteFooter } from '../components/SiteFooter.ts'
+import { StudyFooter } from '../components/StudyFooter.tsx'
+import { origin, studyPath } from '../urls.ts'
 import { pageName, steps, type Entry } from '../data/megillah/lessons.ts'
 import { tosafot } from '../data/megillah/tosafot.ts'
 import type { Change, Progress } from '../utils/state.ts'
@@ -204,22 +206,30 @@ function Gateway({
   children: React.ReactNode
 }) {
   return (
-    <div className="hvGateway">
-      <div className="hvIdentity">
-        <img src="/learn/book.svg" alt="" />
-        {brand}
-      </div>
-      <section className="card hvForm">
-        <UsersRound className="hvSeal" />
-        <h1>{title}</h1>
-        {children}
-        <button className="textButton hvBack" onClick={exit}>
-          <ArrowRight />
-          חזרה ללימוד האישי
-        </button>
-      </section>
-      <p className="hvMemory">{dedication}</p>
-    </div>
+    <>
+      <main className="hvGateway">
+        <div className="hvIdentity">
+          <img src="/learn/book.svg" alt="" />
+          {brand}
+        </div>
+        <section className="card hvForm">
+          <UsersRound className="hvSeal" />
+          <h1>{title}</h1>
+          {children}
+          <button className="textButton hvBack" onClick={exit}>
+            <ArrowRight />
+            חזרה ללימוד האישי
+          </button>
+        </section>
+        <p className="hvPrivacy">
+          בחדר יוצג השם שתבחרו. פרטי המפגש נשמרים בשרת למשך שש שעות לכל היותר.{' '}
+          <a href={origin + '/privacy/#rooms'} target="_blank" rel="noreferrer">
+            פרטיות בחברותא
+          </a>
+        </p>
+      </main>
+      <SiteFooter room />
+    </>
   )
 }
 
@@ -385,7 +395,7 @@ function Meeting({ session, exit, compact, state, change }: Props & { session: S
           </>
         )}
       </main>
-      <footer className="wrap hvMemory">{dedication}</footer>
+      <StudyFooter passage={steps.find((s) => s.id === room.cursor.step)?.ref} />
       {panel === 'invite' && host && !ended && (
         <Modal title="הזמנת חברים" close={close}>
           <Invite url={invite} locked={room.locked} code={room.code} close={close}>
