@@ -267,6 +267,8 @@ export function connect(
       signal: AbortSignal.timeout(15000),
       headers: {
         'X-CSRF-Token': snapshot.csrf,
+        // The zone uses exact Worker routes. A query string would hit the marketing site.
+        ...(path === '/api/me' ? { 'X-Study-Revision': String(snapshot.revision) } : {}),
         ...(data ? { 'Content-Type': 'application/json' } : {}),
       },
       body: data ? JSON.stringify(data) : undefined,
@@ -365,7 +367,7 @@ export function connect(
   const dirty = () => !!(merging.length || recovered.length || queue.length)
   async function exchange() {
     if (!dirty()) {
-      const res = await request('/api/me?revision=' + snapshot.revision)
+      const res = await request('/api/me')
       if (res.status === 204 && !dirty()) {
         if (status === offline) {
           status = ''

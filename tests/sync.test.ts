@@ -344,13 +344,14 @@ test('unreadable guest data is preserved without uploading partial notes or rese
   entries[storageKey] = raw
   entries[startedKey] = 'yes'
   const paths: string[] = []
-  t.mock.method(globalThis, 'fetch', async (path: string) => {
+  t.mock.method(globalThis, 'fetch', async (path: string, init: RequestInit) => {
+    assert.equal(new Headers(init.headers).get('X-Study-Revision'), '0')
     paths.push(path)
     return new Response(null, { status: 204 })
   })
   start(profile('a', changed(initial, { ...initial, done: ['4a.2'] }, 30)))
   await sync()
-  assert.deepEqual(paths, ['/api/me?revision=0'])
+  assert.deepEqual(paths, ['/api/me'])
   assert.equal(entries[storageKey], raw)
   assert.deepEqual(read().state.notes, {})
   Object.preventExtensions(entries)
@@ -426,7 +427,7 @@ test('skip stays local through refresh and logout; a later login requires its ow
   await sync()
   assert.equal(read().personal.welcome, false)
   assert.equal(entries[storageKey], JSON.stringify(guest))
-  assert.ok(calls.every((path) => path.startsWith('/api/me?') || path === '/auth/logout'))
+  assert.ok(calls.every((path) => path === '/api/me' || path === '/auth/logout'))
   assert.ok(!Object.keys(entries).some((key) => key.endsWith('.guest') || key.endsWith('.merge')))
 })
 
@@ -465,7 +466,7 @@ test('a pre-consent receipt or a changed notebook never authorizes an upload', a
   assert.notEqual(read().personal.merge, stale)
   await assert.rejects(stale.accept())
   await sync()
-  assert.ok(calls.every((path) => path.startsWith('/api/me?')))
+  assert.ok(calls.every((path) => path === '/api/me'))
 })
 
 test('a login or merge started elsewhere invalidates stale actions before the storage event', async (t) => {

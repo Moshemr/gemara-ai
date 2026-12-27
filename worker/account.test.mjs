@@ -37,11 +37,11 @@ async function setup(t) {
       .run()
   }
 
-  const call = (user, method, path, data, csrf = user) =>
+  const call = (user, method, path, data, csrf = user, headers = {}) =>
     account(
       new Request('https://test.invalid/api/' + path, {
         method,
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf, ...headers },
         body: JSON.stringify(data),
       }),
       db,
@@ -84,6 +84,11 @@ test('D1 import is atomic and idempotent, tombstones survive stale guests and ed
       imported.items.find((e) => e.id === row.id),
       row,
     )
+  assert.equal(
+    (await call('a', 'GET', 'me', undefined, 'a', { 'X-Study-Revision': String(imported.revision) }))
+      .status,
+    204,
+  )
   assert.equal((await call('a', 'GET', 'me?revision=' + imported.revision)).status, 204)
   assert.equal(
     (await call('a', 'GET', 'me?revision=' + imported.revision, undefined, 'old')).status,

@@ -313,7 +313,7 @@ export async function account(
   const url = new URL(request.url)
   const route = request.method + ' ' + url.pathname
   if (route === 'GET /api/me') {
-    const revision = url.searchParams.get('revision')
+    const revision = request.headers.get('X-Study-Revision') ?? url.searchParams.get('revision')
     if (revision !== null && request.headers.get('X-CSRF-Token') === csrf) {
       const current = await db
         .prepare('SELECT revision FROM users WHERE id = ?')
