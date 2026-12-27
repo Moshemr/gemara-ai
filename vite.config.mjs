@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 
 // Expose the same generated install metadata in dev without activating an
@@ -34,14 +33,13 @@ export default defineConfig({
       apply: 'serve',
       async configureServer(server) {
         const { appIdentity } = await import('./scripts/pwa.mjs')
-        const files = await appIdentity(readFileSync('public/book.svg', 'utf8'))
+        const files = await appIdentity()
         server.middlewares.use((req, res, next) => {
-          const file = files.get(req.url)
+          const path = req.url.split('?')[0]
+          const file = files.get(path)
           if (!file) return next()
-          res.setHeader(
-            'Content-Type',
-            typeof file === 'string' ? 'application/manifest+json' : 'image/png',
-          )
+          const mime = path.endsWith('.ico') ? 'image/x-icon' : 'image/png'
+          res.setHeader('Content-Type', typeof file === 'string' ? 'application/manifest+json' : mime)
           res.end(file)
         })
       },

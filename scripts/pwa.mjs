@@ -5,28 +5,35 @@ import { gzipSync } from 'node:zlib'
 import { brand, slogan } from '../src/brand.ts'
 
 const navy = '#0B1F3A'
+const artwork = new URL('../marketing/public/', import.meta.url)
+const favicons = ['favicon.ico', 'favicon-16x16.png', 'favicon-32x32.png']
+const touchIcon = 'apple-touch-icon.png'
+const installPath = (file) => '/book-' + file
 const icons = [
-  ['/icon-192.png', 192, 'any'],
-  ['/icon-512.png', 512, 'any'],
-  ['/maskable-512.png', 512, 'maskable'],
+  ['icon-192.png', 192, 'any'],
+  ['icon-512.png', 512, 'any'],
+  ['maskable-512.png', 512, 'maskable'],
 ]
 export const homeBudget = 450_000
 export const weight = (path, bytes) =>
   /\.(?:woff2|webp|png|jpg)$/.test(path) ? bytes.length : gzipSync(bytes).length
 
-export async function appIdentity(source) {
+export async function appIdentity() {
   const files = new Map()
-  for (const [path, size, purpose] of [...icons, ['/apple-touch-icon.png', 180, 'any']]) {
+  for (const file of favicons) files.set('/' + file, readFileSync(new URL(file, artwork)))
+  const book = await loadImage(readFileSync(new URL('logo.svg', artwork)))
+  for (const [file, size, purpose] of [...icons, [touchIcon, 180, 'any']]) {
     const canvas = createCanvas(size, size)
     const ctx = canvas.getContext('2d')
     ctx.fillStyle = navy
     ctx.fillRect(0, 0, size, size)
-    // Keep the maskable book inside the circular safe zone.
-    const w = Math.round(size * (purpose === 'maskable' ? 0.69 : 0.82))
-    const h = Math.round(w * 0.9)
-    const svg = source.replace('<svg ', '<svg width="' + w + '" height="' + h + '" ')
-    ctx.drawImage(await loadImage(Buffer.from(svg)), (size - w) / 2, (size - h) / 2)
-    files.set(path, canvas.toBuffer('image/png'))
+    // Keep the star and both pages inside Android's circular mask.
+    const inset = Math.round(size * (purpose === 'maskable' ? 0.125 : 0.05))
+    ctx.drawImage(book, inset, inset, size - 2 * inset, size - 2 * inset)
+    // Refresh cached icon URLs while still serving older manifests and Apple's default path.
+    const png = canvas.toBuffer('image/png')
+    files.set(installPath(file), png)
+    files.set('/' + file, png)
   }
   const manifest = {
     id: '/',
@@ -40,8 +47,8 @@ export async function appIdentity(source) {
     scope: '/',
     background_color: navy,
     theme_color: navy,
-    icons: icons.map(([src, size, purpose]) => ({
-      src,
+    icons: icons.map(([file, size, purpose]) => ({
+      src: installPath(file),
       sizes: size + 'x' + size,
       type: 'image/png',
       purpose,
@@ -57,8 +64,7 @@ export async function buildPwa(dir = 'dist') {
   if (!html.includes('<h1>' + brand + '</h1>') || !html.includes('<p>' + slogan + '</p>'))
     throw new Error('Update the launch screen to match src/brand.ts')
 
-  for (const [path, bytes] of await appIdentity(read('/book.svg').toString()))
-    writeFileSync(dir + path, bytes)
+  for (const [path, bytes] of await appIdentity()) writeFileSync(dir + path, bytes)
 
   // Initial HTML, direct imports, preloaded fonts and the home artwork.
   // The browser test also checks actual requests, including assets added by JS.
@@ -67,6 +73,7 @@ export async function buildPwa(dir = 'dist') {
   const home = [
     '/',
     '/book.svg',
+    ...favicons.map((file) => '/' + file),
     '/manifest.webmanifest',
     ...assets.filter((file) => html.includes(file)),
     ...art.filter((file) => file.endsWith('.svg')),
@@ -81,8 +88,8 @@ export async function buildPwa(dir = 'dist') {
   const shell = [
     ...new Set([
       ...home,
-      '/apple-touch-icon.png',
-      ...icons.map(([file]) => file),
+      installPath(touchIcon),
+      ...icons.map(([file]) => installPath(file)),
       ...assets.filter(
         (file) => !file.startsWith('/assets/composePdf-') && !optionalFonts.includes(file),
       ),

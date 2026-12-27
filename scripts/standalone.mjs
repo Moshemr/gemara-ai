@@ -46,6 +46,10 @@ const {
 })
 const html = read('/index.html')
   .replace(/<link rel="(?:manifest|apple-touch-icon|preload|modulepreload)"[^>]+>/g, '')
+  .replace(
+    /(?:<link rel="icon"[^>]+>\s*)+/,
+    `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,${readFileSync('marketing/public/logo.svg', 'base64')}">`,
+  )
   .replace('<html ', '<html data-portable ')
   .replace(/<link rel="stylesheet"[^>]+href="([^"]+)">/, (_, asset) => {
     const css = read(asset).replace(/url\((\/[^)]+)\)/g, (_, file) => 'url(' + embed(file) + ')')

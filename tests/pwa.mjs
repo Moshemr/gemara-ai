@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
-import { loadImage } from '@napi-rs/canvas'
+import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { homeBudget, weight } from '../scripts/pwa.mjs'
 import { preview } from '../scripts/room-preview.mjs'
 import { brand, slogan } from '../src/brand.ts'
@@ -67,9 +68,8 @@ try {
   )
   assert(!paths.some((path) => path.includes('-latin-')), 'Full Latin fonts loaded on mobile home')
   assert.equal(paths.filter((path) => path.includes('-numerals-')).length, 2)
-  const manifest = await (
-    await page.request.get(await page.locator('link[rel=manifest]').getAttribute('href'))
-  ).json()
+  const manifestUrl = await page.locator('link[rel=manifest]').evaluate((link) => link.href)
+  const manifest = await (await page.request.get(manifestUrl)).json()
   assert.equal(manifest.name, brand)
   assert.equal(manifest.description, slogan)
   assert.equal(manifest.display, 'standalone')
@@ -77,9 +77,26 @@ try {
   assert.equal(manifest.dir, 'rtl')
   assert.equal(manifest.lang, 'he')
   assert(manifest.icons.some((i) => i.purpose === 'maskable'))
-  for (const icon of manifest.icons) {
-    const image = await loadImage(await (await page.request.get(icon.src)).body())
-    assert.equal(image.width + 'x' + image.height, icon.sizes)
+  for (const size of [null, 16, 32]) {
+    const file = size ? `favicon-${size}x${size}.png` : 'favicon.ico'
+    const selector = size ? `[sizes="${size}x${size}"][type="image/png"]` : '[href*=".ico"]'
+    const href = await page.locator('link[rel=icon]' + selector).evaluate((link) => link.href)
+    const expected = readFileSync(new URL('../marketing/public/' + file, import.meta.url))
+    assert.deepEqual(await (await page.request.get(href)).body(), expected, file)
+  }
+  const touch = await page.locator('link[rel=apple-touch-icon]').evaluate((link) => link.href)
+  const installIcons = [...manifest.icons, { src: touch, sizes: '180x180' }]
+  for (const icon of installIcons) {
+    const href = new URL(icon.src, manifestUrl).href
+    const image = await loadImage(await (await page.request.get(href)).body())
+    const { width, height } = image
+    assert.equal(width + 'x' + height, icon.sizes, href)
+    const ctx = createCanvas(width, height).getContext('2d')
+    ctx.drawImage(image, 0, 0)
+    // Sample inside both filled pages, clear of the antialiased edges and maskable padding.
+    const rgb = (x) => Array.from(ctx.getImageData(Math.floor(width * x), height / 2, 1, 1).data)
+    assert.deepEqual(rgb(0.38), [0xff, 0xe7, 0xb4, 255], href)
+    assert.deepEqual(rgb(0.62), [0xed, 0xbf, 0x68, 255], href)
   }
   console.log('Verified manifest, icon dimensions, and cold-start gzip budget at ' + bytes + ' bytes')
 
@@ -139,6 +156,8 @@ try {
       .map((req) => req.url)
   })
   assert(!cached.some((url) => /\/api\/|\/pdf\/|#havruta=/.test(url)))
+  for (const { src } of installIcons)
+    assert(cached.includes(new URL(src, manifestUrl).href), 'Missing offline icon: ' + src)
   console.log('Offline home, lesson, Tosafot, study marks and shared deep link OK')
 
   await context.setOffline(false)

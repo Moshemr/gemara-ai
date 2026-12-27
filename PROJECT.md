@@ -48,6 +48,7 @@ src/features/TractateProgress.tsx   חישוב התקדמות משותף לבי�
 src/fonts/                  ספרות וסימני פיסוק בנייד, רישיון והוראות שחזור
 src/features/Install.tsx    הצעת התקנה, אופליין ועדכון
 scripts/pwa.mjs             יצירת אייקונים, מניפסט וגרסת מטמון, תקציב 450KB
+marketing/public/           סמל הספר המשותף ללשוניות האתר והאפליקציה. סמלי ההתקנה נוצרים מ־logo.svg
 scripts/sw.js               מטמון ללימוד, ללא מידע אישי, API וחומרי הדפסה
 src/components/ui.tsx       רכיבי UI משותפים
 src/data/megillah/          תוכן הלימוד
