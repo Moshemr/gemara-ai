@@ -79,6 +79,8 @@ const pages = Object.entries(documents)
   .map(([id, [title, html]]) => `<template id="portable-${id}" data-title="${title}">${html}</template>`)
   .join('')
 const portable = home
+  // Embed the vector book once instead of carrying each desktop icon in the offline file.
+  .replace(/(?:<link rel="icon"[^>]*>\s*)+/, '<link rel="icon" href="/logo.svg" type="image/svg+xml">')
   .replace(
     /<link rel="stylesheet"[^>]*>/,
     () =>

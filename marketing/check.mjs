@@ -125,10 +125,32 @@ try {
     await page.keyboard.press('Escape')
     assert.equal(await el('dialog[open]').count(), 0)
   }
+  const icons = (html) =>
+    page.evaluate((source) => {
+      const doc = source ? new DOMParser().parseFromString(source, 'text/html') : document
+      const tags = doc.querySelectorAll('link[rel="icon"]')
+      return Array.from(tags, (n) => [n.getAttribute('href'), n.type, n.sizes.value]).sort()
+    }, html)
+  const homeIcons = await icons()
+  assert.ok(homeIcons.some(([src]) => new URL(src, url).pathname === '/favicon.ico'))
+  const ico = await page.request.get(new URL('/favicon.ico', url).href)
+  assert.equal(ico.status(), 200)
+  assert.equal((await ico.body()).subarray(0, 4).toString('hex'), '00000100')
+  for (const size of [16, 32]) {
+    const png = el(`link[rel="icon"][sizes="${size}x${size}"][href*=".png"]`)
+    const dims = await png.evaluate(async (link) => {
+      const img = new Image()
+      img.src = link.href
+      await img.decode()
+      return [img.naturalWidth, img.naturalHeight]
+    })
+    assert.deepEqual(dims, [size, size])
+  }
   for (const path of ['sources', 'contact', 'privacy', 'accessibility']) {
     const response = await page.request.get(new URL(path + '/', url).href)
     assert.equal(response.status(), 200)
     const html = await response.text()
+    assert.deepEqual(await icons(html), homeIcons, path + ' favicons')
     assert.ok(html.includes('https://ai-gemara.org/' + path + '/'))
     if (path === 'contact') assert.ok(html.includes('mailto:support@ai-gemara.org'))
   }
