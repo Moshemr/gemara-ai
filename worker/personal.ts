@@ -1,5 +1,12 @@
 import { account } from './account.ts'
-import { auth, authenticate, clearSession, sessionCookie, type IdentityEnv } from './identity.ts'
+import {
+  auth,
+  authenticate,
+  authStatus,
+  clearSession,
+  sessionCookie,
+  type IdentityEnv,
+} from './identity.ts'
 import { mailAction, mailEnabled, processMail, removeSubscriber, type MailEnv } from './mail.ts'
 
 export interface PersonalEnv extends IdentityEnv, MailEnv {
@@ -12,8 +19,14 @@ async function handle(request: Request, env: PersonalEnv, ctx: ExecutionContext)
   const url = new URL(request.url)
   const path = url.pathname
   const bootstrap = path === probe && request.method === 'GET'
-  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.DB || url.origin !== env.ACCOUNT_ORIGIN)
-    return bootstrap ? Response.json({ enabled: false }) : unavailable()
+  const enabled = !!(
+    env.GOOGLE_CLIENT_ID &&
+    env.GOOGLE_CLIENT_SECRET &&
+    env.DB &&
+    url.origin === env.ACCOUNT_ORIGIN
+  )
+  if (path === '/auth/status') return authStatus(request, env, enabled)
+  if (!enabled) return bootstrap ? Response.json({ enabled: false }) : unavailable()
   if (path.startsWith('/auth/')) return auth(request, env)
   const ip = request.headers.get('CF-Connecting-IP') ?? 'local'
   if (!(await env.API_LIMIT.limit({ key: ip })).success) return new Response(null, { status: 429 })

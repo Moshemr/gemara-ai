@@ -16,13 +16,16 @@ function getCookie(response, name) {
   return cookie.split(';')[0]
 }
 
-async function setup(t, limit = 100) {
+async function setup(t, { limit = 100, enabled = true } = {}) {
   const { outputFiles } = await build({
     stdin: {
       contents: `import { auth, authenticate } from './worker/identity.ts'
+        import { personal } from './worker/personal.ts'
         export default {
-          async fetch(req, env) {
-            if (new URL(req.url).pathname !== '/api/me') return auth(req, env)
+          async fetch(req, env, ctx) {
+            const path = new URL(req.url).pathname
+            if (path === '/auth/status') return personal(req, env, ctx)
+            if (path !== '/api/me') return auth(req, env)
             const session = await authenticate(req, env)
             return session instanceof Response ? session : Response.json(session)
           }
@@ -48,7 +51,7 @@ async function setup(t, limit = 100) {
           bindings: {
             ACCOUNT_ORIGIN: origin,
             GOOGLE_CLIENT_ID: 'client-id',
-            GOOGLE_CLIENT_SECRET: 'example',
+            GOOGLE_CLIENT_SECRET: enabled ? 'example' : '',
           },
           outboundService: google.outboundService,
         },
@@ -93,8 +96,43 @@ test('Google flow binds state to the browser, consumes it once, and returns safe
   assert.equal((await request('https://outside.example/auth/google/start')).status, 403)
 })
 
+test('Marketing sees only login availability and session validity, without refreshing the session', async (t) => {
+  const { begin, request, db } = await setup(t)
+  async function status(cookie, authenticated) {
+    const response = await request('/auth/status', { cookie, 'Sec-Fetch-Site': 'same-origin' })
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('Cache-Control'), 'private, no-store')
+    assert.equal(response.headers.get('Cross-Origin-Resource-Policy'), 'same-origin')
+    assert.equal(response.headers.has('Set-Cookie'), false)
+    assert.deepEqual(await response.json(), { enabled: true, authenticated })
+  }
+  await status('', false)
+  const flow = await begin()
+  const cookie = getCookie(await flow.finish(), 'session')
+  const expiry = Date.now() + 60000
+  await db.prepare('UPDATE sessions SET expires_at = ?').bind(expiry).run()
+  await status(cookie, true)
+  assert.equal(await db.prepare('SELECT expires_at FROM sessions').first('expires_at'), expiry)
+  assert.equal((await request('/auth/status', { cookie }, 'POST')).status, 405)
+  for (const headers of [{ origin: 'https://outside.example' }, { 'Sec-Fetch-Site': 'cross-site' }]) {
+    assert.equal((await request('/auth/status', { cookie, ...headers })).status, 403)
+  }
+  await db.prepare('UPDATE sessions SET expires_at = 0').run()
+  await status(cookie, false)
+  await db.prepare('DELETE FROM sessions').run()
+  await status(cookie, false)
+})
+
+test('Marketing gets a disabled status when Google credentials are missing', async (t) => {
+  const { request } = await setup(t, { enabled: false })
+  const response = await request('/auth/status')
+  assert.equal(response.status, 200)
+  assert.equal(response.headers.get('Cache-Control'), 'private, no-store')
+  assert.deepEqual(await response.json(), { enabled: false, authenticated: false })
+})
+
 test('Authentication rate limits apply to both initiation and callback', async (t) => {
-  const { begin, request } = await setup(t, 1)
+  const { begin, request } = await setup(t, { limit: 1 })
   const flow = await begin({ error: 'access_denied' })
   assert.equal((await request('/auth/google/start')).status, 429)
   assert.equal((await flow.finish()).status, 303)

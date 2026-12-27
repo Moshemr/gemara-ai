@@ -1,5 +1,5 @@
 import { useRef, useEffect, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { AccountBrand, Dedication, Ornament } from './AccountArt.tsx'
 import '../styles/account-screen.css'
 
@@ -8,14 +8,12 @@ export function AccountScreen({
   close,
   children,
   login = false,
-  back = false,
   disabled = false,
 }: {
   label: string
   close: () => void
   children: ReactNode
   login?: boolean
-  back?: boolean
   disabled?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -38,16 +36,8 @@ export function AccountScreen({
         <div className="accountBar">
           {!login && <AccountBrand />}
           <button type="button" className="accountBack" onClick={close} disabled={disabled}>
-            {back ? (
-              <>
-                <ChevronRight aria-hidden="true" />
-                חזרה ללימוד
-              </>
-            ) : (
-              <>
-                דילוג <ChevronLeft aria-hidden="true" />
-              </>
-            )}
+            <ChevronRight aria-hidden="true" />
+            חזרה ללימוד
           </button>
         </div>
         {login ? (

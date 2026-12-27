@@ -23,8 +23,12 @@ try {
   const page = await context.newPage()
   context.setDefaultTimeout(8000)
   const errors = []
+  const statusURL = new URL('/auth/status', url).href
+  const guest = { enabled: true, authenticated: false }
+  let accountStatus = guest
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (msg) => {
+    if (!accountStatus && msg.location().url === statusURL) return // Simulated network failure.
     if (msg.type() === 'error') errors.push(msg.text())
   })
   // Intercept clicks before same-origin requests so this works on the live domain too.
@@ -35,6 +39,13 @@ try {
     const dest = new URL(request.url())
     if (dest.href === expectedNavigation && request.isNavigationRequest()) {
       return route.fulfill({ contentType: 'text/html', body: '<title>Link destination</title>' })
+    }
+    if (dest.href === statusURL && request.method() === 'GET') {
+      return accountStatus ? route.fulfill({ json: accountStatus }) : route.abort('internetdisconnected')
+    }
+    if (dest.pathname === '/learn/account.json' || /^\/(auth|api)\//.test(dest.pathname)) {
+      errors.push('Unexpected account or API request: ' + dest.pathname)
+      return route.abort()
     }
     if (dest.origin === url.origin || dest.protocol === 'data:') return route.continue()
     // Stub the provider even for production checks. It saves preferences again on pagehide.
@@ -88,7 +99,15 @@ try {
 
   const response = await page.goto(url.href)
   assert.ok(response?.ok(), 'Failed to load ' + url.href)
+  const account = el('#intro a#accountEntry')
+  const entry = (name) => account.and(page.getByRole('link', { name, exact: true }))
+  const google = entry('התחברות עם Google')
+  await google.waitFor()
   await settle()
+  assert.match(await el('#intro').innerText(), /Gmail/)
+  for (const path of ['privacy', 'terms']) {
+    assert.ok(await el(`#intro a[href$="/${path}/"]`).isVisible(), path + ' near login')
+  }
   const launcher = el('#widgetLauncher')
   assert.ok(await launcher.isVisible())
   await launcher.focus()
@@ -296,6 +315,7 @@ try {
   assert.equal(robots.status(), 200)
   const rules = await robots.text()
   assert.match(rules, /^Disallow: \/api\/$/m)
+  assert.match(rules, /^Disallow: \/auth\/$/m)
   assert.match(rules, /^Sitemap: https:\/\/ai-gemara\.org\/sitemap\.xml$/m)
   assert.doesNotMatch(rules, /^Disallow: \/(?:learn\/|s\/|$)/m)
   for (const question of await el('#faq details').all()) {
@@ -335,6 +355,11 @@ try {
     await page.setViewportSize({ width, height: 844 })
     await settle()
     await checkLayout()
+    const login = await google.boundingBox()
+    assert.ok(
+      login && login.height >= 44 && login.x >= 0 && login.x + login.width <= width + 1,
+      width + 'px Google entry must be visible and touch-friendly',
+    )
     if (await menu.isVisible()) {
       const logo = await el('.logo').boundingBox()
       assert.ok((await menu.boundingBox()).x >= logo.x + logo.width - 1, width + 'px menu right of logo')
@@ -354,6 +379,40 @@ try {
       width + 'px step number offsets: ' + offsets.join(', '),
     )
   }
+  // Never initiate a real OAuth flow, even when checking the public site.
+  async function followEntry(link, destination) {
+    assert.equal(await link.evaluate((node) => node.href), destination)
+    expectedNavigation = destination
+    await Promise.all([page.waitForURL(destination), link.click()])
+    expectedNavigation = null
+  }
+  await followEntry(google, new URL('/auth/google/start?returnTo=%2Flearn%2F', url).href)
+  await page.setViewportSize({ width: 320, height: 844 })
+  await page.goto(url.href)
+  await google.waitFor()
+  async function restoreWith(status, link) {
+    accountStatus = status
+    await page.evaluate(() =>
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })),
+    )
+    await link.waitFor()
+    await checkLayout()
+  }
+  const fallback = entry('כניסה ללימוד')
+  for (const status of [{ enabled: false, authenticated: false }, null]) {
+    await restoreWith(status, fallback)
+    assert.equal(await fallback.evaluate((node) => node.pathname), '/learn/')
+    await restoreWith(guest, google)
+  }
+  const personal = entry('הלימוד שלי')
+  await restoreWith({ enabled: true, authenticated: true }, personal)
+  const destination = new URL(await personal.getAttribute('href'), url)
+  assert.ok([url.origin, website].includes(destination.origin))
+  assert.equal(destination.pathname + destination.search + destination.hash, '/learn/')
+  await followEntry(personal, destination.href)
+  accountStatus = guest
+  await page.goto(url.href)
+  await google.waitFor()
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
   await settle()
   const hero = el('h1').locator('xpath=following::a[@data-try and not(@id="stickyTrial")][1]')
@@ -369,7 +428,7 @@ try {
   ])
   assert.deepEqual(errors, [])
   console.log(
-    'Marketing page passed: study links, legal pages, footer, sitemap, navigation, FAQ, screenshots and ' +
+    'Marketing page passed: account entry, study links, legal pages, footer, sitemap, navigation, FAQ, screenshots and ' +
       widths.length +
       ' viewport widths. Negishot opt-in and revocation (stubbed).',
   )

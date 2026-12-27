@@ -47,8 +47,8 @@ export function MergePreview({ merge, profile }: { merge: GuestMerge; profile: S
     void run(merge.skip)
   }
   return (
-    <AccountScreen label="אישור מיזוג" close={skip} disabled={busy} back>
-      <div className="setupCard mergeCard" aria-busy={busy}>
+    <AccountScreen label="אישור מיזוג" close={skip} disabled={busy}>
+      <div className="mergeCard" aria-busy={busy}>
         <div className="accountMedal">
           <CloudUpload aria-hidden="true" />
         </div>

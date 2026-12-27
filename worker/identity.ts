@@ -217,6 +217,27 @@ async function callback(request: Request, env: IdentityEnv) {
   )
 }
 
+// The public home page needs no account data and must not extend a study session.
+export async function authStatus(request: Request, env: IdentityEnv, enabled: boolean) {
+  if (request.method !== 'GET') return deny(405)
+  const origin = request.headers.get('Origin')
+  const site = request.headers.get('Sec-Fetch-Site')
+  if (
+    (origin !== null && origin !== env.ACCOUNT_ORIGIN) ||
+    site === 'cross-site' ||
+    site === 'same-site'
+  )
+    return deny(403)
+  const token = enabled && readCookie(request, sessionName)
+  if (!token) return Response.json({ enabled, authenticated: false })
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'local'
+  if (!(await env.AUTH_LIMIT.limit({ key: '/auth/status:' + ip })).success) return deny(429)
+  const session = await env.DB.prepare('SELECT 1 FROM sessions WHERE id_hash = ? AND expires_at > ?')
+    .bind(await digest(token), Date.now())
+    .first()
+  return Response.json({ enabled, authenticated: !!session })
+}
+
 export async function authenticate(request: Request, env: IdentityEnv) {
   const origin = request.headers.get('Origin')
   if (!sameHost(request, env) || (origin !== null && origin !== env.ACCOUNT_ORIGIN)) return deny(403)

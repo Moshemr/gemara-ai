@@ -52,8 +52,7 @@ export function connect(
   const mergeKey = key + '.merge'
   const archive = key + '.guest'
   let closed = false
-  let welcome = location.hash === '#account=new'
-  const login = welcome || location.hash === '#account=returning'
+  const login = location.hash === '#account=new' || location.hash === '#account=returning'
   let merge: GuestMerge | undefined
   let canDownload = false
   let switching = false
@@ -104,7 +103,6 @@ export function connect(
           ...actions,
           profile: snapshot,
           syncStatus: status || summary,
-          welcome: welcome && !merge,
           merge,
           downloadGuestBackup: canDownload ? recoverBackup : undefined,
         },
@@ -443,12 +441,8 @@ export function connect(
     await request('/auth/logout', 'POST')
     leave(clear, false, swap)
   }
-  const actions: Omit<Personal, 'profile' | 'syncStatus' | 'welcome'> = {
+  const actions: Omit<Personal, 'profile' | 'syncStatus'> = {
     mailAvailable,
-    dismissWelcome() {
-      welcome = false
-      refresh()
-    },
     async save(prefs) {
       await flush()
       await receive(await request('/api/settings', 'PUT', prefs))
