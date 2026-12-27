@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 640" fill="none" stroke="#ddb868" stroke-width=".65">
+ <defs>
+  <g id="gate"><path d="M10 662V288C10 140 158 114 201 44C244 114 392 140 392 288V662"/><path d="M16 662V288C16 147 156 123 201 54C246 123 386 147 386 288V662"/></g>
+  <g id="tile"><path d="M0 0Q18 0 18 18Q0 18 0 0ZM36 0Q18 0 18 18Q36 18 36 0ZM0 36Q18 36 18 18Q0 18 0 36ZM36 36Q18 36 18 18Q36 18 36 36Z"/></g>
+  <pattern id="tiles" width="36" height="36" patternUnits="userSpaceOnUse"><use href="#tile"/></pattern>
+  <linearGradient id="fade"><stop offset="0" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="white" stop-opacity=".9"/></linearGradient>
+  <mask id="m"><rect width="330" height="640" fill="url(#fade)" stroke="none"/></mask>
+ </defs>
+ <g mask="url(#m)">
+ <use href="#gate" opacity=".28"/><use href="#gate" transform="translate(15 22) scale(.925 1)" opacity=".3"/>
+ <use href="#gate" transform="translate(38 53) scale(.811 1)" opacity=".48"/><use href="#gate" transform="translate(44 65) scale(.781 1)" opacity=".42"/>
+ <path d="M77 660V330C77 197 177 176 201 134C235 176 326 197 326 330V660Z" fill="url(#tiles)" opacity=".18"/>
+ </g>
+</svg>

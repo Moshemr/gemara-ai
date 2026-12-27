@@ -1,0 +1,102 @@
+const menu = document.getElementById('menuToggle')
+if (menu) {
+  const links = document.getElementById('links')
+  const sticky = document.getElementById('stickyTrial')
+  const trials = [...document.querySelectorAll('main [data-try]')]
+  const viewer = document.getElementById('viewer')
+  const body = document.getElementById('dialogBody')
+  const visibleTrials = new Set()
+  let pastIntro = false
+  function updateSticky() {
+    sticky.hidden = links.classList.contains('open') || !pastIntro || visibleTrials.size > 0
+  }
+  function setMenu(open) {
+    links.classList.toggle('open', open)
+    menu.setAttribute('aria-expanded', String(open))
+    updateSticky()
+  }
+  menu.addEventListener('click', (event) => {
+    const open = !links.classList.contains('open')
+    setMenu(open)
+    if (open && event.detail === 0) links.querySelector('a').focus()
+  })
+  document.addEventListener('click', (event) => {
+    if (!menu.contains(event.target) && links.classList.contains('open')) setMenu(false)
+  })
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && links.classList.contains('open')) {
+      setMenu(false)
+      menu.focus()
+    }
+  })
+  document.addEventListener('focusin', (e) => {
+    if (links.classList.contains('open') && !e.target.closest('header')) setMenu(false)
+  })
+  // The floating link only appears when there is no other trial link on screen.
+  const watch = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.target === trials[0])
+          pastIntro = entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 64)
+        if (entry.isIntersecting) visibleTrials.add(entry.target)
+        else visibleTrials.delete(entry.target)
+      }
+      updateSticky()
+    },
+    { rootMargin: '-64px 0px 0px 0px' },
+  )
+  trials.forEach((t) => watch.observe(t))
+  const items = [...links.querySelectorAll('a')]
+  const navWatch = new IntersectionObserver(
+    (entries) => {
+      for (const { isIntersecting, target } of entries) {
+        const link = items.find((a) => a.hash === '#' + target.id)
+        if (isIntersecting) link.setAttribute('aria-current', 'location')
+        else link.removeAttribute('aria-current')
+      }
+    },
+    { rootMargin: '-80px 0px -100px' },
+  )
+  for (const link of items) navWatch.observe(document.getElementById(link.hash.slice(1)))
+  function show(title, element, article = false) {
+    document.getElementById('dialogTitle').textContent = title
+    body.replaceChildren(element)
+    body.classList.toggle('article', article)
+    viewer.showModal()
+    viewer.scrollTop = 0
+  }
+  document.querySelectorAll('.zoom').forEach((button) =>
+    button.addEventListener('click', () => {
+      const preview = button.querySelector('img')
+      const image = new Image()
+      image.alt = preview.alt
+      image.src = preview.src
+      show(button.nextElementSibling.querySelector('b').textContent, image)
+    }),
+  )
+  viewer.querySelector('.dismiss').addEventListener('click', () => viewer.close())
+  viewer.addEventListener('click', (e) => {
+    if (e.target === viewer) viewer.close()
+  })
+  for (const a of document.querySelectorAll('a[data-page]')) {
+    const page = document.getElementById('portable-' + a.dataset.page)
+    if (page)
+      a.addEventListener('click', (e) => {
+        e.preventDefault()
+        show(page.dataset.title, page.content.cloneNode(true), true)
+      })
+  }
+  // Local hooks only. No analytics provider, identifier, storage or network request.
+  for (const link of document.querySelectorAll('[data-try]')) {
+    link.addEventListener('click', () =>
+      window.dispatchEvent(
+        new CustomEvent('try_step', {
+          detail: {
+            placement: link.id === 'stickyTrial' ? 'sticky' : link.closest('section')?.id || 'header',
+          },
+        }),
+      ),
+    )
+  }
+  window.dispatchEvent(new Event('marketing_view'))
+}

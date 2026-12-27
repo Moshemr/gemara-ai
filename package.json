@@ -21,7 +21,12 @@
     "check:unclear-pdf": "node tests/unclearPdf.mjs",
     "check:pwa": "node tests/pwa.mjs",
     "check:havruta": "node tests/havruta.mjs",
-    "preview:rooms": "node scripts/room-preview.mjs"
+    "preview:rooms": "node scripts/room-preview.mjs",
+    "build:marketing": "node marketing/build.mjs && node marketing/pack.mjs",
+    "preview:marketing": "vite preview marketing --port 5190 --strictPort --host 127.0.0.1",
+    "check:marketing": "node marketing/check.mjs",
+    "verify:marketing": "npm run build:marketing && cd marketing && cf deploy --prebuilt --dry-run",
+    "deploy:marketing": "cd marketing && cf deploy --prebuilt"
   },
   "dependencies": {
     "@fontsource-variable/frank-ruhl-libre": "^5.2.0",
