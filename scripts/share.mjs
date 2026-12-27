@@ -158,6 +158,17 @@ function card(target) {
 const escape = (s) =>
   s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const base = readFileSync('dist/index.html', 'utf8').replace(/<meta\s+name="description"[^>]+>/, '')
+// A shared link goes straight into the reader. Start the route and its static
+// imports alongside the shell, without requesting them on a visit to home.
+const manifest = JSON.parse(readFileSync('dist/.vite/manifest.json', 'utf8'))
+const modules = new Set()
+function preload(key) {
+  const chunk = manifest[key]
+  if (chunk.isEntry || modules.has(chunk.file)) return
+  modules.add(chunk.file)
+  for (const dependency of chunk.imports ?? []) preload(dependency)
+}
+preload('src/features/StudyTools.ts')
 const targets = allTargets()
 for (const target of targets) {
   const { path, title, subtitle, pageTitle, quote, explanation, url, imagePath } = target
@@ -182,6 +193,7 @@ for (const target of targets) {
     'og:image:alt': title + ' · ' + quote + ' · ' + slogan + ' · ' + dedication,
   }
   const tags = [
+    ...Array.from(modules, (file) => '<link rel="modulepreload" crossorigin href="/' + file + '">'),
     '<title>' + escape(name) + ' · ' + brand + '</title>',
     '<link rel="canonical" href="' + url + '">',
     '<meta name="description" content="' + escape(description) + '">',

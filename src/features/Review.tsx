@@ -12,7 +12,6 @@ import {
   MessageCircleQuestion,
   RotateCcw,
 } from 'lucide-react'
-import '../styles/review.css'
 
 type Controls = { state: Progress; change: Change }
 type Item = Pick<Entry, 'ref' | 'lesson' | 'index' | 'title' | 'question' | 'answer'> & {

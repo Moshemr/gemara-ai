@@ -18,7 +18,6 @@ import { LessonSummary } from '../features/Summary.tsx'
 import { roomStudy, type StudyPart } from '../utils/roomPrint.ts'
 import { toggle, type Change, type Progress } from '../utils/state.ts'
 import type { Room } from './protocol.ts'
-import './recap.css'
 
 type Study = ReturnType<typeof roomStudy>
 type Personal = { state: Progress; change: Change }

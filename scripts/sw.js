@@ -1,4 +1,4 @@
-// The build prepends { shell, pictures, version } from the same release.
+// The build prepends { shell, pictures, optionalFonts, version } from the same release.
 const prefix = 'gemara-study-'
 const name = prefix + bundle.version
 
@@ -57,7 +57,14 @@ self.addEventListener('fetch', (event) => {
   const home =
     req.mode === 'navigate' &&
     (path === '/' || /^\/s\/megillah\/(step|lesson|page|daf)\/[a-z0-9-]+\/?$/.test(path))
-  if (!home && (url.search || (!bundle.shell.includes(path) && !bundle.pictures.includes(path)))) return
+  if (
+    !home &&
+    (url.search ||
+      (!bundle.shell.includes(path) &&
+        !bundle.pictures.includes(path) &&
+        !bundle.optionalFonts.includes(path)))
+  )
+    return
   event.respondWith(
     (async () => {
       const cache = await caches.open(name)

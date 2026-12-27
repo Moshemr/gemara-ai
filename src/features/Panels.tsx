@@ -34,7 +34,8 @@ import { modes, type Progress, type Change } from '../utils/state.ts'
 import { Modal } from '../components/ui.tsx'
 import { guideFor } from '../data/megillah/dialogue.ts'
 import { TurnTag } from './StudyFlow.tsx'
-import { TractateProgress, DafMarking, Timeline, usePanelTarget, followPanel } from './Helpers.tsx'
+import { TractateProgress } from './TractateProgress.tsx'
+import { DafMarking, Timeline, usePanelTarget, followPanel } from './Helpers.tsx'
 import { Concepts } from './Concepts.tsx'
 
 const headings = {

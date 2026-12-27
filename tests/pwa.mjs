@@ -29,8 +29,10 @@ const prompt = () =>
 
 try {
   const resources = []
+  const paths = []
   const measure = (res) => {
     const { pathname } = new URL(res.url())
+    paths.push(pathname)
     if (res.status() === 200) resources.push(res.body().then((bytes) => weight(pathname, bytes)))
   }
   page.on('response', measure)
@@ -41,6 +43,14 @@ try {
   page.off('response', measure)
   const bytes = (await Promise.all(resources)).reduce((a, b) => a + b, 0)
   assert(bytes > 0 && bytes <= homeBudget, 'Home transfer exceeds budget: ' + bytes)
+  assert(bytes <= 250_000, 'Mobile transfer regressed: ' + bytes)
+  assert.equal(
+    paths.filter((path) => path.endsWith('.js')).length,
+    1,
+    'Only the shell should run on home',
+  )
+  assert(!paths.some((path) => path.includes('-latin-')), 'Full Latin fonts loaded on mobile home')
+  assert.equal(paths.filter((path) => path.includes('-numerals-')).length, 2)
   const manifest = await (
     await page.request.get(await page.locator('link[rel=manifest]').getAttribute('href'))
   ).json()

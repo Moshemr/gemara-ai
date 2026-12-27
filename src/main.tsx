@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, startTransition, use, useEffect, useRef, useState } from 'react'
 import { brand, dedication, slogan } from './brand.ts'
 import { tosafot } from './data/megillah/tosafot.ts'
 import { createRoot } from 'react-dom/client'
@@ -29,33 +29,44 @@ import {
 } from 'lucide-react'
 import '@fontsource-variable/frank-ruhl-libre'
 import '@fontsource-variable/heebo'
+import './fonts/numerals.css'
 import { pageName, steps, lessons, type Entry } from './data/megillah/lessons.ts'
-import { Panels, type Panel } from './features/Panels.tsx'
-import { Visuals } from './features/Visuals.tsx'
-import { LessonSummary } from './features/Summary.tsx'
-import { Reader } from './features/Reader.tsx'
+import type { Panel } from './features/Panels.tsx'
 import { useProgress, toggle as flip, isStep, type Change } from './utils/state.ts'
-import { Share } from './features/Share.tsx'
-import { Print, PrintButton } from './features/Print.tsx'
 import { resolveTarget, type Scope } from './utils/sharing.ts'
-import { Concepts } from './features/Concepts.tsx'
-import { FlowMap } from './features/StudyFlow.tsx'
-import { guideFor } from './data/megillah/dialogue.ts'
-import { TractateProgress } from './features/Helpers.tsx'
+import { TractateProgress } from './features/TractateProgress.tsx'
+// Keep the original cascade stable regardless of the order in which routes load.
+import './styles/notebook.css'
+import './styles/review.css'
+import './styles/helpers.css'
+import './styles/concepts.css'
+import './styles/conceptSheets.css'
+import './styles/visuals.css'
+import './styles/five.css'
+import './styles/tosafot.css'
 import './styles/style.css'
 import './styles/guide.css'
 import './styles/print.css'
 import './styles/study.css'
-import { Havruta } from './room/Havruta.tsx'
+import './room/study.css'
+import './room/recap.css'
+import './room/room.css'
 import { invitation } from './room/connection.ts'
 
 import { Home } from './features/Home.tsx'
 import { Install, InstallButton } from './features/Install.tsx'
 import { PanelNavigation } from './components/ui.tsx'
-import { UnclearButton } from './features/Review.tsx'
-import { topicFor } from './data/megillah/concepts.ts'
 import './styles/lessonApp.css'
 import './styles/shell.css'
+
+// React's use() must receive the same promise when a suspended render retries.
+// The service worker also stores these chunks for offline navigation.
+function deferred<T>(load: () => Promise<T>) {
+  let pending: Promise<T | null> | undefined
+  return () => (pending ??= load().catch(() => null))
+}
+const studyTools = deferred(() => import('./features/StudyTools.ts'))
+const groupTools = deferred(() => import('./room/Havruta.tsx'))
 
 const portable = document.documentElement.hasAttribute('data-portable')
 const routePanel = () => {
@@ -115,7 +126,7 @@ function App() {
         setPanel(null)
         toggle(false)
         showPrint(false)
-        setRoom(next)
+        startTransition(() => setRoom(next))
       }
     }
     window.addEventListener('hashchange', followInvite)
@@ -215,7 +226,7 @@ function App() {
         history.back()
       } else writeRoute(home ? '' : '#study', !home, state.current, true)
     }
-    setPanel(value)
+    startTransition(() => setPanel(value))
   }
   function learn() {
     toggle(false)
@@ -225,8 +236,11 @@ function App() {
       return
     }
     writeRoute('#study', true, state.current, !!panel)
-    setHome(false)
-    visit(true)
+    // Leave the current screen in place while the first reader chunk is arriving.
+    startTransition(() => {
+      setHome(false)
+      visit(true)
+    })
     requestAnimationFrame(() => window.scrollTo(0, lastStudyScroll.current))
   }
   function toHome() {
@@ -298,8 +312,11 @@ function App() {
   const pos = steps.findIndex((e) => e.id === (incoming?.entry.id ?? state.current))
   const entry = steps[pos],
     { lesson, unit, index, id } = entry
-  const guide = guideFor(entry)
-  const active = guide.turns[turn] ? turn : 0
+  const needsStudy = room === null && (visited || !!panel || printing || !!sharing)
+  const study = needsStudy ? use(studyTools()) : null
+  const group = room !== null ? use(groupTools()) : null
+  const guide = study?.guideFor(entry)
+  const active = guide?.turns[turn] ? turn : 0
   const mode = state.mode ?? 'guided'
   const last = index === lesson.steps.length - 1
   const endOfDaf =
@@ -349,9 +366,19 @@ function App() {
     document.addEventListener('keydown', escape)
     return () => document.removeEventListener('keydown', escape)
   }, [])
-  if (room !== null)
+  if ((needsStudy && !study) || (room !== null && !group)) {
     return (
-      <Havruta
+      <main className="studyLoading" role="alert">
+        <p>טעינת הלימוד נכשלה. בדקו את החיבור ונסו שוב.</p>
+        <button className="secondary" onClick={() => location.reload()}>
+          ניסיון חוזר
+        </button>
+      </main>
+    )
+  }
+  if (room !== null && group)
+    return (
+      <group.Havruta
         id={room}
         entry={entry}
         state={state}
@@ -372,11 +399,7 @@ function App() {
     if (!home) lastStudyScroll.current = scrollY
     toggle(false)
     setPanel(null)
-    if (!navigator.onLine) {
-      setRoom('offline')
-      return
-    }
-    setRoom('')
+    startTransition(() => setRoom(navigator.onLine ? '' : 'offline'))
   }
   const bottom = compact && (
     <nav className="bottomNav" aria-label="ניווט תחתון">
@@ -587,7 +610,7 @@ function App() {
               <button
                 onClick={() => {
                   toggle(false)
-                  showPrint(true)
+                  startTransition(() => showPrint(true))
                 }}
               >
                 <Printer />
@@ -608,7 +631,7 @@ function App() {
       )}
       <Install completed={state.done.length} safe={home && !menu && !panel && !printing && !sharing} />
       {home && <Home state={state} entry={entry} started={started} learn={learn} open={open} />}
-      {visited && (
+      {study && visited && guide && (
         <main id="study" tabIndex={-1} hidden={home} className="wrap">
           {error && <p role="alert">אין גישה לאחסון המקומי. השינויים יישמרו רק עד לרענון הדף.</p>}
           <div className="intro">
@@ -645,7 +668,7 @@ function App() {
                 <ScrollText />
                 הסוגיה המלאה
               </button>
-              <PrintButton open={() => showPrint(true)} />
+              <study.PrintButton open={() => showPrint(true)} />
             </div>
           </div>
           <div className="stepRow" aria-live="polite">
@@ -666,7 +689,7 @@ function App() {
             <progress aria-label="מיקום בסוגיה" max={lesson.steps.length} value={index + 1} />
           </div>
           <div className="workspace" key={id + mode}>
-            <Reader
+            <study.Reader
               visible={!home && !panel && !menu && !printing && !sharing && !flow && topic === null}
               key={reading?.visit}
               initialTosafot={reading?.id}
@@ -684,12 +707,12 @@ function App() {
             />
             {!compact && mode !== 'independent' && (
               <aside className="card visual" aria-label="המחשה">
-                <Visuals entry={entry} turnIndex={active} compact={false} />
+                <study.Visuals entry={entry} turnIndex={active} compact={false} />
               </aside>
             )}
           </div>
           {last && (
-            <LessonSummary lesson={lesson} finish={endOfDaf ? () => open('finish') : undefined} />
+            <study.LessonSummary lesson={lesson} finish={endOfDaf ? () => open('finish') : undefined} />
           )}
           <div className="controls">
             <button
@@ -711,7 +734,7 @@ function App() {
               הושלם
             </button>
             <div className="studyReview">
-              <UnclearButton id={id} state={state} change={change} />
+              <study.UnclearButton id={id} state={state} change={change} />
             </div>
             <button className="primary next" onClick={advance}>
               {endOfDaf ? (
@@ -770,8 +793,8 @@ function App() {
           <small>ללימוד בלבד · אין לפסוק הלכה מהביאורים</small>
         </div>
       </footer>
-      {topic !== null && (
-        <Concepts
+      {study && topic !== null && (
+        <study.Concepts
           done={state.done}
           turnIndex={active}
           entry={entry}
@@ -785,8 +808,8 @@ function App() {
           close={() => showTopic(null)}
         />
       )}
-      {flow && (
-        <FlowMap
+      {study && flow && (
+        <study.FlowMap
           entry={entry}
           active={active}
           done={state.done}
@@ -796,8 +819,8 @@ function App() {
           close={() => showFlow(false)}
         />
       )}
-      {printing && (
-        <Print
+      {study && printing && (
+        <study.Print
           entry={entry}
           startCustom={location.hash === '#print'}
           close={() => {
@@ -807,11 +830,13 @@ function App() {
           }}
         />
       )}
-      {sharing && <Share entry={sharing.entry} initial={sharing.scope} close={() => share(null)} />}
-      {panel && (
+      {study && sharing && (
+        <study.Share entry={sharing.entry} initial={sharing.scope} close={() => share(null)} />
+      )}
+      {study && guide && panel && (
         <PanelNavigation.Provider value={bottom}>
-          <Panels
-            timelineEra={era ?? topicFor(entry, guide.turns[active]?.speaker, active)?.period}
+          <study.Panels
+            timelineEra={era ?? study.topicFor(entry, guide.turns[active]?.speaker, active)?.period}
             key={panel}
             panel={panel}
             goTosafot={goTosafot}
@@ -828,4 +853,14 @@ function App() {
     </div>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(
+  <Suspense
+    fallback={
+      <div className="studyLoading" role="status">
+        טוענים את הלימוד…
+      </div>
+    }
+  >
+    <App />
+  </Suspense>,
+)
