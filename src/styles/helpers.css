@@ -33,3 +33,8 @@
 .rights{text-align:center;margin-top:10px}
 .rights small{display:block;opacity:.75;margin-top:4px}
 @media (prefers-reduced-motion:reduce){.tpBar i{transition:none}}
+
+.sideDrawer nav button svg{width:21px;height:21px;flex:none;color:#e8c877;stroke-width:1.8}
+.tpTitle{display:inline-flex;gap:8px;align-items:center}
+.tpTitle svg{width:20px;height:20px;color:#e8c877;stroke-width:1.8}
+.rightsHeart{width:16px;height:16px;color:#c9a24b;stroke-width:1.8;vertical-align:-3px}

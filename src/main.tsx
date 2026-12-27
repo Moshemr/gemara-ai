@@ -19,6 +19,7 @@ import {
   BookOpenText,
   Waypoints,
   CircleHelp,
+  Heart,
 } from 'lucide-react'
 import '@fontsource-variable/frank-ruhl-libre'
 import '@fontsource-variable/heebo'
@@ -225,13 +226,13 @@ function App() {
             <p className="drawerSlogan">{slogan}</p>
             <TractateProgress state={state} />
             <nav aria-label="תפריט צדדי">
-              <button onClick={() => { toggle(false); go(id) }}>📚 לימוד</button>
-              <button onClick={() => { toggle(false); open('map') }}>🗺️ מפת המסכת</button>
-              <button onClick={() => { toggle(false); open('notes') }}>📝 המחברת שלי</button>
-              <button onClick={() => { toggle(false); open('review') }}>🔄 חזרה על הלימוד</button>
+              <button onClick={() => { toggle(false); go(id) }}><BookOpen aria-hidden="true" /> לימוד</button>
+              <button onClick={() => { toggle(false); open('map') }}><Map aria-hidden="true" /> מפת המסכת</button>
+              <button onClick={() => { toggle(false); open('notes') }}><NotebookPen aria-hidden="true" /> המחברת שלי</button>
+              <button onClick={() => { toggle(false); open('review') }}><RotateCcw aria-hidden="true" /> חזרה על הלימוד</button>
               <span className="drawerGroup">כלי עזר ללימוד</span>
-              <button onClick={() => { toggle(false); open('concepts') }}>📘 מושגי יסוד</button>
-              <button onClick={() => { toggle(false); open('timeline') }}>🕰️ ציר הזמן</button>
+              <button onClick={() => { toggle(false); open('concepts') }}><ScrollText aria-hidden="true" /> מושגי יסוד</button>
+              <button onClick={() => { toggle(false); open('timeline') }}><Waypoints aria-hidden="true" /> ציר הזמן</button>
             </nav>
           </aside>
         </div>
@@ -356,7 +357,7 @@ function App() {
         </p>
         <div className="rights">
           <b>כל הזכויות לא שמורות</b>
-          <p>לזיכוי הרבים, ניתן לשכפל ולהפיץ כמה שיותר ❤️</p>
+          <p>לזיכוי הרבים, ניתן לשכפל ולהפיץ כמה שיותר <Heart className="rightsHeart" aria-hidden="true" /></p>
           <small>ההיתר מתייחס לתוכן המקורי של האתר. נוסח הגמרא המנוקד כפוף לרישיון שימוש לא מסחרי במתן קרדיט.</small>
         </div>
         <div className="row footerLinks">
