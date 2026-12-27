@@ -94,6 +94,7 @@ try {
   await p.goBack()
   await dock('עוד')
   await btn('ציר הזמן', el('.sideDrawer')).click()
+  await el('.eraName').first().waitFor()
   assert.equal(await el('.eraName').count(), 7)
   await btn('תנאים', el('.eraTimeline')).click()
   assert.equal(decodeURIComponent(new URL(p.url()).hash), '#timeline/תנאים')
