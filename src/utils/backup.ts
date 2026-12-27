@@ -1,4 +1,13 @@
-import { isStep, isTosafot, isDaf, modes, type Progress, type Mode } from './state.ts'
+import {
+  isStep,
+  isTosafot,
+  isDaf,
+  isNoteMeta,
+  modes,
+  type NoteMeta,
+  type Progress,
+  type Mode,
+} from './state.ts'
 
 // These identify the original backup format, independently of the display name.
 const version = 1
@@ -32,7 +41,13 @@ export function parseBackup(text: string): Progress {
     throw new Error('Unsupported backup')
   }
   const { current, saved, done, review, notes, size, vowels, explain, mode } = file.data
-  const { unclear = [], tosafotUnclear = [], tosafotDone = [], tosafotNotes = {}, manualDafim = [] } = file.data
+  const {
+    unclear = [],
+    tosafotUnclear = [],
+    tosafotDone = [],
+    tosafotNotes = {},
+    manualDafim = [],
+  } = file.data
   if (
     !isStep(current) ||
     typeof size !== 'number' ||
@@ -43,6 +58,17 @@ export function parseBackup(text: string): Progress {
   ) {
     throw new Error('Missing or invalid progress')
   }
+  const gemara = readNotes(notes)
+  const comments = readNotes(tosafotNotes, isTosafot)
+  const meta: Record<string, NoteMeta> = {}
+  if (file.data.noteMeta !== undefined) {
+    if (!object(file.data.noteMeta)) throw new Error('Invalid notebook metadata')
+    for (const [id, value] of Object.entries(file.data.noteMeta)) {
+      if ((!Object.hasOwn(gemara, id) && !Object.hasOwn(comments, id)) || !isNoteMeta(value))
+        throw new Error('Invalid note metadata')
+      meta[id] = value
+    }
+  }
   return {
     current,
     saved: readList(saved),
@@ -50,9 +76,13 @@ export function parseBackup(text: string): Progress {
     unclear: readList(unclear),
     tosafotUnclear: readList(tosafotUnclear, isTosafot),
     done: readList(done),
-    notes: readNotes(notes),
+    notes: gemara,
+    ...(Object.keys(meta).length ? { noteMeta: meta } : {}),
+    ...(file.data.tosafotStarred !== undefined
+      ? { tosafotStarred: readList(file.data.tosafotStarred, isTosafot) }
+      : {}),
     tosafotDone: readList(tosafotDone, isTosafot),
-    tosafotNotes: readNotes(tosafotNotes, isTosafot),
+    tosafotNotes: comments,
     manualDafim: (() => {
       if (!Array.isArray(manualDafim) || !manualDafim.every(isDaf)) throw new Error('Invalid dafim')
       return [...new Set(manualDafim)]
@@ -83,9 +113,27 @@ export function mergeBackup(local: Progress, incoming: Progress) {
     }
     return notes
   }
+  const meta = { ...local.noteMeta }
+  for (const [id, note] of Object.entries(incoming.noteMeta ?? {})) {
+    const other = meta[id]
+    if (!other) meta[id] = note
+    else {
+      const newest = other.updatedAt >= note.updatedAt ? other : note
+      meta[id] = {
+        updatedAt: newest.updatedAt,
+        title: newest.title || other.title || note.title,
+        pinned: other.pinned || note.pinned,
+        tags: union(other.tags, note.tags).slice(0, 20),
+      }
+    }
+  }
   const data: Progress = {
     ...local,
     ...incoming,
+    ...(Object.keys(meta).length ? { noteMeta: meta } : {}),
+    ...(local.tosafotStarred || incoming.tosafotStarred
+      ? { tosafotStarred: union(local.tosafotStarred ?? [], incoming.tosafotStarred ?? []) }
+      : {}),
     notes: mergeNotes(local.notes, incoming.notes),
     saved: union(local.saved, incoming.saved),
     done: union(local.done, incoming.done),

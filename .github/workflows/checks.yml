@@ -25,6 +25,7 @@ jobs:
       - run: npm ci
       - run: npm run verify
       - run: npm run check:domain
+      - run: npm run check:account
       - run: npm run check:havruta
       - run: npm run check:pwa
       - name: Check browser, transfer and offline reading

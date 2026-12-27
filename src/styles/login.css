@@ -1,0 +1,360 @@
+.loginScreen .accountPage {
+  isolation: isolate;
+  overflow: clip;
+  display: grid;
+  grid-template-columns: 47.4% 52.6%;
+  background: radial-gradient(ellipse 65% 80% at 30% 46%, #fffefb, #fcf8ef 77%, #f9f1e2);
+}
+.loginScreen .accountBar {
+  position: absolute;
+  right: calc(47.4% + 3vw);
+  top: 18px;
+  z-index: 2;
+  padding: 0;
+  border: none;
+  min-height: 44px;
+}
+.loginPanel {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: clip;
+  padding: 66px 20px;
+  color: #fffbef;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 15% 40%, #163c66 0, transparent 57%),
+    linear-gradient(150deg, #122e53, #071f40 40%, #06172f);
+}
+.loginPanel::before {
+  content: '';
+  position: absolute;
+  inset: 23px;
+  border: 1px solid #edc98440;
+  outline: 1px solid #d5ac6012;
+  outline-offset: 6px;
+  border-radius: 6px;
+  z-index: -1;
+}
+.loginPanel .accountOrn {
+  width: min(44vw, 580px);
+  color: #edc572;
+  opacity: 0.16;
+}
+.loginEmblem {
+  position: relative;
+  width: min(49%, 29vh, 272px);
+  color: #edc572;
+}
+.loginEmblem img {
+  position: absolute;
+  width: 37.6%;
+  top: 29%;
+  left: 31.2%;
+}
+.loginName {
+  font: 750 clamp(5.5rem, min(10vw, 14.8vh), 8.5rem)/0.83 var(--serif);
+  letter-spacing: -0.04em;
+}
+.loginName span {
+  display: block;
+}
+.loginName span + span {
+  color: #edc572;
+}
+.brandDivider {
+  width: 36%;
+  max-width: 234px;
+  color: #dcb567;
+}
+.loginPanel .brandDivider {
+  margin: 3vh auto 1.6vh;
+}
+.loginPanel p {
+  font-size: clamp(1.06rem, 1.75vw, 1.5rem);
+  letter-spacing: -0.25px;
+  text-wrap: balance;
+}
+.loginBenefits {
+  display: flex;
+  justify-content: center;
+  width: min(89%, 446px);
+  color: #fcf5e3;
+  margin-top: min(8vh, 83px);
+}
+.loginBenefits > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  width: 33.333%;
+  line-height: 1.4;
+}
+.loginBenefits > span + span {
+  border-inline-start: 1px solid #edc98440;
+}
+.loginBenefits svg {
+  color: #edc572;
+  width: 29px;
+  height: 29px;
+}
+.loginBody {
+  position: relative;
+  width: min(82%, 438px);
+  margin: auto;
+  text-align: center;
+  padding: 92px 0;
+}
+.loginBody .brandDivider {
+  margin: 0 auto 19px;
+  color: #a57b30;
+}
+.loginBody h1 {
+  font-size: clamp(2.5rem, 4.3vw, 3.45rem);
+}
+.loginIntro p {
+  font-size: 1.24rem;
+  line-height: 1.55;
+  color: #4b5a6e;
+  margin: 16px auto 35px;
+  max-width: 370px;
+  text-wrap: balance;
+}
+.loginBody :is(.googleButton, .continueGuest) {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  font-size: 1.18rem;
+  font-weight: 535;
+  min-height: 58px;
+  border-radius: 13px;
+  text-decoration: none;
+  color: var(--ink);
+  border: 1px solid #bfa269;
+  background: #fffdf8;
+}
+.loginBody .googleButton {
+  color: #1f2935;
+  background: white;
+  border: 1px solid #959595;
+  box-shadow: 0 2px 5px #3d280c0a;
+  font-weight: 505;
+}
+.loginBody .googleButton:hover {
+  background: #f3f6fb;
+}
+.googleButton svg {
+  width: 22px;
+  height: 22px;
+}
+.loginOr {
+  font-size: 0.9375rem;
+  color: #69685f;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+  margin: 13px 0;
+}
+.loginOr:before,
+.loginOr:after {
+  content: '';
+  height: 1px;
+  background: #d9d0be;
+  flex: 1;
+}
+.continueGuest svg {
+  color: #936c26;
+}
+.continueGuest:hover {
+  box-shadow: 0 0 0 1px #bf984d;
+}
+.loginPrivacy {
+  display: flex;
+  text-align: right;
+  gap: 14px;
+  font-size: 1rem;
+  align-items: start;
+  margin: 30px auto 16px;
+  line-height: 1.55;
+  border-block: 1px solid #ece3d1;
+  padding: 21px 11px;
+}
+.loginPrivacy svg {
+  color: #906b24;
+  margin-top: 2px;
+  width: 23px;
+  height: 23px;
+}
+.loginPrivacy p {
+  margin-top: 3px;
+  color: #485871;
+  text-wrap: pretty;
+}
+.loginLegal {
+  font-size: 0.935rem;
+  color: #575b61;
+  line-height: 1.6;
+}
+.loginLegal a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #1d3a5e;
+  font-weight: 570;
+}
+.loginBody .accountMemo {
+  bottom: 22px;
+}
+@media (max-width: 790px) {
+  .loginScreen .accountPage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6.3vw max(20px, env(safe-area-inset-bottom));
+    background:
+      radial-gradient(ellipse 95% 50% at 50% 20%, #17385e 0%, transparent 86%),
+      linear-gradient(170deg, #081f3e, #04172f);
+  }
+  .loginPanel,
+  .loginBody {
+    width: min(100%, 425px);
+    padding: 0;
+    margin: 0;
+    background: none;
+  }
+  .loginPanel {
+    position: static;
+    isolation: auto;
+    overflow: visible;
+    padding-top: calc(52px + env(safe-area-inset-top));
+  }
+  .loginPanel:before {
+    display: none;
+  }
+  .loginPanel .accountOrn {
+    width: 360px;
+    opacity: 0.145;
+  }
+  .loginScreen .accountBar {
+    right: 5%;
+    top: calc(10px + env(safe-area-inset-top));
+  }
+  .loginScreen .accountBack {
+    font-size: 0.9rem;
+    color: #fff5db;
+  }
+  .loginScreen .accountBack svg {
+    color: #eac477;
+  }
+  .loginEmblem {
+    width: clamp(116px, min(21svh, 46vw), 183px);
+  }
+  .loginName {
+    font-size: clamp(4.125rem, min(21vw, 9.8svh), 5.38rem);
+  }
+  .loginPanel .brandDivider {
+    width: 161px;
+    margin: 16px auto 10px;
+  }
+  .loginPanel p {
+    font-size: clamp(1rem, 4.55vw, 1.17rem);
+  }
+  .loginBenefits {
+    width: 100%;
+    margin: clamp(18px, 3.75svh, 34px) 0;
+    font-size: clamp(0.8rem, 3.5vw, 0.91rem);
+  }
+  .loginBenefits svg {
+    width: 26px;
+    height: 26px;
+  }
+  .loginIntro {
+    display: none;
+  }
+  .loginBody :is(.googleButton, .continueGuest) {
+    font-size: 1.125rem;
+    min-height: 54px;
+  }
+  .loginOr {
+    font-size: 0.875rem;
+    color: #e5ded0;
+    margin: 8px 0;
+  }
+  .loginOr:after,
+  .loginOr:before {
+    background: #ecd39440;
+  }
+  .loginBody .continueGuest {
+    background: #fffbec04;
+    color: #fff8e6;
+    border-color: #d5b471;
+  }
+  .loginBody .continueGuest svg,
+  .loginPrivacy svg,
+  .loginBody .accountMemo svg,
+  .loginLegal a {
+    color: #eac477;
+  }
+  .loginPrivacy {
+    padding: 15px 14px;
+    margin: 24px auto 6px;
+    border: 1px solid #d5b47142;
+    border-radius: 13px;
+    background: #304c6c54;
+    font-size: 0.875rem;
+    gap: 10px;
+    color: white;
+  }
+  .loginPrivacy p {
+    color: #e3e8ee;
+  }
+  .loginPrivacy strong {
+    font-size: 0.94rem;
+  }
+  .loginLegal {
+    font-size: 0.83rem;
+    color: #f1ede4;
+  }
+  .loginBody .accountMemo {
+    position: static;
+    margin: clamp(14px, 4svh, 36px) auto 0;
+    color: #dbdce0;
+  }
+  .loginScreen :is(a, button):focus-visible {
+    outline-color: #f4ca76;
+  }
+}
+.loginOrnaments {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  z-index: -1;
+  pointer-events: none;
+}
+@media (max-width: 790px) and (max-height: 805px) {
+  .loginBenefits {
+    margin-block: 18px;
+  }
+  .loginPanel .brandDivider {
+    margin: 11px auto 6px;
+  }
+  .loginBody .accountMemo {
+    margin-top: 12px;
+  }
+  .loginPrivacy {
+    margin-top: 15px;
+    padding-block: 11px;
+  }
+  .loginEmblem {
+    width: min(18svh, 144px);
+  }
+  .loginName {
+    font-size: clamp(3.5rem, 9svh, 4.5rem);
+  }
+}

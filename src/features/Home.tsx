@@ -29,7 +29,7 @@ function hebrewDate() {
 }
 
 // Decorative linework. All readable content stays in the HTML.
-const Frontispiece = memo(function Frontispiece() {
+export const Frontispiece = memo(function Frontispiece() {
   return (
     <svg className="homeBook" viewBox="0 0 210 205" aria-hidden="true" fill="none">
       <defs>
@@ -132,8 +132,6 @@ export function Home({
   learn: () => void
   open: (panel: Panel) => void
 }) {
-  const count = completedDafim(state).length
-  const percent = Math.round((count / totalDafim) * 1000) / 10
   const flags = state.unclear.length + state.tosafotUnclear.length
   const [day, date] = hebrewDate()
   const [first, second] = brand.split(' ')
@@ -184,46 +182,13 @@ export function Home({
             <b>{date}</b>
           </div>
         </div>
-        <section className="continueCard" aria-labelledby="resume-title">
-          <div className="continueTop">
-            <Frontispiece />
-            <div className="resumeInfo">
-              <div className="eyebrow">
-                <BookOpen /> {started ? 'המקום שלי' : 'מתחילים בדף ד׳'}
-              </div>
-              <h2 id="resume-title">מסכת מגילה</h2>
-              <div className="where">
-                <span>דף {pageName(entry.ref)}</span>
-                <span>
-                  שלב {entry.index + 1} מתוך {entry.lesson.steps.length}
-                </span>
-              </div>
-              <p>{entry.lesson.title}</p>
-            </div>
-          </div>
-          <div className="homeProgress" aria-label="התקדמות במסכת">
-            <div>
-              <span>התקדמות במסכת</span>
-              <bdi>{percent}%</bdi>
-            </div>
-            <div className="meter">
-              <progress value={count} max={totalDafim} aria-label="דפי גמרא שהושלמו" />
-              <span>
-                {count} מתוך {totalDafim} דפים הושלמו
-              </span>
-            </div>
-          </div>
-          <button className="continueStudy" onClick={learn}>
-            <BookOpen />
-            {started ? 'המשך לימוד' : 'התחילו ללמוד'}
-            <ArrowLeft />
-          </button>
-          <p className="localNotice">
-            {storageError
-              ? 'אין גישה לאחסון. שינויים יישמרו רק עד לרענון.'
-              : 'ההתקדמות נשמרת בדפדפן הזה בלבד'}
-          </p>
-        </section>
+        <ResumeCard
+          storageError={storageError}
+          state={state}
+          entry={entry}
+          started={started}
+          learn={learn}
+        />
       </div>
       <section className="quickStudy" aria-labelledby="my-study">
         <div className="row">
@@ -253,5 +218,68 @@ export function Home({
         </div>
       </section>
     </main>
+  )
+}
+
+export function ResumeCard({
+  state,
+  entry,
+  started,
+  learn,
+  personal = false,
+  storageError = false,
+}: {
+  state: Progress
+  entry: Entry
+  started: boolean
+  learn: () => void
+  personal?: boolean
+  storageError?: boolean
+}) {
+  const count = completedDafim(state).length
+  const percent = Math.round((count / totalDafim) * 1000) / 10
+  return (
+    <section className="continueCard" aria-labelledby="resume-title">
+      <div className="continueTop">
+        <Frontispiece />
+        <div className="resumeInfo">
+          <div className="eyebrow">
+            <BookOpen /> {started ? 'המקום שלי' : 'מתחילים בדף ד׳'}
+          </div>
+          <h2 id="resume-title">מסכת מגילה</h2>
+          <div className="where">
+            <span>דף {pageName(entry.ref)}</span>
+            <span>
+              שלב {entry.index + 1} מתוך {entry.lesson.steps.length}
+            </span>
+          </div>
+          <p>{entry.lesson.title}</p>
+        </div>
+      </div>
+      <div className="homeProgress" aria-label="התקדמות במסכת">
+        <div>
+          <span>התקדמות במסכת</span>
+          <bdi>{percent}%</bdi>
+        </div>
+        <div className="meter">
+          <progress value={count} max={totalDafim} aria-label="דפי גמרא שהושלמו" />
+          <span>
+            {count} מתוך {totalDafim} דפים הושלמו
+          </span>
+        </div>
+      </div>
+      <button className="continueStudy" onClick={learn}>
+        <BookOpen />
+        {personal ? 'המשך מהמקום שעצרת' : started ? 'המשך לימוד' : 'התחילו ללמוד'}
+        <ArrowLeft />
+      </button>
+      {!personal && (
+        <p className="localNotice">
+          {storageError
+            ? 'אין גישה לאחסון. שינויים יישמרו רק עד לרענון.'
+            : 'ההתקדמות נשמרת בדפדפן הזה בלבד'}
+        </p>
+      )}
+    </section>
   )
 }

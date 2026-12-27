@@ -1,0 +1,225 @@
+.top .accountButton {
+  min-height: 44px;
+  min-width: 44px;
+  white-space: nowrap;
+  font-size: 1rem;
+  font-weight: 600;
+  padding-inline: 12px;
+  border-radius: 30px;
+  border: 1px solid #b99854;
+  color: var(--cream-50);
+}
+.top .accountButton .lucide {
+  color: #c6a054;
+}
+.homeApp .accountButton .lucide,
+.scopeMarks .lucide {
+  color: #846023;
+}
+.syncNotice button,
+.scopeMarks button,
+.scopeMarks summary {
+  min-height: 44px;
+}
+.syncNotice,
+.scopeMarks {
+  background: var(--cream-50);
+  color: var(--navy);
+  text-align: center;
+  border-block: 1px solid var(--line);
+}
+.syncNotice {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 12px;
+}
+.syncNotice button:first-child {
+  text-decoration: underline;
+}
+.syncNotice button:last-child {
+  min-width: 44px;
+}
+.scopeMarks {
+  margin: 16px auto;
+  font-size: 1rem;
+  border-radius: 12px;
+}
+.scopeMarks summary {
+  cursor: pointer;
+  padding: 11px;
+  font-weight: 600;
+}
+.scopeMarks div {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px;
+}
+.scopeMarks button {
+  border: 1px solid var(--line);
+  padding: 8px 12px;
+  border-radius: 20px;
+}
+.scopeMarks button[aria-pressed='true'] {
+  background: var(--navy);
+  color: white;
+}
+.scopeMarks button[aria-pressed='true'] .lucide {
+  color: var(--gold-300);
+}
+@media (max-width: 1260px) {
+  .top:has(.accountButton) .utilities {
+    gap: 6px;
+  }
+  .top:has(.accountButton) nav button svg {
+    display: none;
+  }
+  .top:has(.accountButton) {
+    gap: 10px;
+  }
+}
+@media (min-width: 791px) and (max-width: 1080px) {
+  .top:has(.accountButton) .fontButton span:not(.fontGlyph),
+  .top:has(.accountButton) .fontButton svg,
+  .top .accountButton span {
+    display: none;
+  }
+  .top .accountButton {
+    padding: 0;
+  }
+}
+@media (max-width: 790px) {
+  .studyApp .top .accountButton span,
+  .studyApp .top:has(.accountButton) .fontButton {
+    display: none;
+  }
+  .studyApp .top .accountButton {
+    padding: 0;
+  }
+  .homeApp .top .accountButton .lucide {
+    display: none;
+  }
+  .homeApp .top .accountButton {
+    padding-inline: 8px;
+    font-size: 0.91rem;
+  }
+}
+@media (max-width: 420px) {
+  .homeApp .top:has(.accountButton) .brand img {
+    display: none;
+  }
+  .app .top:has(.accountButton) .brandName {
+    font-size: min(6.6vw, 1.6rem);
+  }
+}
+@media (max-width: 365px) {
+  .app .top:has(.accountButton) .brand img {
+    display: none;
+  }
+  .homeApp .top .accountButton span {
+    display: none;
+  }
+  .homeApp .top .accountButton .lucide {
+    display: block;
+  }
+}
+@media print {
+  .scopeMarks,
+  .syncNotice,
+  .accountButton {
+    display: none !important;
+  }
+}
+
+.homeApp .dashboardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: none;
+  box-shadow: none;
+  min-height: 73px;
+  height: auto;
+  width: 92%;
+  margin: auto;
+  position: static;
+  border-bottom: 1px solid #ece3d1;
+}
+.dashboardLogo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dashboardLogo img {
+  width: 44px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: 7px;
+  background: var(--navy);
+  outline: 1px solid #c39b50;
+  outline-offset: -4px;
+}
+.dashboardLogo b {
+  display: block;
+  font: 740 1.56rem/1.12 var(--serif);
+}
+.dashboardLogo small {
+  font-size: 0.715rem;
+  color: #806338;
+  display: block;
+}
+.dashboardHeader button {
+  font-weight: 550;
+  min-height: 44px;
+  white-space: nowrap;
+  font-size: 0.92rem;
+}
+.dashboardHeader button span,
+.dashboardHeader button svg {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  border-radius: 50%;
+  border: 1px solid #dfd2b8;
+  background: var(--paper);
+  padding: 10px;
+}
+.dashboardHeader button span {
+  color: #ebc36d;
+  border-color: #c39b50;
+  background: var(--navy);
+  font: 640 1.35rem/1 var(--serif);
+  outline: 1px solid #d4ae688c;
+  outline-offset: -4px;
+}
+.homeApp:has(.dashboardHome) footer.siteFooter {
+  margin-inline-start: var(--dashboard-side);
+  width: calc(100% - var(--dashboard-side));
+}
+@media (max-width: 380px) {
+  .dashboardLogo small {
+    font-size: 0.65rem;
+  }
+  .dashboardLogo img {
+    width: 36px;
+  }
+  .dashboardHeader button {
+    gap: 4px;
+  }
+}
+@media (max-width: 338px) {
+  .dashboardHeader button span {
+    display: none;
+  }
+}
+@media (min-width: 951px) and (max-width: 1260px) {
+  .homeApp:has(.dashboardHome) .siteFooter .sfGrid {
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+  }
+}

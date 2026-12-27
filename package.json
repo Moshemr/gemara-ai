@@ -27,11 +27,13 @@
     "preview:marketing": "vite preview marketing --port 5190 --strictPort --host 127.0.0.1",
     "check:marketing": "node marketing/check.mjs",
     "verify:marketing": "npm run build:marketing && cd marketing && cf deploy --prebuilt --dry-run",
-    "deploy:marketing": "cd marketing && cf deploy --prebuilt"
+    "deploy:marketing": "cd marketing && cf deploy --prebuilt",
+    "check:account": "node tests/account.mjs"
   },
   "dependencies": {
     "@fontsource-variable/frank-ruhl-libre": "^5.2.0",
     "@fontsource-variable/heebo": "^5.2.0",
+    "jose": "^6.3.1",
     "lucide-react": "^0.562.0",
     "pdf-lib": "^1.17.1",
     "qrcode.react": "^4.2.0",

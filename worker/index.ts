@@ -14,7 +14,10 @@ import {
   type Session,
 } from './room.ts'
 
-interface Env {
+import { personal, type PersonalEnv } from './personal.ts'
+import { processMail } from './mail.ts'
+
+interface Env extends PersonalEnv {
   ASSETS: Fetcher
   ROOMS: DurableObjectNamespace<HavrutaRoom>
   ROOM_CREATES: RateLimit
@@ -82,9 +85,19 @@ async function body(request: Request) {
 }
 
 export default {
-  async fetch(request, env) {
+  async scheduled(event, env) {
+    await processMail(env, event.scheduledTime)
+  },
+  async fetch(request, env, ctx) {
     const url = new URL(request.url)
     const path = url.pathname
+    if (
+      path === '/learn/account.json' ||
+      path.startsWith('/auth/') ||
+      /^\/api\/(me|settings|progress|notes|merge|export|account|mail)$/.test(path)
+    ) {
+      return personal(request, env, ctx)
+    }
     if (!path.startsWith('/api/')) {
       if (url.hostname === 'gemara-ai.moshikorr.workers.dev') {
         // A redirected update script is rejected, leaving installed development copies

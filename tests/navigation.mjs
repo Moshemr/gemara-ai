@@ -87,6 +87,22 @@ try {
   await home.waitFor()
   assert.equal(await home.textContent(), 'המשך לימוד')
   assert.equal(await el('.homeProgress bdi').textContent(), '3.2%')
+  await p.goto(appURL + '#personal')
+  await p.reload()
+  await el('.dashboardHome').waitFor()
+  assert.equal(await el('.dashProgress bdi').textContent(), '3.2%')
+  assert.match(
+    await el('.dashProgress small').textContent(),
+    /כולל דף אחד בסימון ידני · באתר דפים ד׳–ה׳/,
+  )
+  assert.equal(await btn('לכל ההערות').isVisible(), false)
+  assert.equal(await btn('למפה', el('.dashProgress')).isVisible(), false)
+  await dock('מחברת')
+  await el('input[aria-label="חיפוש בהערות"]').waitFor()
+  await p.goBack()
+  await el('.dashboardHome').waitFor()
+  await btn('דף הבית', el('.dashboardHeader')).click()
+  await home.waitFor()
   await dock('עוד')
   assert.equal(await el('.sideDrawer .tractateProgress bdi').textContent(), '3.2%')
   await btn('גיבוי ושחזור', el('.sideDrawer')).click()
