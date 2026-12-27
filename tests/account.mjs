@@ -233,12 +233,43 @@ try {
 
   const { page: desktop, client: desktopClient } = await device(false)
   desktopClient.claims = { picture }
+  // Simulate a desktop browser helper wrapping the status before React
+  // replaces it with the dashboard after returning from Google.
+  await desktop.addInitScript(() => {
+    if (location.hash !== '#account=returning') return
+    const observer = new MutationObserver(() => {
+      const status = document.querySelector('.studyLoading')
+      if (!status) return
+      observer.disconnect()
+      const wrapper = document.createElement('font')
+      status.before(wrapper)
+      wrapper.append(status)
+      document.documentElement.dataset.wrappedStatus = 'yes'
+    })
+    observer.observe(document, { childList: true, subtree: true })
+  })
   await signIn(desktop)
   await ready(desktop)
+  assert.equal(await desktop.locator('html').getAttribute('data-wrapped-status'), 'yes')
   await fits(desktop)
   await desktop.getByText('שלום, תלמיד').waitFor()
   await checkPicture(desktop, '.dashProfile')
   await capture(desktop, 'account')
+  // A failed desktop entry or lazy import must leave a working retry.
+  await desktop.route('**/assets/index-*.js', (route) => route.abort(), { times: 1 })
+  await desktop.reload()
+  await desktop.locator('.launch').waitFor()
+  await click(desktop, 'טעינה מחדש')
+  await ready(desktop)
+  // Vite may try the preload and then the dynamic import itself.
+  await desktop.route('**/assets/Account-*.js', (route) => route.abort())
+  await desktop.reload()
+  await desktop.locator('.studyRecovery').waitFor()
+  await desktop.unroute('**/assets/Account-*.js')
+  await click(desktop, 'טעינה מחדש')
+  await ready(desktop)
+  await desktop.getByText('שלום, תלמיד').waitFor()
+  console.log('Desktop callback with a modified loading screen and retry after failed downloads passed')
   await desktop.getByText(/באתר דפים ד׳–ה׳/).waitFor()
   await click(desktop, 'לכל ההערות')
   await desktop.getByLabel('חיפוש בהערות').fill('שאלות')

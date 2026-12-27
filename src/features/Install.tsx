@@ -161,6 +161,21 @@ export function InstallButton() {
   return portable || installed ? null : <InstallAction menu />
 }
 
+// An ordinary refresh can reopen the same old files if an update is waiting
+// for another tab to close. Activate only on an explicit retry.
+export function reloadStudy() {
+  const waiting = status.waiting
+  if (!waiting || waiting.state !== 'installed') return location.reload()
+  const timer = window.setTimeout(() => location.reload(), 5000)
+  waiting.addEventListener('statechange', () => {
+    if (waiting.state === 'activated') {
+      clearTimeout(timer)
+      location.reload()
+    }
+  })
+  waiting.postMessage('refresh')
+}
+
 export function Install({ completed, safe }: { completed: number; safe: boolean }) {
   const { online, ready, waiting, prompt, installed, dismissed } = useStatus()
   const study = completed > 0 || !safe
@@ -182,14 +197,7 @@ export function Install({ completed, safe }: { completed: number; safe: boolean 
     return (
       <div className="installNotice" role="status">
         יש עדכון
-        <button
-          onClick={() => {
-            waiting.addEventListener('statechange', () => {
-              if (waiting.state === 'activated') location.reload()
-            })
-            waiting.postMessage('refresh')
-          }}
-        >
+        <button onClick={reloadStudy}>
           <RefreshCw aria-hidden="true" /> רענון
         </button>
       </div>

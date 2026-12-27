@@ -58,6 +58,7 @@ import { Home } from './features/Home.tsx'
 import { Install, InstallButton } from './features/Install.tsx'
 import { PanelNavigation } from './components/ui.tsx'
 import { ProfileAvatar } from './components/ProfileAvatar.tsx'
+import { StudyBoundary, StudyLoading, StudyRecovery } from './components/StudyRecovery.tsx'
 import './styles/lessonApp.css'
 import './styles/shell.css'
 import './styles/account.css'
@@ -451,22 +452,10 @@ function App() {
     document.addEventListener('keydown', escape)
     return () => document.removeEventListener('keydown', escape)
   }, [])
-  if (loading)
-    return (
-      <main className="studyLoading" role="status">
-        פותחים את האזור האישי…
-      </main>
-    )
+  if (loading) return <StudyLoading>פותחים את האזור האישי…</StudyLoading>
   if (pending && merge) return <merge.MergePreview merge={pending} profile={current.personal.profile} />
   if ((pending && !merge) || (needsStudy && !study) || (room !== null && !group)) {
-    return (
-      <main className="studyLoading" role="alert">
-        <p>טעינת הלימוד נכשלה. בדקו את החיבור ונסו שוב.</p>
-        <button className="secondary" onClick={() => location.reload()}>
-          ניסיון חוזר
-        </button>
-      </main>
-    )
+    return <StudyRecovery />
   }
   if (room !== null && group)
     return (
@@ -771,7 +760,7 @@ function App() {
           }}
         />
       )}
-      {((signing && !sign) || (dashboard && !account)) && (
+      {signing && !sign && (
         <p className="syncNotice" role="alert">
           הטעינה נכשלה. בדקו את החיבור ורעננו את הדף.
         </p>
@@ -791,23 +780,29 @@ function App() {
           </button>
         </div>
       )}
-      {dashboard && account && (
-        <account.Account
-          personal={current?.personal}
-          guestHome={() => guestView(false)}
-          storageError={error}
-          settings={settings}
-          edit={edit}
-          more={() => toggle(true)}
-          havruta={roomStart}
-          state={state}
-          change={change}
-          entry={entry}
-          learn={learn}
-          open={open}
-          go={go}
-          goTosafot={goTosafot}
-        />
+      {dashboard && (
+        <StudyBoundary learn={learn}>
+          {account ? (
+            <account.Account
+              personal={current?.personal}
+              guestHome={() => guestView(false)}
+              storageError={error}
+              settings={settings}
+              edit={edit}
+              more={() => toggle(true)}
+              havruta={roomStart}
+              state={state}
+              change={change}
+              entry={entry}
+              learn={learn}
+              open={open}
+              go={go}
+              goTosafot={goTosafot}
+            />
+          ) : (
+            <StudyRecovery learn={learn} />
+          )}
+        </StudyBoundary>
       )}
       {home && !dashboard && (
         <Home
@@ -1008,13 +1003,9 @@ function App() {
   )
 }
 createRoot(document.getElementById('root')!).render(
-  <Suspense
-    fallback={
-      <div className="studyLoading" role="status">
-        טוענים את הלימוד…
-      </div>
-    }
-  >
-    <App />
-  </Suspense>,
+  <StudyBoundary>
+    <Suspense fallback={<StudyLoading>טוענים את הלימוד…</StudyLoading>}>
+      <App />
+    </Suspense>
+  </StudyBoundary>,
 )

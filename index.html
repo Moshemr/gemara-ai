@@ -40,12 +40,22 @@
         margin: 0;
         color: inherit;
       }
-      @media (display-mode: browser) and (scripting: enabled) {
-        .launch {
-          display: none;
-        }
+      .launch button[hidden] {
+        display: none;
       }
-      @media (display-mode: standalone) {
+      .launch button {
+        padding: 10px 24px;
+        min-height: 44px;
+        font:
+          600 18px 'Heebo Variable',
+          sans-serif;
+        background: #e8cf8f;
+        color: #0b1f3a;
+        border: 0;
+        border-radius: 24px;
+        cursor: pointer;
+      }
+      @media (scripting: enabled) {
         .launch a {
           display: none;
         }
@@ -54,13 +64,22 @@
   </head>
   <body>
     <div id="root">
-      <div class="launch">
+      <div class="launch" translate="no">
         <img alt="" src="/book.svg" width="100" height="90" />
         <h1>גמרא ברורה</h1>
         <p>גמרא בהירה, צעד אחר צעד בקצב שלך</p>
         <a href="/s/megillah/step/4a-1/">התחילו ללמוד</a>
+        <button type="button" hidden>טעינה מחדש</button>
       </div>
     </div>
+    <script>
+      // This must work even when the application module could not download.
+      const retryLaunch = document.querySelector('.launch button')
+      retryLaunch.addEventListener('click', () => location.reload())
+      setTimeout(() => {
+        retryLaunch.hidden = false
+      }, 5000)
+    </script>
     <noscript>
       <style>
         body:has(.staticLesson) .launch {
