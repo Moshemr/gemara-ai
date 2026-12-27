@@ -7,7 +7,8 @@ import { allTargets, printFor } from '../../src/utils/sharing.ts'
 import { steps } from '../../src/data/megillah/lessons.ts'
 import { tosafot } from '../../src/data/megillah/tosafot.ts'
 import { printSheets, studyMasters } from '../../src/utils/printSheets.ts'
-import { studySheet, styles, tosafotSheet } from './template.mjs'
+import { roomStrips } from '../../src/utils/roomPrint.ts'
+import { roomSheet, studySheet, styles, tosafotSheet } from './template.mjs'
 
 function save(path, buffer) {
   const file = 'dist' + path
@@ -45,6 +46,9 @@ function typeset(keys) {
       element.classList.add(mode)
     }
     if (free() < 12) throw new Error(element.dataset.id + ': footer gap ' + free())
+    const main = element.querySelector('main')
+    if (element.classList.contains('room-strip') && main.scrollHeight > main.clientHeight)
+      throw new Error(element.dataset.id + ': room recap too tall')
     const overflow = [...element.querySelectorAll('main *,header,footer')].find(
       (x) => x.clientWidth > 0 && x.scrollWidth > x.clientWidth + 2,
     )
@@ -126,6 +130,11 @@ try {
   }
   await printInserts(page, 'summary')
   await printInserts(page, 'full')
+  await arrange(page, [roomSheet(), ...roomStrips.map(roomSheet)])
+  await page.evaluate((title) => {
+    document.title = title
+  }, brand + ' · סיכום המפגש')
+  await print(page, '/pdf/megillah/source/room-recap.pdf', 1 + roomStrips.length)
   console.log(
     'Printed ' +
       targets.length +

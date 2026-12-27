@@ -1,3 +1,4 @@
+import { slogan } from '../src/brand.ts'
 import { chromium } from 'playwright-core'
 import { steps, plain } from '../src/data/megillah/lessons.ts'
 import { existsSync } from 'node:fs'
@@ -46,7 +47,6 @@ try {
   await page.evaluate(() => document.fonts.ready)
   assert.equal(await text('footer .dedication'), 'לעילוי נשמת יפה בת דבורה ז״ל ורחמים בן ממה ז״ל')
   assert.equal(await text('.brandName'), 'גמרא ברורה')
-  const slogan = 'צעד אחר צעד בקצב שלך'
   assert.equal(await text('.brand small'), slogan)
   assert.equal((await text('.brand')).split(slogan).length - 1, 1)
   assert.match(await page.title(), /גמרא ברורה$/)

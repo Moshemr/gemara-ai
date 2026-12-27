@@ -1,0 +1,374 @@
+.roomStudy {
+  padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  --live: #166959;
+  --liveBg: #e7f4ed;
+}
+.roomStudyIntro {
+  margin-block: 12px 20px;
+}
+.roomStudyIntro .row {
+  margin-bottom: 5px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #496175;
+  font-weight: 530;
+}
+.roomPlace {
+  min-height: 40px;
+  gap: 4px;
+}
+.roomPlace .lucide,
+.roomFocus .lucide {
+  width: 17px;
+  height: 17px;
+}
+.roomFocus {
+  background: var(--liveBg);
+  color: var(--live);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  border-radius: 20px;
+  padding: 5px 12px;
+  font-size: 14px;
+  font-weight: 570;
+}
+.roomFocus[data-paused='true'] {
+  background: #f9edcf;
+  color: #86591f;
+}
+.roomStudy .roomPlace:disabled,
+.roomStudy .questionBox button:disabled,
+.roomStudy .tosafotToggle:disabled,
+.roomStudy .tabs button:disabled {
+  opacity: 1;
+}
+.roomStudy .reader {
+  min-width: 0;
+}
+.roomStudy .roomSpeech {
+  background: var(--bluewash);
+  color: #284868;
+  padding: 6px 10px;
+  min-height: 38px;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 550;
+  border-radius: 10px;
+  margin-inline-end: 6px;
+}
+.roomStudy .roomSpeech[aria-pressed='true'] {
+  color: var(--live);
+  background: var(--liveBg);
+}
+.roomSpeech .lucide {
+  height: 18px;
+  width: 18px;
+}
+.roomStudy .reader .tabs {
+  gap: 2px;
+  margin-inline: 0;
+}
+.roomStudy .tabs button:not(.icon) {
+  font-size: 16px;
+  padding-inline: 2px;
+  min-height: 44px;
+}
+.roomStudy .reader .tabs .lucide {
+  width: 17px;
+  height: 17px;
+}
+.roomStudy :is(.speech, .questionBox, .tabs, .tosafotCard, .visual) {
+  scroll-margin-block: 86px;
+}
+.roomStudy .visual[data-focus-visual='true'] {
+  outline: 2px solid #c7a364;
+}
+.roomStudy .roomIllustration {
+  margin-inline: -8px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #f9f5ec;
+  font-size: 16px;
+}
+.roomStudy .questionBox > div {
+  padding-bottom: 12px;
+}
+.roomDraftBox {
+  display: grid;
+  gap: 5px;
+  margin-top: 13px;
+  color: #3b5872;
+}
+.roomDraftBox > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+}
+.roomDraftBox .lucide {
+  width: 16px;
+  height: 16px;
+}
+.roomDraft {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #c2d2df;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+  resize: vertical;
+  font-family: inherit;
+}
+.roomDraft:focus {
+  outline: 2px solid #406886;
+}
+.roomStudy .questionBox .roomAnswer {
+  margin-block: 14px 4px;
+  border-inline-start: 3px solid var(--live);
+  padding-inline-start: 10px;
+}
+.roomStudyBar {
+  position: fixed;
+  z-index: 3;
+  inset: auto 0 0;
+  border-top: 1px solid #dfd8ca;
+  background: var(--paper);
+  box-shadow: 0 -4px 16px #142f4908;
+  padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+}
+.roomStudyBar .wrap {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  align-items: center;
+}
+.roomStudyBar button {
+  padding: 6px 18px;
+  min-height: 46px;
+  font-size: 16px;
+  white-space: nowrap;
+  border-radius: 11px;
+  font-weight: 570;
+}
+.roomStudyBar .roomReady[aria-pressed='true'] {
+  background: var(--live);
+}
+.roomStudyBar .roomFlag {
+  gap: 6px;
+  color: #795019;
+  background: #fcf4e6;
+  border: 1px solid #f1e1c2;
+}
+.roomStudyBar .roomFlag[aria-pressed='true'] {
+  color: #744712;
+  background: #f7e2b8;
+  border-color: #c19449;
+}
+.roomFlag b {
+  display: inline-grid;
+  place-items: center;
+  background: #fffdfa;
+  border: 1px solid #ebdaba;
+  border-radius: 20px;
+  font-size: 14px;
+  min-width: 24px;
+  padding: 0 4px;
+  line-height: 22px;
+}
+.roomCounts {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 15px;
+  color: #465a6a;
+}
+.roomCounts strong {
+  color: var(--live);
+}
+.roomPlaces details + details {
+  border-top: 1px solid var(--line);
+}
+.roomPlaces summary,
+.roomPlaces button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 570;
+  padding: 10px 6px;
+  cursor: pointer;
+  min-height: 46px;
+}
+.roomPlaces summary > svg {
+  margin-inline-start: auto;
+}
+.roomPlaces summary small {
+  min-width: 64px;
+  font-weight: 470;
+  color: var(--muted);
+}
+.roomPlaces details[open] > summary svg {
+  transform: rotate(180deg);
+}
+.roomPlaces button {
+  justify-content: start;
+  text-align: start;
+  width: 100%;
+  font-weight: 430;
+  padding-inline-start: 16px;
+  border-radius: 8px;
+}
+.roomPlaces button span {
+  color: var(--muted);
+  font-size: 14px;
+}
+.roomPlaces [aria-current='step'],
+.roomPlaces button:hover {
+  color: #23587d;
+  background: var(--bluewash);
+  font-weight: 600;
+}
+@media (min-width: 791px) and (max-width: 1010px), (max-width: 510px) {
+  .roomStudy .reader .tabs button:not(.icon) .lucide {
+    display: none;
+  }
+}
+@media (max-width: 790px) {
+  .roomStudyIntro {
+    margin-block: 3px 12px;
+  }
+  .roomStudyIntro .row {
+    margin-bottom: 2px;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .roomStudy h1 {
+    font-size: clamp(28px, 8.2vw, 35px);
+    text-wrap: balance;
+  }
+  .roomStudyBar .wrap {
+    justify-content: space-between;
+    gap: 7px;
+  }
+  .roomStudyBar button {
+    flex: 1;
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .roomCounts {
+    flex-direction: column;
+    line-height: 1.3;
+    gap: 1px;
+    padding-inline: 4px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 520px) {
+  .roomStudyBar button {
+    font-size: 15px;
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .roomStudyBar .lucide {
+    width: 18px;
+    height: 18px;
+  }
+  .roomStudyBar .roomFlag {
+    gap: 4px;
+  }
+  .roomStudyBar :is(.roomStudyNext, .roomStudyPrev) {
+    flex: 0 0 46px;
+  }
+  .roomStudyBar :is(.roomStudyNext, .roomStudyPrev) span {
+    display: none;
+  }
+  .roomStudyBar :is(.roomStudyNext, .roomStudyPrev) .lucide {
+    width: 23px;
+    height: 23px;
+  }
+  .roomStudy .tabs button:not(.icon) {
+    font-size: 15px;
+  }
+  .roomStudy .roomSpeech {
+    margin: 0;
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+  .roomStudy .questionBox > button,
+  .roomStudy .questionBox > div {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 389px) {
+  .roomStudyIntro .row {
+    font-size: 13px;
+  }
+  .roomStudy .tabs button:not(.icon) {
+    font-size: 14px;
+  }
+  .roomFocus {
+    font-size: 13px;
+    padding: 5px 8px;
+    gap: 4px;
+  }
+  .roomStudyBar .wrap {
+    width: 95%;
+    gap: 4px;
+  }
+  .roomStudyBar button {
+    font-size: 14px;
+    padding-inline: 4px;
+  }
+  .roomStudyBar .roomFollow .lucide,
+  .roomStudyBar .roomReady .lucide {
+    display: none;
+  }
+  .roomCounts {
+    font-size: 13px;
+    padding-inline: 1px;
+  }
+}
+.roomStudy .roomSpeed {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid #d8dfe3;
+  border-radius: 9px;
+  min-height: 38px;
+  font:
+    520 14px 'Heebo Variable',
+    sans-serif;
+  margin-inline: 4px;
+  padding-inline: 4px 0;
+  cursor: pointer;
+}
+.roomFlag small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.1;
+}
+@media (max-width: 440px) {
+  .roomStudy .cardTop .roomSpeech {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .roomStudy .roomSpeed {
+    font-size: 13px;
+    padding-inline: 1px 0;
+    margin-inline: 2px;
+  }
+}
+@media (min-width: 791px) and (max-width: 920px) {
+  .roomStudy .cardTop h2 {
+    font-size: 21px;
+  }
+  .roomStudy .cardTop h2 svg {
+    display: none;
+  }
+}
+@media (max-width: 319px) {
+  .roomStudy .roomSpeech svg {
+    display: none;
+  }
+}

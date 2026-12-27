@@ -1,0 +1,321 @@
+.hvGateway {
+  min-height: 100svh;
+  padding: clamp(28px, 8vh, 76px) 14px 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: linear-gradient(180deg, #132e47 0 202px, #d3ae6d 202px 204px, transparent 204px);
+}
+.hvIdentity {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  color: white;
+  font: 700 30px/1.1 var(--serif);
+}
+.hvIdentity img {
+  width: 43px;
+}
+.hvForm {
+  width: min(100%, 430px);
+  margin: 30px auto 28px;
+  padding: 32px;
+  display: grid;
+  gap: 18px;
+  text-align: center;
+  justify-items: center;
+  box-shadow: 0 14px 45px #132e4710;
+}
+.hvForm h1 {
+  font-size: 32px;
+}
+.hvForm .hvSeal {
+  width: 52px;
+  height: 52px;
+  border: 1px solid #e9d4b2;
+  color: #925a18;
+  background: #fff8ec;
+  border-radius: 50%;
+  padding: 11px;
+}
+.hvForm form,
+.hvInvite {
+  display: flex;
+  flex-direction: column;
+  text-align: start;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.hvForm label,
+.hvInvite label {
+  font-weight: 600;
+}
+.hvForm input,
+.hvLink {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #cec9c0;
+  background: white;
+  border-radius: 10px;
+  min-height: 48px;
+  padding: 9px 14px;
+  font-size: 17px;
+}
+.hvForm .primary,
+.hvInvite .primary {
+  min-height: 48px;
+  font-size: 17px;
+}
+.hvForm [role='alert'] {
+  color: #9b372c;
+}
+.hvForm .hvBack {
+  min-height: 40px;
+  font-size: 15px;
+}
+.hvFine,
+.hvMemory {
+  color: #546373;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.hvFine {
+  display: flex;
+  align-items: flex-start;
+  text-align: start;
+  gap: 7px;
+}
+.hvFine svg {
+  color: #567763;
+  width: 18px;
+}
+.hvMemory {
+  text-align: center;
+  background: none;
+}
+.hvStart {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--bluewash);
+  text-align: start;
+}
+.hvStart svg {
+  color: var(--gold);
+  width: 25px;
+  height: 25px;
+}
+.hvStart strong,
+.hvStart small,
+.hvIdentity small,
+.hvRequest small {
+  display: block;
+}
+.hvStart small,
+.hvRequest small {
+  color: #4e6176;
+}
+.hvHeader {
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hvHeader .hvIdentity {
+  margin-inline-end: auto;
+  flex: 1;
+}
+.hvIdentity > div {
+  min-width: 0;
+}
+.hvHeader small {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  color: #edd39e;
+  font:
+    400 14px/1.5 'Heebo Variable',
+    sans-serif;
+}
+.hvHeader button {
+  display: inline-flex;
+  font-size: 16px;
+  min-height: 42px;
+  min-width: 42px;
+  border-radius: 9px;
+  padding-inline: 11px;
+  gap: 6px;
+  background: #ffffff12;
+}
+.hvHeader button:hover {
+  background: #ffffff26;
+}
+.hvHeader .hvInvitation {
+  color: #ffe3af;
+}
+.hvHeader .hvExit {
+  background: none;
+}
+.hvWarning,
+.hvRequest {
+  display: flex;
+  align-items: center;
+  background: #fff6e5;
+  border: 1px solid #e6cea5;
+  color: #654318;
+  border-radius: 12px;
+  margin: 14px 0 8px;
+  padding: 10px 14px;
+  gap: 9px;
+}
+.hvRequest > div {
+  margin-inline-end: auto;
+  min-width: 0;
+}
+.hvRequest bdi,
+.hvLine bdi {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.hvRequest .primary {
+  padding: 7px 12px;
+  min-height: 40px;
+}
+.hvInvite .actions,
+.hvManage {
+  display: flex;
+  gap: 10px;
+}
+.hvInvite .secondary,
+.hvManage .secondary {
+  flex: auto;
+  min-height: 45px;
+  text-decoration: none;
+  padding-inline: 10px;
+}
+.hvInvite a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #205943;
+  border-color: #b1d4c3;
+  background: #effaf6;
+}
+.hvLink {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.hvLink input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  font-size: 16px;
+}
+.hvPeople h3 {
+  margin-block: 18px 8px;
+}
+.hvPerson {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.hvLine {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.hvLine svg {
+  color: var(--gold);
+}
+.hvLine small {
+  margin-inline-start: auto;
+  color: #546373;
+  white-space: nowrap;
+}
+.hvRole {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin-top: 6px;
+}
+.hvRole button {
+  min-height: 38px;
+  gap: 4px;
+  font-size: 14px;
+  color: #275479;
+}
+.hvRole button:last-child {
+  color: #974531;
+}
+.hvRole svg {
+  width: 16px;
+}
+.hvConfirm {
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+@media (max-width: 560px) {
+  .hvHeader {
+    width: 94%;
+    min-height: 61px;
+    gap: 5px;
+  }
+  .hvHeader .hvIdentity {
+    font-size: 23px;
+    gap: 6px;
+  }
+  .hvHeader .hvIdentity img {
+    width: 28px;
+  }
+  .hvHeader .hvIdentity small {
+    font-size: 12px;
+  }
+  .hvHeader button {
+    min-width: 38px;
+    padding-inline: 8px;
+    gap: 4px;
+    font-size: 15px;
+  }
+  .hvHeader button span {
+    display: none;
+  }
+  .hvHeader .lucide {
+    width: 19px;
+  }
+  .hvRequest {
+    padding: 8px;
+    gap: 6px;
+  }
+  .hvForm {
+    padding: 24px 18px;
+  }
+  .hvManage,
+  .hvInvite .actions {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .hvManage .secondary,
+  .hvInvite .secondary {
+    font-size: 15px;
+    padding-inline: 6px;
+    gap: 5px;
+  }
+}
+@media (max-width: 355px) {
+  .hvHeader .hvIdentity img {
+    display: none;
+  }
+}
+
+.hvApp main > .hvRequest {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  box-shadow: 0 6px 18px #122b441a;
+}

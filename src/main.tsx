@@ -20,6 +20,7 @@ import {
   Waypoints,
   CircleHelp,
   Heart,
+  UsersRound,
 } from 'lucide-react'
 import '@fontsource-variable/frank-ruhl-libre'
 import '@fontsource-variable/heebo'
@@ -40,6 +41,8 @@ import './styles/style.css'
 import './styles/guide.css'
 import './styles/print.css'
 import './styles/study.css'
+import { Havruta } from './room/Havruta.tsx'
+import { invitation } from './room/connection.ts'
 
 const navigation = [
   ['לימוד', BookOpen, null],
@@ -63,6 +66,20 @@ function App() {
   const { state, change: update, error } = useProgress()
   const [incoming, setIncoming] = useState(() => resolveTarget(location.pathname))
   const compact = useCompact()
+  const [room, setRoom] = useState(invitation)
+  useEffect(() => {
+    function followInvite() {
+      const next = invitation()
+      if (next && room === null) {
+        open(null)
+        toggle(false)
+        showPrint(false)
+        setRoom(next)
+      }
+    }
+    window.addEventListener('hashchange', followInvite)
+    return () => window.removeEventListener('hashchange', followInvite)
+  }, [room])
   const [flow, showFlow] = useState(false)
   const [hideLater, toggleLater] = useState(false)
   const [topic, showTopic] = useState<string | null>(null)
@@ -134,8 +151,9 @@ function App() {
     else go(steps[pos + 1].id)
   }
   useEffect(() => {
+    if (room !== null) return
     document.title = lesson.title + ' | מגילה ' + pageName(entry.ref) + ' · ' + brand
-  }, [entry])
+  }, [entry, room])
   useEffect(() => {
     function escape(e: KeyboardEvent) {
       if (e.key === 'Escape') toggle(false)
@@ -143,6 +161,21 @@ function App() {
     document.addEventListener('keydown', escape)
     return () => document.removeEventListener('keydown', escape)
   }, [])
+  if (room !== null)
+    return (
+      <Havruta
+        id={room}
+        entry={entry}
+        state={state}
+        change={update}
+        compact={compact}
+        exit={() => {
+          history.replaceState(null, '', location.pathname + location.search)
+          setRoom(null)
+          window.scrollTo(0, 0)
+        }}
+      />
+    )
   return (
     <div className={'app size' + state.size} data-mode={mode}>
       <header>
@@ -221,18 +254,72 @@ function App() {
         <div className="sideDrawer" role="dialog" aria-label="תפריט צדדי">
           <div className="drawerBackdrop" onClick={() => toggle(false)} />
           <aside>
-            <button className="drawerClose" aria-label="סגירת תפריט" onClick={() => toggle(false)}><X /></button>
+            <button className="drawerClose" aria-label="סגירת תפריט" onClick={() => toggle(false)}>
+              <X />
+            </button>
             <h2>{brand}</h2>
             <p className="drawerSlogan">{slogan}</p>
             <TractateProgress state={state} />
             <nav aria-label="תפריט צדדי">
-              <button onClick={() => { toggle(false); go(id) }}><BookOpen aria-hidden="true" /> לימוד</button>
-              <button onClick={() => { toggle(false); open('map') }}><Map aria-hidden="true" /> מפת המסכת</button>
-              <button onClick={() => { toggle(false); open('notes') }}><NotebookPen aria-hidden="true" /> המחברת שלי</button>
-              <button onClick={() => { toggle(false); open('review') }}><RotateCcw aria-hidden="true" /> חזרה על הלימוד</button>
+              <button
+                onClick={() => {
+                  toggle(false)
+                  go(id)
+                }}
+              >
+                <BookOpen aria-hidden="true" /> לימוד
+              </button>
+              {!document.documentElement.hasAttribute('data-portable') && (
+                <button
+                  onClick={() => {
+                    toggle(false)
+                    setRoom('')
+                  }}
+                >
+                  <UsersRound aria-hidden="true" /> חברותא
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  toggle(false)
+                  open('map')
+                }}
+              >
+                <Map aria-hidden="true" /> מפת המסכת
+              </button>
+              <button
+                onClick={() => {
+                  toggle(false)
+                  open('notes')
+                }}
+              >
+                <NotebookPen aria-hidden="true" /> המחברת שלי
+              </button>
+              <button
+                onClick={() => {
+                  toggle(false)
+                  open('review')
+                }}
+              >
+                <RotateCcw aria-hidden="true" /> חזרה על הלימוד
+              </button>
               <span className="drawerGroup">כלי עזר ללימוד</span>
-              <button onClick={() => { toggle(false); open('concepts') }}><ScrollText aria-hidden="true" /> מושגי יסוד</button>
-              <button onClick={() => { toggle(false); open('timeline') }}><Waypoints aria-hidden="true" /> ציר הזמן</button>
+              <button
+                onClick={() => {
+                  toggle(false)
+                  open('concepts')
+                }}
+              >
+                <ScrollText aria-hidden="true" /> מושגי יסוד
+              </button>
+              <button
+                onClick={() => {
+                  toggle(false)
+                  open('timeline')
+                }}
+              >
+                <Waypoints aria-hidden="true" /> ציר הזמן
+              </button>
             </nav>
           </aside>
         </div>
@@ -357,8 +444,13 @@ function App() {
         </p>
         <div className="rights">
           <b>כל הזכויות לא שמורות</b>
-          <p>לזיכוי הרבים, ניתן לשכפל ולהפיץ כמה שיותר <Heart className="rightsHeart" aria-hidden="true" /></p>
-          <small>ההיתר מתייחס לתוכן המקורי של האתר. נוסח הגמרא המנוקד כפוף לרישיון שימוש לא מסחרי במתן קרדיט.</small>
+          <p>
+            לזיכוי הרבים, ניתן לשכפל ולהפיץ כמה שיותר{' '}
+            <Heart className="rightsHeart" aria-hidden="true" />
+          </p>
+          <small>
+            ההיתר מתייחס לתוכן המקורי של האתר. נוסח הגמרא המנוקד כפוף לרישיון שימוש לא מסחרי במתן קרדיט.
+          </small>
         </div>
         <div className="row footerLinks">
           <button onClick={() => open('sources')}>
@@ -375,7 +467,11 @@ function App() {
           entry={entry}
           initial={topic}
           onJump={go}
-          onTimeline={(period) => { sessionStorage.setItem('timelineEra', period); showTopic(null); open('timeline') }}
+          onTimeline={(period) => {
+            sessionStorage.setItem('timelineEra', period)
+            showTopic(null)
+            open('timeline')
+          }}
           close={() => showTopic(null)}
         />
       )}

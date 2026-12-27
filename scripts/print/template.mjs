@@ -53,7 +53,8 @@ export const styles =
   asset('print.css') +
   asset('diagrams.css') +
   asset('tosafot.css') +
-  asset('summaries.css')
+  asset('summaries.css') +
+  asset('room.css')
 const esc = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const icon = (name) => renderToStaticMarkup(createElement(icons[name], { strokeWidth: 1.75 }))
 const motifs = {
@@ -150,7 +151,7 @@ function notes(e) {
  </section>`
 }
 function header(name, label) {
-  return `<header><div class="logo">${logo}<div>${esc(brand)}<small>${esc(slogan)}</small></div></div><div class="divider"></div>מסכת מגילה &nbsp;·&nbsp; דף ${name}<div class="right">${label}</div></header>`
+  return `<header><div class="logo">${logo}<div>${esc(brand)}<small>${esc(slogan)}</small></div></div><div class="divider"></div>מסכת מגילה${name ? ' &nbsp;·&nbsp; דף ' + name : ''}<div class="right">${label}</div></header>`
 }
 
 function footer(credits) {
@@ -279,5 +280,30 @@ export function tosafotSheet(item, entry, mode) {
       ${item.rashi ? '' : '<p class="no-rashi">אין התייחסות ישירה לרש״י</p>'}
     </main>
     ${footer(credits)}
+  </article>`
+}
+
+// The first page supplies the frame. Independent strips keep Hebrew text searchable
+// when the browser stacks just the lessons that were covered in this session.
+export function roomSheet(strip) {
+  if (!strip)
+    return `<article class="sheet room-paper" data-id="room">
+    ${header('', icon('Users') + 'לימוד משותף')}
+    <main><h1>סיכום המפגש</h1></main>
+    ${footer('מסכת מגילה · סיכומי סוגיות מאת ' + esc(brand) + '<br>ללימוד בלבד')}
+  </article>`
+  const { lesson, complete, height } = strip
+  const first = lesson.steps[0]
+  const from = pageName(first.ref)
+  const to = pageName(lesson.steps.at(-1).ref)
+  const { question, conclusion, open } = lessonSummaries[first.id]
+  const rows = [['השאלה', question]]
+  if (complete) rows.push(['המסקנה', conclusion], ['מצב הדיון', open])
+  return `<article class="sheet room-strip" data-id="room-${first.id}-${complete}">
+    <main style="height:${height - 3}pt">
+      <h2>${esc(lesson.title)}<small>מגילה ${from === to ? from : from + '–' + to} · ${complete ? 'סוגיה מלאה' : 'לימוד חלקי'}</small></h2>
+      ${rows.map(([label, text]) => `<p><b>${label}</b>${esc(text)}</p>`).join('')}
+    </main>
+    <footer></footer>
   </article>`
 }

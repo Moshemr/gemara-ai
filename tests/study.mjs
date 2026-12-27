@@ -22,7 +22,7 @@ try {
   assert.equal(await el('.brand small').textContent(), slogan)
   assert.equal(await el('.dedication').textContent(), dedication)
   assert.ok((await el('meta[name=description]').getAttribute('content')).includes(slogan))
-  for (const width of [320, 360, 375, 390, 414, 791, 945, 1024, 1280]) {
+  for (const width of [320, 360, 375, 390, 414, 791, 945, 1024, 1061, 1101, 1241, 1280, 1440]) {
     await page.setViewportSize({ width, height: 760 })
     const overflow = await el('.top,body,.brand,.studyReview,.card,.dedication,.controls').evaluateAll(
       (nodes) => nodes.filter((x) => x.scrollWidth > x.clientWidth + 2).map((x) => x.className),

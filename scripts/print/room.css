@@ -1,0 +1,45 @@
+.room-paper h1 {
+  margin: 16px 0 0;
+}
+.room-paper .right svg {
+  width: 20px;
+  color: var(--gold);
+}
+.room-strip {
+  padding-block: 1pt 0;
+}
+.room-strip main {
+  padding: 10pt 13pt;
+  border: 1px solid #d5c7ad;
+  border-radius: 9px;
+  background: #fdfbf6;
+  justify-content: space-between;
+}
+.room-strip h2 {
+  display: flex;
+  gap: 6pt;
+  align-items: center;
+  font: 740 16pt/1.2 f;
+}
+.room-strip small {
+  margin-inline-start: auto;
+  font: 550 10.5pt/1.2 h;
+  color: #75511b;
+}
+.room-strip p {
+  font: 450 11.5pt/1.4 h;
+  display: grid;
+  grid-template-columns: 74pt 1fr;
+  padding-top: 5pt;
+  border-top: 1px solid #e1dacb;
+}
+.room-strip b {
+  color: #933f2b;
+  font-weight: 640;
+}
+.room-strip p:nth-of-type(2) b {
+  color: var(--green);
+}
+.room-strip p:nth-of-type(3) b {
+  color: #375882;
+}
