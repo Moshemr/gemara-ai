@@ -71,7 +71,7 @@ async function fits(page) {
         [
           document.documentElement,
           ...document.querySelectorAll(
-            'dialog[open], .accountPage, .setupCard, .dashboardHome, .dashCard, dialog[open] .modalBody',
+            'dialog[open], .accountPage, .mergeCard, .dashboardHome, .dashCard, dialog[open] .modalBody',
           ),
         ].every((e) => e.scrollWidth <= e.clientWidth + 1),
     ),
@@ -186,23 +186,26 @@ try {
   assert.deepEqual(await local(phone), guest)
   await phone.evaluate(() => window.dispatchEvent(new Event('online')))
   await phone.getByText(/מוזג לחשבון/).waitFor()
+  await ready(phone)
+  await phone.getByText('שלום, לומד').waitFor()
   await fits(phone)
-  await capture(phone, 'welcome')
-  assert.equal(await phone.locator('input[type=radio]:checked').count(), 0)
-  assert.equal(await button(phone, 'שמירה והמשך ללימוד').isDisabled(), true)
-  await click(phone, 'עריכת השם')
+  await capture(phone, 'first-dashboard')
+  await click(phone, 'בחירת יעד')
+  assert.equal(await phone.getByLabel('יעד שבועי').inputValue(), 'none')
   assert.equal(await phone.getByLabel('שם לתצוגה').inputValue(), 'לומד')
   await phone.getByLabel('שם לתצוגה').fill('תלמיד')
-  await phone.getByLabel('יעד אחר').check()
-  await phone.getByLabel('כמות בשבוע').fill('2')
-  await phone.getByLabel('דף בשבוע', { exact: true }).check()
-  await click(phone, 'שמירה והמשך ללימוד')
-  await click(phone, 'האזור האישי')
+  await phone.getByLabel('יעד שבועי').selectOption('amud')
+  await phone.getByLabel('מספר עמודים').fill('2')
+  await phone.getByLabel('יעד שבועי').selectOption('daf')
+  await phone.getByLabel('מספר דפים').fill('1')
+  await click(phone, 'שמירת הגדרות')
+  await phone.getByText('שלום, תלמיד').waitFor()
+  await button(phone, 'שינוי יעד').waitFor()
   await ready(phone)
   await fits(phone)
   assert.equal(await phone.locator('.personalNotes .noteItem').count(), 1)
   assert.equal(await phone.evaluate(() => document.cookie), '')
-  console.log('Mobile guest, cancellation, interrupted merge, registration and onboarding passed')
+  console.log('Mobile guest, cancellation, interrupted merge, direct dashboard and optional goal passed')
 
   const { page: desktop } = await device(false)
   await signIn(desktop)
@@ -292,9 +295,9 @@ try {
   ])
     assert.equal(await db.prepare('SELECT COUNT(*) AS n FROM ' + table).first('n'), 0)
   await signIn(desktop)
-  await click(desktop, 'דלג והתחל ללמוד')
-  await click(desktop, 'האזור האישי')
   await ready(desktop)
+  await button(desktop, 'בחירת יעד').waitFor()
+  await desktop.getByText('שלום, לומד').waitFor()
   assert.equal(await desktop.locator('.personalNotes .noteItem').count(), 0)
   assert.equal(
     await desktop
@@ -316,9 +319,8 @@ try {
   await click(shared, 'החלפת חשבון')
   await shared.getByText('two@example.org').waitFor()
   await click(shared, 'המשך בלי למזג')
-  await click(shared, 'דלג והתחל ללמוד')
-  await click(shared, 'האזור האישי')
   await ready(shared)
+  await shared.getByText('שלום, דוד').waitFor()
   assert.equal(sharedClient.merges, 0)
   assert.equal(await shared.locator('.personalNotes .noteItem').count(), 0)
   await click(shared, 'הגדרות החשבון')
@@ -328,7 +330,7 @@ try {
   await button(shared, 'התחברות').waitFor()
   assert.deepEqual(await local(shared), guest)
   assert.equal(await db.prepare('SELECT COUNT(*) AS n FROM progress').first('n'), 0)
-  console.log('Shared-device switch, optional onboarding and skip without data transfer passed')
+  console.log('Shared-device switch and direct dashboard without guest data transfer passed')
   assert.deepEqual(errors, [])
   console.log('Both logout modes, deletion across sessions and clean re-registration passed')
 } finally {

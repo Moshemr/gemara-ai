@@ -76,7 +76,7 @@ write(
 )
 write(
   file('robots.txt'),
-  'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ' + website + '/sitemap.xml\n',
+  'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /auth/\nSitemap: ' + website + '/sitemap.xml\n',
 )
 const licenses = ['frank-ruhl-libre', 'heebo']
   .map((f) => read(join(root, '../node_modules/@fontsource-variable', f, 'LICENSE'), 'utf8'))
@@ -90,6 +90,7 @@ const pages = Object.entries(documents)
   .map(([id, [title, html]]) => `<template id="portable-${id}" data-title="${title}">${html}</template>`)
   .join('')
 const portable = home
+  .replace('<div class="entryInfo">', '<div class="entryInfo" hidden>')
   // The standalone offline file must not load the external accessibility widget.
   .replace(/<meta name="negishot"[^>]*>/g, '')
   .replace('class="sfBrand" href="/"', 'class="sfBrand" href="#top"')
@@ -129,7 +130,7 @@ try {
   await page.setContent(portable, { waitUntil: 'load' })
   await page.addStyleTag({
     content:
-      '.topbar,.actions,.trust{display:none!important}.heroGrid{height:630px;padding:0}.hero .label{font-size:22px}.hero .lead{font-size:23px}.hero .showHome{width:246px}.hero h1{font-size:102px}',
+      '.topbar,.actions,.trust,.entryInfo{display:none!important}.heroGrid{height:630px;padding:0}.hero .label{font-size:22px}.hero .lead{font-size:23px}.hero .showHome{width:246px}.hero h1{font-size:102px}',
   })
   await page.evaluate(async () => {
     await document.fonts.ready

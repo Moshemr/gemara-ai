@@ -1,6 +1,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { SiteFooter } from '../src/components/SiteFooter.ts'
+import { GoogleMark } from '../src/components/GoogleMark.ts'
 import { support as email, manager } from '../src/siteInfo.ts'
 import { legalDocuments } from './legal.mjs'
 import { brand, dedication, slogan } from '../src/brand.ts'
@@ -113,6 +114,11 @@ export const documents = {
 }
 const trialLink = (label = 'נסה שלב אחד', extra = '') =>
   `<a class="button primary" href="${trial}" data-try ${extra}>${label} ${icon('left')}</a>`
+const accountEntry = `<a class="button" id="accountEntry" href="${app}">
+  <span data-entry="study">${icon('book')}כניסה ללימוד</span>
+  <span data-entry="google" hidden>${renderToStaticMarkup(createElement(GoogleMark))}<span>התחברות עם <bdi>Google</bdi></span></span>
+  <span data-entry="personal" hidden>${icon('book')}הלימוד שלי</span>
+ </a>`
 const label = (t) => `<div class="label">${star}${t}</div>`
 const frame = (id, alt) =>
   `<span class="device"><img src="/screens/${id}.webp" width="780" height="1704" ${id === 'home' ? 'fetchpriority="high"' : 'loading="lazy" decoding="async"'} alt="${alt}"></span>`
@@ -183,7 +189,11 @@ export function render(id) {
  <h1 id="title">${brand.split(' ')[0]} <em>${brand.split(' ')[1]}${flourish}</em></h1>
  <p class="tagline">${slogan}</p>
  <p class="lead">מקור מנוקד, ביאור פשוט בעברית<br>והעמקה ברש״י ובתוספות למי שרוצה.</p>
- <div class="actions">${trialLink('נסה שלב אחד', 'id="firstTrial"')}<a class="button outline" href="#how">איך זה עובד ${icon('down')}</a></div>
+ <div class="actions">${accountEntry}${trialLink('נסה שלב אחד', 'id="firstTrial"')}</div>
+ <div class="entryInfo">
+  <p>אין לנו גישה לתיבת ה־<bdi>Gmail</bdi> שלך.</p>
+  <p>בהתחברות מאשרים את <a href="/terms/" data-page="terms">תנאי השימוש</a> ואת <a href="/privacy/" data-page="privacy">מדיניות הפרטיות</a>.</p>
+ </div>
  <ul class="trust">${[
    ['gift', 'חינם'],
    ['user', 'בלי הרשמה'],
@@ -192,6 +202,7 @@ export function render(id) {
  ]
    .map(([symbol, title]) => `<li>${icon(symbol)}${title}</li>`)
    .join('')}</ul>
+ <a class="howLink" href="#how">איך זה עובד ${icon('down')}</a>
  </div>
  <div class="stage">
  ${art(engraving())}${art(stars())}

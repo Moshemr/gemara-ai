@@ -15,8 +15,6 @@ export type Personal = {
   merge?: GuestMerge
   downloadGuestBackup?: () => void
   profile: Snapshot
-  welcome: boolean
-  dismissWelcome: () => void
   save: (prefs: Preferences) => Promise<void>
   logout: (clear: boolean) => Promise<void>
   remove: () => Promise<void>

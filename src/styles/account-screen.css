@@ -123,10 +123,10 @@ dialog.accountScreen {
   padding: 34px 0 calc(76px + env(safe-area-inset-bottom));
   background: radial-gradient(ellipse at center, #fffdf8 12%, #fbf5e9 83%, #f7eedf);
 }
-.setupCard {
+.mergeCard {
   text-align: center;
-  width: min(92vw, 580px);
-  padding: 38px 58px 21px;
+  width: min(92vw, 618px);
+  padding: 35px 50px 18px;
   border: 1px solid var(--ac-line);
   background: linear-gradient(153deg, #fffefb, #fffbf4);
   border-radius: 25px;
@@ -134,21 +134,21 @@ dialog.accountScreen {
     0 13px 36px #5139100b,
     0 4px 9px #51391007;
 }
-.setupCard h1 {
-  font-size: 2.9rem;
+.mergeCard h1 {
+  font-size: 2.55rem;
 }
 .accountMedal {
   display: grid;
   place-items: center;
   color: #966b20;
-  width: 70px;
-  height: 70px;
+  width: 62px;
+  height: 62px;
   border-radius: 50%;
   outline: 1px solid #dabb795b;
   outline-offset: 4px;
   border: 1px solid #dabb79;
   background: linear-gradient(135deg, #faf0d9, #fffbf2);
-  margin: 0 auto 21px;
+  margin: 0 auto 19px;
   position: relative;
 }
 .accountMedal svg {
@@ -172,128 +172,24 @@ dialog.accountScreen {
   right: calc(100% + 14px);
   transform: rotate(180deg);
 }
-.setupCard button:not(.accountAction) {
+.mergeCard button:not(.accountAction) {
   font-weight: 540;
   color: #324f75;
   text-decoration: underline;
   text-underline-offset: 4px;
   text-decoration-thickness: 1px;
 }
-.setupCard button:hover:not(:disabled) {
+.mergeCard button:hover:not(:disabled) {
   text-decoration-thickness: 2px;
 }
-.nameFrom {
-  color: var(--ac-muted);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.nameFrom span {
-  color: var(--ac-gold);
-}
-.setupCard h2 {
-  font-size: 2rem;
-  justify-content: center;
-  border-top: 1px solid #ece3d1;
-  padding-top: 24px;
-  margin-top: 15px;
-}
-.setupCard > p {
+.mergeCard > p {
   font-size: 1.06rem;
   color: var(--ac-muted);
   margin: 7px auto 0;
 }
-.setupCard p[role='alert'] {
+.mergeCard p[role='alert'] {
   color: #882f26;
   margin: 9px auto;
-}
-.paceOptions {
-  display: grid;
-  gap: 11px;
-  margin: 23px auto 29px;
-}
-.paceOptions label {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  border-radius: 13px;
-  border: 1px solid #ddd2bf;
-  padding: 8px 20px;
-  min-height: 61px;
-  background: #fffdf9;
-  font-size: 1.1rem;
-  font-weight: 520;
-  cursor: pointer;
-}
-.paceOptions input[type='radio'] {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  margin: 0;
-  width: 100%;
-  height: 100%;
-  cursor: pointer;
-}
-.paceOptions label:has(:focus-visible) {
-  outline: 3px solid #956113;
-  outline-offset: 3px;
-}
-.paceOptions label:has(:checked) {
-  border-color: #b38942;
-  background: linear-gradient(110deg, #fbedd1, #fffaf0);
-  box-shadow: inset 0 0 0 0.5px #c59845;
-  font-weight: 690;
-}
-.paceOptions label:hover {
-  border-color: #ad883d;
-}
-.paceOptions svg {
-  color: var(--ac-gold);
-  width: 23px;
-  height: 23px;
-}
-.paceOptions i {
-  border-radius: 50%;
-  border: 1.4px solid #988f7e;
-  height: 19px;
-  width: 19px;
-  flex: none;
-}
-.paceOptions label > :last-child {
-  margin-right: auto;
-}
-.paceOptions svg:last-child {
-  fill: #a77a2b;
-  color: white;
-  width: 25px;
-  height: 25px;
-}
-.customPace,
-.nameEdit {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 10px auto;
-  justify-content: center;
-}
-.setupCard :is(input:not([type='radio']), select) {
-  font: inherit;
-  min-height: 46px;
-  color: inherit;
-  background: white;
-  border: 1px solid #948974;
-  border-radius: 9px;
-  padding: 8px;
-  min-width: 0;
-}
-.nameEdit input {
-  flex: 1;
-}
-.customPace input {
-  width: 6rem;
 }
 .accountAction {
   width: 100%;
@@ -321,18 +217,6 @@ dialog.accountScreen {
 }
 .accountSkip {
   margin-top: 9px;
-}
-.mergeCard {
-  width: min(92vw, 618px);
-  padding: 35px 50px 18px;
-}
-.mergeCard h1 {
-  font-size: 2.55rem;
-}
-.mergeCard .accountMedal {
-  width: 62px;
-  height: 62px;
-  margin-bottom: 19px;
 }
 .mergeOwner,
 .mergeBox > div:first-child,
@@ -463,7 +347,6 @@ dialog.accountScreen {
     padding: 7px;
   }
   .accountBack,
-  .nameFrom,
   .mergeOwner button,
   .mergeCard > p,
   .mergeCard .mergeSafety {
@@ -481,24 +364,12 @@ dialog.accountScreen {
     width: 296px;
     opacity: 0.15;
   }
-  .setupCard {
+  .mergeCard {
     padding: 0 5vw;
     width: min(100vw, 506px);
     box-shadow: none;
     background: none;
     border: none;
-  }
-  .setupCard h1 {
-    font-size: 2.5rem;
-  }
-  .setupCard h2 {
-    font-size: 1.85rem;
-  }
-  .welcomeCard > p {
-    font-size: 1rem;
-  }
-  .paceOptions label {
-    min-height: 58px;
   }
   .mergeCard h1 {
     font-size: clamp(1.72rem, 8vw, 2.3rem);
@@ -555,25 +426,14 @@ dialog.accountScreen {
     padding-top: 18px;
     padding-bottom: calc(52px + env(safe-area-inset-bottom));
   }
-  .setupCard .accountMedal {
+  .mergeCard .accountMedal {
     width: 50px;
     height: 50px;
     margin-bottom: 12px;
   }
-  .setupCard .accountMedal svg {
+  .mergeCard .accountMedal svg {
     width: 28px;
     height: 28px;
-  }
-  .setupCard h2 {
-    margin-top: 6px;
-    padding-top: 14px;
-  }
-  .paceOptions {
-    margin-block: 14px 18px;
-    gap: 9px;
-  }
-  .paceOptions label {
-    min-height: 50px;
   }
   .mergeOwner {
     margin-block: 14px;

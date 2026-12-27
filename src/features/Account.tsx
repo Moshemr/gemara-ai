@@ -42,7 +42,6 @@ import { notebookEntries } from './Notebook.tsx'
 import type { Panel } from './Panels.tsx'
 import { summaries, DafSummary, LessonSummary } from './Summary.tsx'
 import { completedDafim, dafim, totalDafim } from './TractateProgress.tsx'
-import { Welcome } from './Welcome.tsx'
 import { studyPace } from './pace.ts'
 import '../styles/account-home.css'
 
@@ -563,10 +562,8 @@ function Deepen({ state, entry, goTosafot, go, close }: Props & { close: () => v
 }
 
 export function Account(props: Props) {
-  const { personal, settings, edit, learn } = props
+  const { personal, settings, edit } = props
   const [deepening, deepen] = useState(false)
-  if (personal?.welcome)
-    return <Welcome personal={personal} learn={learn} close={personal.dismissWelcome} />
   return (
     <>
       <Sidebar {...props} deepen={() => deepen(true)} />

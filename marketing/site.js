@@ -2,6 +2,45 @@ import './negishot.js'
 
 const year = document.querySelector('[data-year]')
 if (year) year.textContent = String(new Date().getFullYear())
+
+// The public page only needs the session state. Keep the profile and notebook in /learn/.
+const entry = document.getElementById('accountEntry')
+if (entry && !document.getElementById('portable-privacy')) {
+  const study = entry.href
+  const login = '/auth/google/start?' + new URLSearchParams({ returnTo: new URL(study).pathname })
+  let latest = 0
+  async function refreshEntry() {
+    const request = ++latest
+    let mode = 'study'
+    try {
+      const response = await fetch('/auth/status', {
+        cache: 'no-store',
+        credentials: 'same-origin',
+        signal: AbortSignal.timeout(5000),
+      })
+      if (response.ok) {
+        const status = await response.json()
+        if (status.enabled === true && typeof status.authenticated === 'boolean')
+          mode = status.authenticated ? 'personal' : 'google'
+      }
+    } catch {
+      // The study link still works if the session check is unavailable.
+    }
+    if (request !== latest) return
+    entry.href = mode === 'google' ? login : study
+    for (const label of entry.querySelectorAll('[data-entry]'))
+      label.hidden = label.dataset.entry !== mode
+    document.querySelector('.entryInfo').hidden = mode !== 'google'
+  }
+  refreshEntry()
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) refreshEntry()
+  })
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshEntry()
+  })
+}
+
 const menu = document.getElementById('menuToggle')
 if (menu) {
   const links = document.getElementById('links')
