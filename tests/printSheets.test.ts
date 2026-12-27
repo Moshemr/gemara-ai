@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { steps, lessons } from '../src/data/megillah/lessons.ts'
 import { tosafot } from '../src/data/megillah/tosafot.ts'
-import { printSheets, studyMasters } from '../src/utils/printSheets.ts'
+import { printSheets, studyMasters, unclearSheets, type PrintSheet } from '../src/utils/printSheets.ts'
 
 test('The last sheet gains a summary only when the entire lesson is present', () => {
   for (const lesson of lessons) {
@@ -71,4 +71,59 @@ test('Mixed packets keep one cover, reviews after complete dapim, and stable mas
     assert.equal(page.entry.id, item.stepId)
     assert.equal(inserts[inserts.indexOf(page) - 1].entry.id, item.stepId)
   }
+})
+
+function contentIds(sheets: PrintSheet[]) {
+  return sheets.map((s) => (s.kind === 'tosafot' ? tosafot[s.index].id : s.entry.id))
+}
+
+test('Unclear items can be only Tosafot, with full source and no unmarked parent or sibling', () => {
+  const ids = ['5b.12.2', '4a.5.3', '4a.5.1', '4a.5.3']
+  const packet = unclearSheets([], ids)
+  assert.deepEqual(contentIds(packet), ['4a.5.1', '4a.5.3', '5b.12.2'])
+  assert.ok(packet.every((s) => s.kind === 'tosafot' && s.source === 'tosafot-full'))
+  const full = printSheets(steps, 'all', 'full')
+  assert.deepEqual(
+    packet,
+    full.filter((s) => s.kind === 'tosafot' && ids.includes(tosafot[s.index].id)),
+  )
+  assert.deepEqual(unclearSheets([], []), [])
+  assert.deepEqual(unclearSheets(['missing'], ['missing'], true), [])
+})
+
+test('Related content expands explicit marks once and preserves split-step boundaries', () => {
+  const gems = ['5b.12', '4a.5-2', '4a.5-2']
+  const notes = ['5b.12.1', '4a.5.2', '4a.5.2']
+  assert.deepEqual(contentIds(unclearSheets(gems, notes)), ['4a.5.2', '4a.5-2', '5b.12', '5b.12.1'])
+  assert.deepEqual(contentIds(unclearSheets(gems, notes, true)), [
+    '4a.5-1',
+    '4a.5.2',
+    '4a.5-2',
+    '4a.5.4',
+    '5b.12',
+    '5b.12.1',
+    '5b.12.2',
+  ])
+  assert.deepEqual(contentIds(unclearSheets([], ['4a.5.2'], true)), ['4a.5-1', '4a.5.2'])
+  assert.deepEqual(contentIds(unclearSheets(['4a.5-1'], [], true)), [
+    '4a.5-1',
+    '4a.5.1',
+    '4a.5.2',
+    '4a.5.3',
+  ])
+})
+
+test('Only selected Gemara pages count towards complete lessons and dapim', () => {
+  const daf = steps.filter((e) => e.id.startsWith('4'))
+  const ids = daf.map((e) => e.id)
+  const partial = unclearSheets(ids.slice(1), ['4a.1.1'])
+  assert.ok(!partial.some((s) => s.kind === 'cover' || s.kind === 'review'))
+  assert.equal(partial.find((s) => s.entry.id === '4a.4')?.kind, 'step')
+  assert.deepEqual(unclearSheets(ids, []), printSheets(daf))
+  assert.deepEqual(unclearSheets(ids.slice(1), ['4a.1.1'], true), printSheets(daf, 'all', 'full'))
+  const both = unclearSheets(ids, ['5a.2.1'])
+  assert.equal(both[0].preview, '/pdf/megillah/preview/cover.jpg')
+  assert.equal(both.at(-2)?.kind, 'review')
+  assert.equal(both.at(-1)?.kind, 'tosafot')
+  assert.equal(both.length, 40)
 })

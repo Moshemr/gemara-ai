@@ -37,5 +37,6 @@ jobs:
           npm run check:selection
           npm run check:tosafot
           npm run check:gaps
+          npm run check:unclear-pdf
           npm run check:transfer
           STANDALONE=1 npm run check:ui

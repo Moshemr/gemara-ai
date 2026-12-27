@@ -3,7 +3,15 @@ import { dafNumber } from '../data/megillah/folio.ts'
 import { steps, pageName, type Entry } from '../data/megillah/lessons.ts'
 import { tosafotFor } from '../data/megillah/tosafot.ts'
 import { toggle, type Change, type Progress } from '../utils/state.ts'
-import { ArrowLeft, BookOpen, Check, ChevronLeft, MessageCircleQuestion, RotateCcw } from 'lucide-react'
+import {
+  ArrowLeft,
+  BookOpen,
+  Check,
+  ChevronLeft,
+  FileText,
+  MessageCircleQuestion,
+  RotateCcw,
+} from 'lucide-react'
 import '../styles/review.css'
 
 type Controls = { state: Progress; change: Change }
@@ -120,7 +128,8 @@ export function Review({
   go,
   goTosafot,
   change,
-}: Controls & Links & { currentSteps: Entry[] }) {
+  printList,
+}: Controls & Links & { currentSteps: Entry[]; printList: () => void }) {
   const [filter, set] = useState(
     state.review.length || state.unclear.length || state.tosafotUnclear.length
       ? 'מסומנים'
@@ -174,7 +183,16 @@ export function Review({
         ))}
       </div>
       {filter === 'לא הבנתי' ? (
-        <UnclearList list={list} go={go} goTosafot={goTosafot} />
+        <>
+          {list.length > 0 && !document.documentElement.hasAttribute('data-portable') && (
+            <button className="unclearPrint" aria-haspopup="dialog" onClick={printList}>
+              <FileText aria-hidden="true" />
+              הדפסה לשבת <bdi>PDF</bdi>
+              <ChevronLeft aria-hidden="true" />
+            </button>
+          )}
+          <UnclearList list={list} go={go} goTosafot={goTosafot} />
+        </>
       ) : item ? (
         <div className="flash" key={item.id}>
           <p className="muted" aria-live="polite">
