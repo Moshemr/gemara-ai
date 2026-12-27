@@ -75,6 +75,7 @@ function profile(userId = 'a', items: Item[] = [], revision = 0): Snapshot {
     revision,
     csrf: 'secret-' + userId,
     email: userId + '@example.org',
+    avatarUrl: null,
     settings: {
       displayName: userId,
       paceType: 'none',

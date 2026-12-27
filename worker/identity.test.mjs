@@ -157,6 +157,23 @@ test('Google login verifies ID token, subject and nonce before issuing a session
   assert.equal(await db.prepare('SELECT count(*) FROM users').first('count(*)'), 0)
 })
 
+test('Only Google-hosted HTTPS profile photos survive sign-in and account updates', async (t) => {
+  const { begin, db } = await setup(t)
+  const valid = 'https://lh3.googleusercontent.com/a/example=s96-c'
+  for (const picture of [
+    valid,
+    'https://lh3.googleusercontent.com.example.org/a',
+    'http://lh3.googleusercontent.com/a',
+  ]) {
+    const flow = await begin({ picture })
+    getCookie(await flow.finish(), 'session')
+    assert.equal(
+      await db.prepare('SELECT avatar_url FROM users').first('avatar_url'),
+      picture === valid ? valid : null,
+    )
+  }
+})
+
 test('Google subject survives email changes, CSRF protects mutations, logout revokes the session', async (t) => {
   const { begin, request, db } = await setup(t)
   const first = await begin()

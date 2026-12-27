@@ -233,6 +233,7 @@ async function snapshot(
     userId: user,
     revision: Number(p.revision),
     email: String(p.email),
+    avatarUrl: typeof p.avatar_url === 'string' ? p.avatar_url : null,
     settings,
     items: data.results.map(decode),
   }
@@ -241,7 +242,6 @@ async function snapshot(
     {
       ...common,
       googleSub: p.google_sub,
-      avatarUrl: p.avatar_url,
       createdAt: p.created_at,
       lastLoginAt: p.last_login_at,
       history: history.results.map(decode),

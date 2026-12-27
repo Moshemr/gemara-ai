@@ -1040,6 +1040,32 @@ dialog[aria-label='גיבוי ושחזור'] .backup {
   padding-block: 30vh;
   animation: showLoading 160ms ease-out both;
 }
+.studyLoading button {
+  display: block;
+  margin: 16px auto 0;
+  animation: revealRetry 0s 6s both;
+}
+@keyframes revealRetry {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+.studyRecovery {
+  align-self: center;
+  padding: 16vh 16px;
+  text-align: center;
+  color: var(--navy);
+}
+.studyRecovery h1 {
+  font: 700 2rem var(--serif);
+  margin: 8px 0;
+}
+.studyRecovery button {
+  margin: 12px 6px 0;
+}
 @keyframes showLoading {
   from {
     opacity: 0;
