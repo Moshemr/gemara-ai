@@ -94,6 +94,9 @@ export function MainNavigation({
     return (
       <header className="dashboardHeader">
         {brandLink}
+        {!profile && signIn && (
+          <button className="accountButton" onClick={signIn}>התחברות</button>
+        )}
         {profileButton ?? (
           <button
             className="guestPreferences"

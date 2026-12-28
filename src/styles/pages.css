@@ -461,3 +461,21 @@
     grid-template-columns: 1fr;
   }
 }
+/* The guest header also has a direct room shortcut. Keep its text at compact widths. */
+.landing .top nav button svg {
+  display: none;
+}
+@media (min-width: 791px) and (max-width: 1170px) {
+  .landing .top nav button:nth-child(4) {
+    display: none;
+  }
+}
+.dashboardHeader .accountButton {
+  margin-inline-start: auto;
+  color: var(--gold-300);
+}
+@media (max-width: 350px) {
+  .dashboardHeader:has(.accountButton) .brandName {
+    font-size: 1.26rem;
+  }
+}
