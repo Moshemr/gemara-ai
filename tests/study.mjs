@@ -31,11 +31,14 @@ try {
   assert.ok((await el('meta[name=description]').getAttribute('content')).includes(slogan))
   for (const width of [320, 360, 375, 390, 414, 791, 945, 1024, 1061, 1101, 1241, 1280, 1440]) {
     await page.setViewportSize({ width, height: 760 })
+    await el(width <= 790 ? '.bottomNav' : '.dashboardSide').waitFor()
+    await page.evaluate(() => document.fonts.ready)
     const overflow = await el('.top,body,.brand,.studyReview,.card,.dedication,.controls').evaluateAll(
       (nodes) => nodes.filter((x) => x.scrollWidth > x.clientWidth + 2).map((x) => x.className),
     )
     assert.deepEqual(overflow, [], width + 'px header layout')
-    assert.ok(await el('.dedication').evaluate((n) => n.clientHeight <= 38))
+    const height = await el('.dedication').evaluate((n) => n.clientHeight)
+    assert.ok(height <= 38, 'Dedication at ' + width + 'px is ' + height + 'px tall')
   }
   await page.setViewportSize({ width: 320, height: 760 })
   const map = async (count) => {

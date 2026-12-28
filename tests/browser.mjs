@@ -186,6 +186,8 @@ try {
   await layout('restart')
   for (const width of [320, 390, 768, 820, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 800 })
+    await el(width <= 790 ? '.bottomNav' : '.dashboardSide').waitFor()
+    await page.evaluate(() => document.fonts.ready)
     await layout(width)
     const height = await el('.dedication').evaluate((node) => node.offsetHeight)
     assert.ok(
