@@ -1,4 +1,5 @@
 import { build } from 'esbuild'
+import { build as viteBuild } from 'vite'
 import { resolve } from 'node:path'
 import {
   cleanBuildOutputDir,
@@ -14,6 +15,14 @@ import { buildPwa } from './pwa.mjs'
 const root = process.cwd()
 const mainModule = 'index.mjs'
 await buildPwa()
+// Keep the admin entry and its assets out of the study and standalone offline shells.
+await viteBuild({
+  configFile: false,
+  root: resolve('src/admin'),
+  publicDir: false,
+  base: '/admin/',
+  build: { outDir: resolve('dist/admin'), emptyOutDir: true },
+})
 await cleanBuildOutputDir(root)
 await build({
   entryPoints: [config.worker.entrypoint],

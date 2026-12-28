@@ -7,6 +7,7 @@ import {
   Ellipsis,
   House,
   Layers,
+  LayoutDashboard,
   LibraryBig,
   Map,
   NotebookPen,
@@ -95,7 +96,9 @@ export function MainNavigation({
       <header className="dashboardHeader">
         {brandLink}
         {!profile && signIn && (
-          <button className="accountButton" onClick={signIn}>התחברות</button>
+          <button className="accountButton" onClick={signIn}>
+            התחברות
+          </button>
         )}
         {profileButton ?? (
           <button
@@ -131,6 +134,12 @@ export function MainNavigation({
         {(['notes', 'review', 'deepen', 'concepts', 'timeline', 'tools'] as const).map((k) =>
           link(k, pageTitles[k], icons[k]),
         )}
+        {profile?.canAdmin && (
+          <button onClick={() => location.assign('/admin')}>
+            <LayoutDashboard aria-hidden="true" />
+            ניהול
+          </button>
+        )}
       </nav>
       <div className="railShortcuts">
         <button aria-label="חיפוש בדפים" title="חיפוש בדפים" onClick={() => navigate('search')}>
@@ -154,7 +163,15 @@ export function MainNavigation({
   )
 }
 
-export function MorePage({ navigate, state }: { navigate: NavProps['navigate']; state: Progress }) {
+export function MorePage({
+  navigate,
+  state,
+  canAdmin,
+}: {
+  canAdmin?: boolean
+  navigate: NavProps['navigate']
+  state: Progress
+}) {
   return (
     <div className="morePage">
       <TractateProgress state={state} />
@@ -178,6 +195,13 @@ export function MorePage({ navigate, state }: { navigate: NavProps['navigate']; 
             </button>
           )
         })}
+        {canAdmin && (
+          <button onClick={() => location.assign('/admin')}>
+            <LayoutDashboard aria-hidden="true" />
+            ניהול
+            <ChevronLeft aria-hidden="true" />
+          </button>
+        )}
         <InstallButton />
       </nav>
     </div>

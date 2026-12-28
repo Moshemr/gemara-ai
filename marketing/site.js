@@ -1,5 +1,5 @@
 import { setupCookieControls } from '../src/cookieControls.ts'
-import { optionalService } from '../src/consent.ts'
+import { optionalService, clearGuestActivity } from '../src/consent.ts'
 import './negishot.js'
 
 const year = document.querySelector('[data-year]')
@@ -158,22 +158,26 @@ if (menu) {
 
 // No third-party trackers. Even the local measurement hooks require opt-in.
 if (!document.getElementById('portable-privacy')) {
-  const analytics = optionalService('analytics', () => {
-    if (!menu) return () => {}
-    const onTrial = (event) => {
-      const link = event.target.closest('[data-try]')
-      if (!link) return
-      window.dispatchEvent(
-        new CustomEvent('try_step', {
-          detail: {
-            placement: link.id === 'stickyTrial' ? 'sticky' : link.closest('section')?.id || 'header',
-          },
-        }),
-      )
-    }
-    document.addEventListener('click', onTrial)
-    window.dispatchEvent(new Event('marketing_view'))
-    return () => document.removeEventListener('click', onTrial)
-  })
+  const analytics = optionalService(
+    'analytics',
+    () => {
+      if (!menu) return () => {}
+      const onTrial = (event) => {
+        const link = event.target.closest('[data-try]')
+        if (!link) return
+        window.dispatchEvent(
+          new CustomEvent('try_step', {
+            detail: {
+              placement: link.id === 'stickyTrial' ? 'sticky' : link.closest('section')?.id || 'header',
+            },
+          }),
+        )
+      }
+      document.addEventListener('click', onTrial)
+      window.dispatchEvent(new Event('marketing_view'))
+      return () => document.removeEventListener('click', onTrial)
+    },
+    clearGuestActivity,
+  )
   setupCookieControls(false, [analytics])
 }

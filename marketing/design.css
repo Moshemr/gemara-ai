@@ -353,7 +353,7 @@ em {
   z-index: 2;
 }
 .intro h1 {
-  font-size: clamp(74px, 7.7vw, 116px);
+  font-size: min(14.6cqi, 102px);
   line-height: 1.06;
   font-weight: 650;
   letter-spacing: -0.045em;
@@ -1392,9 +1392,6 @@ body:has(dialog[open]) {
   .stats .wrap > div {
     gap: 16px;
   }
-  .intro h1 {
-    font-size: 8.3vw;
-  }
   .hero .actions {
     gap: 10px;
   }
@@ -1457,7 +1454,7 @@ body:has(dialog[open]) {
     padding: 45px 0;
   }
   .intro h1 {
-    font-size: clamp(54px, 14.9vw, 96px);
+    font-size: min(14.6cqi, 96px);
   }
   .intro .label,
   .actions,
@@ -1724,9 +1721,6 @@ body:has(dialog[open]) {
   .label {
     font-size: 15px;
     margin-bottom: 9px;
-  }
-  .intro h1 {
-    font-size: 16.2vw;
   }
   .lead {
     font-size: 17px;

@@ -15,6 +15,8 @@ import {
 } from './room.ts'
 
 import { personal, type PersonalEnv } from './personal.ts'
+import { adminAccess } from './adminAccess.ts'
+import { pruneLearning } from './learning.ts'
 import { processMail } from './mail.ts'
 
 interface Env extends PersonalEnv {
@@ -86,15 +88,22 @@ async function body(request: Request) {
 
 export default {
   async scheduled(event, env) {
+    if (event.cron === '10 2 * * *') {
+      if (env.DB) await pruneLearning(env.DB)
+      return
+    }
     await processMail(env, event.scheduledTime)
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url)
     const path = url.pathname
+    if (/^\/(?:api\/)?admin(?:\/|$)/.test(path)) return adminAccess(request, env)
     if (
       path === '/learn/account.json' ||
       path.startsWith('/auth/') ||
-      /^\/api\/(me|settings|progress|notes|merge|export|account|mail)$/.test(path)
+      /^\/api\/(me|settings|progress|notes|merge|export|account|mail|learning-events|guest-activity)$/.test(
+        path,
+      )
     ) {
       return personal(request, env, ctx)
     }

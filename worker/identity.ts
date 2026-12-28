@@ -6,6 +6,7 @@ export interface IdentityEnv {
   GOOGLE_CLIENT_SECRET: string
   ACCOUNT_ORIGIN: string
   AUTH_LIMIT: RateLimit
+  ADMIN_BOOTSTRAP_EMAIL?: string
 }
 
 const googleKeys = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'))
@@ -32,6 +33,19 @@ function readCookie(request: Request, name: string) {
 export const clearSession = cookie(sessionName, '', 0)
 export const sessionCookie = (request: Request) =>
   cookie(sessionName, readCookie(request, sessionName), sessionSeconds)
+export const sessionHash = (request: Request) => digest(readCookie(request, sessionName))
+
+// Only the three real admin pages may be OAuth return destinations.
+export const adminPage = (path: string) =>
+  /^\/admin(?:\/students(?:\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})?)?\/?$/.test(path)
+
+// The study Worker can roll out before the additive D1 migration. Detect the
+// final trigger only during bootstrap or self-deletion, never on study polls.
+export async function adminInstalled(db: D1Database) {
+  return !!(await db
+    .prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='admin_role_changed'")
+    .first())
+}
 
 const deny = (status: number) => Response.json({ message: 'הגישה לחשבון אינה זמינה.' }, { status })
 const redirectUri = (env: IdentityEnv) => env.ACCOUNT_ORIGIN + '/auth/google/callback'
@@ -45,6 +59,7 @@ function sameHost(request: Request, env: IdentityEnv) {
 function returnPath(value: string | null, origin: string) {
   if (value && value.length <= 2048 && value.startsWith('/') && URL.canParse(value, origin)) {
     const url = new URL(value, origin)
+    if (url.origin === origin && adminPage(url.pathname)) return url.pathname + url.search
     if (url.origin === origin && (url.pathname === '/learn/' || url.pathname.startsWith('/s/')))
       return url.pathname + url.search + url.hash
   }
@@ -159,8 +174,9 @@ async function callback(request: Request, env: IdentityEnv) {
     .first<Flow>()
   if (!flow) return redirect(failure)
   const clearFlow = cookie(flowName, '', 0)
+  const managing = adminPage(new URL(flow.return_to, env.ACCOUNT_ORIGIN).pathname)
   if (params.get('error') === 'access_denied')
-    return redirect(env.ACCOUNT_ORIGIN + flow.return_to, clearFlow)
+    return redirect(env.ACCOUNT_ORIGIN + (managing ? '/learn/' : flow.return_to), clearFlow)
   const code = params.get('code')
   if (!code || params.has('error')) return redirect(failure, clearFlow)
   const profile = await verifyGoogle(code, flow, env).catch(() => null)
@@ -170,6 +186,11 @@ async function callback(request: Request, env: IdentityEnv) {
   const previous = readCookie(request, sessionName)
   const id = crypto.randomUUID()
   const now = Date.now()
+  // Only a fresh, verified Google claim can bootstrap, including for an
+  // existing student. After that single grant an email match has no effect.
+  const bootstrap =
+    env.ADMIN_BOOTSTRAP_EMAIL?.trim().toLowerCase() === profile.email.toLowerCase() &&
+    (await adminInstalled(db))
   // Resolve identity exclusively by Google's subject. Preserve edited names.
   // Only the first registration matches the newly generated user ID.
   const [account] = await db.batch<{ id: string }>([
@@ -181,6 +202,17 @@ async function callback(request: Request, env: IdentityEnv) {
       RETURNING id`,
       )
       .bind(id, profile.sub, profile.email, profile.name, profile.avatar, now, now),
+    ...(bootstrap
+      ? [
+          db
+            .prepare(
+              `UPDATE users SET role='super_admin' WHERE google_sub=?
+              AND NOT EXISTS (SELECT 1 FROM users WHERE role='super_admin')
+              AND NOT EXISTS (SELECT 1 FROM admin_audit WHERE action='bootstrap')`,
+            )
+            .bind(profile.sub),
+        ]
+      : []),
     db
       .prepare('DELETE FROM sessions WHERE expires_at <= ? OR id_hash = ?')
       .bind(now, await digest(previous)),
@@ -211,7 +243,7 @@ async function callback(request: Request, env: IdentityEnv) {
   ])
   const kind = account.results[0].id === id ? 'new' : 'returning'
   return redirect(
-    env.ACCOUNT_ORIGIN + '/learn/#account=' + kind,
+    env.ACCOUNT_ORIGIN + (managing ? flow.return_to : '/learn/#account=' + kind),
     clearFlow,
     cookie(sessionName, token, sessionSeconds),
   )
@@ -238,13 +270,18 @@ export async function authStatus(request: Request, env: IdentityEnv, enabled: bo
   return Response.json({ enabled, authenticated: !!session })
 }
 
-export async function authenticate(request: Request, env: IdentityEnv) {
+export async function authenticate(
+  request: Request,
+  env: IdentityEnv,
+  scope: 'study' | 'admin' = 'study',
+) {
   const origin = request.headers.get('Origin')
   if (!sameHost(request, env) || (origin !== null && origin !== env.ACCOUNT_ORIGIN)) return deny(403)
   const token = readCookie(request, sessionName)
   if (!token) return deny(401)
   // Domain separation prevents a database dump of id_hash from revealing CSRF tokens.
-  const csrf = await digest('csrf:' + token)
+  // A study profile can never be used as the source of an admin API proof.
+  const csrf = await digest((scope === 'admin' ? 'admin-csrf:' : 'csrf:') + token)
   if (request.method !== 'GET' && origin !== env.ACCOUNT_ORIGIN) return deny(403)
   // A tab opened before a session switch must not export the new account.
   if (request.method !== 'GET' || request.headers.has('X-CSRF-Token')) {

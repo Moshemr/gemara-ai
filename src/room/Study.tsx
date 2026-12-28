@@ -1,3 +1,4 @@
+import { learning } from '../learning.ts'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -700,7 +701,10 @@ export function Study({
                 {!locked && (
                   <button
                     className="textButton"
-                    onClick={() => move({ quiz: cursor.quiz === 'question' ? 'answer' : 'question' })}
+                    onClick={() => {
+                      if (cursor.quiz === 'question') learning.action('review_revealed', entry.id)
+                      move({ quiz: cursor.quiz === 'question' ? 'answer' : 'question' })
+                    }}
                   >
                     {cursor.quiz === 'question' ? 'גילוי התשובה' : 'הסתרת התשובה'}
                   </button>

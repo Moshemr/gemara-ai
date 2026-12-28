@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
+import { consentVersion, guestKey } from '../src/consent.ts'
 import { appURL } from './app-url.mjs'
 
 const key = 'gemara.cookieConsent'
@@ -29,7 +30,7 @@ async function checkDecision(page, analytics, marketing) {
   await closed(page)
   const record = await read(page)
   const decidedAt = new Date(record.decidedAt).toISOString()
-  assert.deepEqual(record, { version: 1, decidedAt, analytics, marketing })
+  assert.deepEqual(record, { version: consentVersion, decidedAt, analytics, marketing })
   assert.equal(await page.evaluate(() => localStorage.getItem('gemara.cookieNotice')), null)
   return record
 }
@@ -146,10 +147,12 @@ async function check(url, study = false) {
   await checkSettings(other, true, false)
   await footer.click()
   await checkSettings(page, true, false)
+  await page.evaluate((key) => sessionStorage.setItem(key, String(Date.now())), guestKey)
   await toggle(other, 'מדידה ואנליטיקה').press('Space')
   await button(dialog(other), 'שמירת הבחירה').click()
   await checkDecision(other, false, false)
   await closed(page) // A stale form must not overwrite a revocation in another tab.
+  assert.equal(await page.evaluate((key) => sessionStorage.getItem(key), guestKey), null)
   if (!study) await checkEvents(page, false)
   await footer.click()
   await checkSettings(page, false, false)
@@ -159,7 +162,7 @@ async function check(url, study = false) {
   // A decision under an older policy cannot carry over affirmative choices.
   await page.evaluate(
     ([k, record]) => localStorage.setItem(k, JSON.stringify(record)),
-    [key, { ...accepted, version: 0 }],
+    [key, { ...accepted, version: 1 }],
   )
   await page.goto(url.href)
   await banner(page).waitFor()

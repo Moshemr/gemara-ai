@@ -1,3 +1,4 @@
+import { learning } from '../learning.ts'
 import { useEffect, useRef, useState } from 'react'
 import {
   Bookmark,
@@ -395,7 +396,13 @@ export function Reader({
               <b>{entry.question}</b>
               {reveal && <p>{entry.answer}</p>}
               <div className="actions">
-                <button className="textButton" onClick={() => answer(!reveal)}>
+                <button
+                  className="textButton"
+                  onClick={() => {
+                    if (!reveal) learning.action('review_revealed', entry.id)
+                    answer(!reveal)
+                  }}
+                >
                   {reveal ? 'הסתרת התשובה' : 'גילוי התשובה'}
                 </button>
                 <button

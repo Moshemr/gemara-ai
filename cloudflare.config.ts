@@ -15,6 +15,8 @@ export default defineConfig({
     assets: {
       runWorkerFirst: [
         '/api/*',
+        '/admin',
+        '/admin/*',
         '/auth/*',
         '/learn/account.json',
         '/s/*',
@@ -26,7 +28,10 @@ export default defineConfig({
       ],
     },
     exports: { HavrutaRoom: exports.durableObject({ storage: 'sqlite' }) },
-    triggers: mail ? [triggers.scheduled({ schedule: '* * * * *' })] : [],
+    triggers: [
+      triggers.scheduled({ schedule: '10 2 * * *' }),
+      ...(mail ? [triggers.scheduled({ schedule: '* * * * *' })] : []),
+    ],
     env: {
       ACCOUNT_ORIGIN: bindings.text(
         staging ? 'https://gemara-ai-staging.moshikorr.workers.dev' : 'https://ai-gemara.org',

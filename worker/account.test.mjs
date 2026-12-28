@@ -32,7 +32,9 @@ async function setup(t) {
       .bind(id)
       .run()
     await db
-      .prepare('INSERT INTO sessions VALUES (?, ?, 100000, 0, ?)')
+      .prepare(
+        'INSERT INTO sessions(id_hash,user_id,expires_at,created_at,user_agent_hash) VALUES (?, ?, 100000, 0, ?)',
+      )
       .bind('secret-' + id, id, 'ua')
       .run()
   }

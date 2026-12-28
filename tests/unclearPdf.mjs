@@ -10,8 +10,8 @@ import { studyMasters } from '../src/utils/printSheets.ts'
 import { studySheet, tosafotSheet } from '../scripts/print/template.mjs'
 import { appURL as url } from './app-url.mjs'
 
-assert.equal(brand, 'גמרא ברורה')
-assert.equal(slogan, 'גמרא בהירה, צעד אחר צעד בקצב שלך')
+assert.equal(brand, 'גמרא בקצב שלך')
+assert.equal(slogan, 'גמרא בהירה, צעד אחר צעד')
 
 // Expectations are explicit, independent of the application's selection routine.
 const cases = [

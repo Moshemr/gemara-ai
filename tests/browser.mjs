@@ -1,4 +1,4 @@
-import { slogan } from '../src/brand.ts'
+import { brand, slogan } from '../src/brand.ts'
 import { chromium } from 'playwright-core'
 import { steps, plain } from '../src/data/megillah/lessons.ts'
 import { existsSync } from 'node:fs'
@@ -53,12 +53,12 @@ try {
   else assert.equal(logo, '/learn/book.svg')
   await page.evaluate(() => document.fonts.ready)
   assert.equal(await text('footer .dedication'), 'לעילוי נשמת יפה בת דבורה ז״ל ורחמים בן ממה ז״ל')
-  assert.equal(await text('.brandName'), 'גמרא ברורה')
+  assert.equal(await text('.brandName'), brand)
   assert.equal(await text('.brand small'), slogan)
   assert.equal((await text('.brand')).split(slogan).length - 1, 1)
-  assert.match(await page.title(), /גמרא ברורה$/)
+  assert.ok((await page.title()).endsWith(brand))
   const description = await el('meta[name="description"]').getAttribute('content')
-  assert.ok(description.includes('גמרא ברורה') && description.includes('מסכת מגילה'))
+  assert.ok(description.includes(brand) && description.includes('מסכת מגילה'))
   assert.equal(description.split(slogan).length - 1, 1)
   console.log('Reading aids and images')
   await el('.word').last().click()

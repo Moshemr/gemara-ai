@@ -72,8 +72,9 @@ export async function mockGoogle() {
   return { callback, outboundService }
 }
 
-export async function migrate(db) {
+export async function migrate(db, through = Infinity) {
   for (const migration of (await readdir('migrations')).filter((name) => name.endsWith('.sql')).sort()) {
+    if (Number.parseInt(migration, 10) > through) continue
     const sql = await readFile('migrations/' + migration, 'utf8')
     for (const statement of sql.split(/;\s*\n(?=(?:--[^\n]*\n|\s)*(?:CREATE|ALTER|$))/gi)) {
       if (statement.trim()) await db.prepare(statement).run()

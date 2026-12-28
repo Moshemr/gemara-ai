@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Bell, Download, LogOut, Trash2, Mail } from 'lucide-react'
 import type { Personal } from '../account/personal.ts'
-import type { Preferences } from '../account/types.ts'
+import { LastSuperAdminError, type Preferences } from '../account/types.ts'
 
 const dayNames = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']
 
@@ -18,8 +18,12 @@ export function AccountSettings({ personal, close }: { personal: Personal; close
     wait(true)
     try {
       await task()
-    } catch {
-      report('הפעולה לא הושלמה. בדקו את החיבור ונסו שוב.')
+    } catch (cause) {
+      report(
+        cause instanceof LastSuperAdminError
+          ? cause.message
+          : 'הפעולה לא הושלמה. בדקו את החיבור ונסו שוב.',
+      )
     } finally {
       wait(false)
     }

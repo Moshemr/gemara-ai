@@ -4,7 +4,7 @@ import { SiteFooter } from '../src/components/SiteFooter.ts'
 import { GoogleMark } from '../src/components/GoogleMark.ts'
 import { support as email, manager } from '../src/siteInfo.ts'
 import { legalDocuments } from './legal.mjs'
-import { brand, dedication, slogan } from '../src/brand.ts'
+import { brand, brandParts, dedication, slogan } from '../src/brand.ts'
 import { origin as website, studyPath } from '../src/urls.ts'
 import { icon, logo, flourish, star, engraving, stars } from './art.mjs'
 
@@ -60,7 +60,7 @@ const features = [
   [
     'phone',
     'במסך הבית',
-    'מוסיפים את גמרא ברורה למסך הבית. אחרי שהדפים נשמרו במכשיר, אפשר ללמוד גם ללא חיבור.',
+    `מוסיפים את ${brand} למסך הבית. אחרי שהדפים נשמרו במכשיר, אפשר ללמוד גם ללא חיבור.`,
   ],
 ]
 const screens = [
@@ -113,7 +113,7 @@ export const documents = {
   contact: [
     'דיווח על טעות',
     `<p>מצאתם טעות במקור, בביאור או בממשק? כתבו ל${manager} בכתובת ${contact}.</p><p>כדי שנוכל לבדוק את הקטע הנכון, כדאי לציין את המסכת, הדף והשלב, לצרף קישור ולכתוב מה דורש תיקון. אין צורך לשלוח הערות אישיות או קובצי גיבוי.</p>
- <a class="button primary" href="mailto:${email}?subject=${encodeURIComponent('דיווח על טעות בגמרא ברורה')}&amp;body=${encodeURIComponent('דף ושלב\n\nקישור לקטע\n\nמה דורש תיקון?\n')}">כתיבת הודעה ${icon('left')}</a>`,
+ <a class="button primary" href="mailto:${email}?subject=${encodeURIComponent('דיווח על טעות ב' + brand)}&amp;body=${encodeURIComponent('דף ושלב\n\nקישור לקטע\n\nמה דורש תיקון?\n')}">כתיבת הודעה ${icon('left')}</a>`,
   ],
 }
 const trialLink = (label = 'נסה שלב אחד', extra = '') =>
@@ -129,7 +129,7 @@ const frame = (id, alt) =>
 const mark = `<span class="identity">${logo}<span>${brand}<small dir="ltr">AI-GEMARA.ORG</small></span></span>`
 const memory = `<p class="dedication">${icon('candle')}${dedication}</p>`
 const show = (id, name, caption) => `<figure>
-<button class="zoom" type="button" aria-label="הגדלת צילום מסך ${name}">${frame(id, name + ' באפליקציית גמרא ברורה')}<span>${icon('expand')}</span></button>
+<button class="zoom" type="button" aria-label="הגדלת צילום מסך ${name}">${frame(id, name + ' באפליקציית ' + brand)}<span>${icon('expand')}</span></button>
 <figcaption><b>${name}</b>${caption}</figcaption></figure>`
 
 const questionData = {
@@ -192,7 +192,7 @@ export function render(id) {
  <div class="wrap heroGrid">
  <div class="intro">
  ${label('לימוד גמרא למתחילים')}
- <h1 id="title">${brand.split(' ')[0]} <em>${brand.split(' ')[1]}${flourish}</em></h1>
+ <h1 id="title">${brandParts[0]} <em>${brandParts[1]}${flourish}</em></h1>
  <p class="tagline">${slogan}</p>
  <p class="lead">מקור מנוקד, ביאור פשוט בעברית<br>והעמקה ברש״י ובתוספות למי שרוצה.</p>
  <div class="actions">${accountEntry}${trialLink('נסה שלב אחד', 'id="firstTrial"')}</div>

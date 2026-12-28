@@ -1,3 +1,4 @@
+import { learning } from '../learning.ts'
 import { useState } from 'react'
 import { dafNumber } from '../data/megillah/folio.ts'
 import { steps, pageName, type Entry } from '../data/megillah/lessons.ts'
@@ -250,7 +251,13 @@ export function Review({
           {revealed ? (
             <p className="rule">{item.answer}</p>
           ) : (
-            <button className="primary" onClick={() => show(true)}>
+            <button
+              className="primary"
+              onClick={() => {
+                learning.action('review_revealed', item.id)
+                show(true)
+              }}
+            >
               גילוי התשובה
             </button>
           )}

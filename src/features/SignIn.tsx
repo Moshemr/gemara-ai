@@ -5,7 +5,7 @@ import {
   ShieldCheck,
   UserRound,
 } from 'lucide-react'
-import { brand, slogan } from '../brand.ts'
+import { brandParts, slogan } from '../brand.ts'
 import { GoogleMark } from '../components/GoogleMark.ts'
 import { origin } from '../urls.ts'
 import { AccountScreen } from './AccountScreen.tsx'
@@ -63,9 +63,7 @@ export function SignIn({ close, guest }: { close: () => void; guest: () => void 
         </div>
         <Emblem />
         <div className="loginName">
-          {brand.split(' ').map((word) => (
-            <span key={word}>{word} </span>
-          ))}
+          <span>{brandParts[0]}</span> <span>{brandParts[1]}</span>
         </div>
         <Divider />
         <p>{slogan}</p>

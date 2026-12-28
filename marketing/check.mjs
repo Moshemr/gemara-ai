@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
+import { brand, slogan } from '../src/brand.ts'
 import { legalPages, legalUpdated } from '../src/siteInfo.ts'
 import { allTargets } from '../src/utils/sharing.ts'
 
@@ -126,7 +127,8 @@ try {
   assert.equal(await el('html').getAttribute('dir'), 'rtl')
   assert.match(await el('html').getAttribute('lang'), /^he(\-|$)/i)
   assert.equal(await el('h1').count(), 1)
-  assert.match((await el('h1').innerText()).replace(/\s/g, ''), /גמראברורה/)
+  assert.equal((await el('h1').textContent()).trim(), brand)
+  assert.equal(await el('.tagline').textContent(), slogan)
   for (const id of ['how', 'features', 'screens', 'timeline', 'faq']) {
     assert.equal(await el('#' + id).count(), 1, '#' + id)
   }
@@ -271,6 +273,9 @@ try {
       const names = await info.locator('main code').allTextContents()
       for (const cookie of ['__Host-gemara-oauth', '__Host-gemara-session', 'negishot_prefs'])
         assert(names.includes(cookie), path + ' documents ' + cookie)
+      assert.match(await info.locator('main #measurement').locator('..').innerText(), /90 (?:יום|הימים)/)
+      if (path === 'cookies') assert.ok(names.includes('gemara.guestActivityAt'))
+      else assert.match(await info.locator('main #management').locator('..').innerText(), /מחברת האישית/)
     }
     if (path === 'contact') {
       assert.ok(await info.locator('main a[href^="mailto:support@ai-gemara.org"]').first().isVisible())

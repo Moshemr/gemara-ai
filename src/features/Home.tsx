@@ -7,7 +7,7 @@ import {
   MessageCircleQuestion,
   Waypoints,
 } from 'lucide-react'
-import { brand, slogan } from '../brand.ts'
+import { brand, brandParts, slogan } from '../brand.ts'
 import { pageName, type Entry } from '../data/megillah/lessons.ts'
 import { completedDafim, totalDafim } from './TractateProgress.tsx'
 import type { Panel } from './Panels.tsx'
@@ -134,7 +134,7 @@ export function Home({
 }) {
   const flags = state.unclear.length + state.tosafotUnclear.length
   const [day, date] = hebrewDate()
-  const [first, second] = brand.split(' ')
+  const [first, second] = brandParts
   return (
     <main id="home" className="homePage" tabIndex={-1}>
       <div className="frontCover">

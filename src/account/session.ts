@@ -7,8 +7,9 @@ import {
   type Change,
   type Progress,
 } from '../utils/state.ts'
+import { learning } from '../learning.ts'
 import { batch, changed, nameOf, preview, progress } from './records.ts'
-import type { Item, Snapshot } from './types.ts'
+import { LastSuperAdminError, type Item, type Snapshot } from './types.ts'
 import type { GuestMerge, Personal } from './personal.ts'
 import { approveGuest, downloadGuest, resumeGuest, savedGuest } from './guest.ts'
 
@@ -278,6 +279,7 @@ export function connect(
       }
       throw new Error(expired)
     }
+    if (result.status === 409 && path === '/api/account') throw new LastSuperAdminError()
     if (result.status === 413) throw new RangeError('Item too large')
     if (!result.ok || closed) throw new Error('לא הצלחנו לשמור בחשבון. נסו שוב.')
     return result
@@ -327,6 +329,7 @@ export function connect(
         if (action) return false
         error = true
       }
+      if (!action) learning.marking(edits)
       queue = nextQueue
       if (queue.length) {
         status = 'שומרים בחשבון…'
@@ -389,6 +392,7 @@ export function connect(
     while (queue.length) {
       const items = batch(queue)
       await receive(await request('/api/progress', 'POST', { items }))
+      learning.synced(items)
       const sent = new Set(items.map((i) => i.id))
       const remaining = queue.filter((i) => !sent.has(i.id))
       saveQueue(remaining)

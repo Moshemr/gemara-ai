@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { learning } from '../learning.ts'
 import type { Credentials, Room, Send, ServerEvent } from './protocol.ts'
 
 // Only an invitation ID goes into the link. Credentials belong to this browser tab.
@@ -84,6 +85,8 @@ export function useRoom(session: Session, inRoom: boolean) {
   useEffect(() => {
     if (!inRoom || !room || status !== 'online') return
     if (!room.ended) {
+      if (!visited.current.size)
+        learning.action(room.host === room.me ? 'chavruta_created' : 'chavruta_joined')
       visited.current.add(room.cursor.step)
       if (room.cursor.tosafot) visited.current.add(room.cursor.tosafot)
     }

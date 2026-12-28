@@ -1,8 +1,19 @@
-// Bump only for a material change to what visitors are being asked to allow.
-// Editorial changes to legalUpdated must not expire an existing decision.
-export const consentVersion = 1
+import { consentVersion } from './consentVersion.ts'
+export { consentVersion }
 export const consentKey = 'gemara.cookieConsent'
 export const noticeKey = 'gemara.cookieNotice'
+export const guestKey = 'gemara.guestActivityAt'
+
+// The same tab can move between the marketing site and the reader. Revoking
+// analytics on either page must also forget when the last guest session ran.
+export function clearGuestActivity() {
+  try {
+    sessionStorage.removeItem(guestKey)
+  } catch {
+    /* no browser storage */
+  }
+}
+
 export type Choices = { analytics: boolean; marketing: boolean }
 export type Decision = Choices & { version: number; decidedAt: string }
 

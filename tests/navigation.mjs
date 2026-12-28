@@ -48,6 +48,11 @@ try {
   }
   await p.setViewportSize({ width: 360, height: 780 })
   await home.click()
+  await el('.dashboardLogo').waitFor()
+  assert.equal(await el('.dashboardLogo .brandName').textContent(), brand)
+  const logo = await el('.dashboardLogo img').boundingBox()
+  const title = await el('.dashboardLogo .brandName').boundingBox()
+  assert.ok(title.x + title.width <= logo.x, 'Mobile logo must not overlap the brand')
   await el('.next').click()
   await p.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).current === '4a.2', storageKey)
   assert.deepEqual((await state()).done, [])

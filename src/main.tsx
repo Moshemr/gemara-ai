@@ -71,6 +71,7 @@ import './styles/account.css'
 import './styles/signIn.css'
 import { useAccount } from './account/useAccount.ts'
 import './styles/footer.css'
+import { useLearning, learning } from './learning.ts'
 import { setupCookieControls } from './cookieControls.ts'
 import './styles/pages.css'
 import './styles/focus.css'
@@ -133,8 +134,15 @@ function useCompact() {
 }
 function App() {
   const guest = useProgress()
-  const { current, enabled, message, loading } = useAccount(portable)
-  const { state, change: update, error } = current ?? guest
+  const { current, enabled, message, loading, learningEnabled } = useAccount(portable)
+  const { state, change: apply, error } = current ?? guest
+  const update: Change = current
+    ? apply
+    : (patch, action) => {
+        const saved = apply(patch, action)
+        if (!action && patch.done?.some((id) => !state.done.includes(id))) learning.guestSession()
+        return saved
+      }
   const [signing, signIn] = useState(false)
 
   const [localHome, showLocalHome] = useState(!portable && location.hash === '#personal')
@@ -496,11 +504,17 @@ function App() {
     if (y !== undefined) window.scrollTo(0, y)
     scrollTarget.current = undefined
   }, [loading, !!pending, inRoom, activePage, dashboard, studyScreen ? id : null])
+  const consent = useLearning(
+    learningEnabled && !loading && !pending && !portable,
+    current?.personal.profile.csrf,
+    studyScreen && study && visited && guide ? id : undefined,
+    !panel && !signing && !sharing && !flow && topic === null,
+  )
   // Consent is shared by guest and personal screens and stays outside the notebook.
   const leaveNotice = useRef<ReturnType<typeof setupCookieControls> | null>(null)
   useEffect(() => {
     if (portable || loading || pending) return
-    if (!leaveNotice.current) leaveNotice.current = setupCookieControls(true)
+    if (!leaveNotice.current) leaveNotice.current = setupCookieControls(true, [consent])
     else leaveNotice.current()
   }, [loading, !!pending, activePage, dashboard, studyScreen ? id : null, focus.active])
   if (loading) return <StudyLoading>פותחים את האזור האישי…</StudyLoading>
@@ -971,7 +985,13 @@ function App() {
         )}
         {page && !inRoom && (
           <SitePage key={page} page={page} back={() => open(null)}>
-            {page === 'more' && <MorePage navigate={navigate} state={state} />}
+            {page === 'more' && (
+              <MorePage
+                navigate={navigate}
+                state={state}
+                canAdmin={current?.personal.profile.canAdmin}
+              />
+            )}
             {page === 'account' && (
               <>
                 <button className="textButton displayLink" onClick={() => open('settings')}>

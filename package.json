@@ -30,6 +30,7 @@
     "check:marketing": "node marketing/check.mjs",
     "verify:marketing": "npm run build:marketing && cd marketing && cf deploy --prebuilt --dry-run",
     "deploy:marketing": "cd marketing && cf deploy --prebuilt",
+    "check:admin": "node tests/admin.mjs",
     "check:account": "node tests/account.mjs"
   },
   "dependencies": {

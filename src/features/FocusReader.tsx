@@ -1,3 +1,4 @@
+import { learning } from '../learning.ts'
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -329,6 +330,7 @@ function FocusedStep({
     showDetail(true)
   }
   function showQuestion(value: Cursor['quiz']) {
+    if (value === 'answer') learning.action('review_revealed', id)
     if (room) room.move({ quiz: value })
     else setQuiz(value)
   }

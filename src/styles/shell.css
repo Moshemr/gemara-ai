@@ -163,8 +163,10 @@ main[hidden] {
 }
 .heroName h1 span {
   display: block;
+  font-size: 0.68em;
+  line-height: 1.15;
+  white-space: nowrap;
   color: #e2bd6a;
-  line-height: 0.9;
   margin-left: 0.12em;
 }
 .heroName p {

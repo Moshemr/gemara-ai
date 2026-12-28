@@ -63,6 +63,9 @@
   display: block;
 }
 .loginName span + span {
+  font-size: 0.72em;
+  line-height: 1.18;
+  white-space: nowrap;
   color: #edc572;
 }
 .brandDivider {

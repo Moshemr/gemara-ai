@@ -32,8 +32,14 @@ export type Preferences = {
   days: number[]
   time: string
 }
+export class LastSuperAdminError extends Error {
+  constructor() {
+    super('אי אפשר למחוק את החשבון של מנהל־העל האחרון במערכת.')
+  }
+}
 export type Snapshot = {
   userId: string
+  canAdmin?: boolean
   email: string
   avatarUrl: string | null
   csrf: string

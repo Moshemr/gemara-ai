@@ -1,5 +1,6 @@
 import type { Item, Note, Preferences, Snapshot } from '../src/account/types.ts'
 import { parentSteps, turnCounts } from './catalog.ts'
+import { exportLearning } from './learning.ts'
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const object = (v: unknown): v is Record<string, unknown> =>
@@ -238,7 +239,12 @@ async function snapshot(
     settings,
     items: data.results.map(decode),
   }
-  if (!exporting) return Response.json({ ...common, csrf } satisfies Snapshot)
+  if (!exporting)
+    return Response.json({
+      ...common,
+      canAdmin: p.role === 'admin' || p.role === 'super_admin',
+      csrf,
+    } satisfies Snapshot)
   return Response.json(
     {
       ...common,
@@ -249,6 +255,7 @@ async function snapshot(
       consents: consents.results,
       auditLog: log.results,
       sessions: sessions.results,
+      ...(await exportLearning(db, user)),
     },
     { headers: { 'Content-Disposition': 'attachment; filename="gemara-account.json"' } },
   )
@@ -326,7 +333,12 @@ export async function account(
   }
   if (route === 'GET /api/export') return snapshot(db, userId, csrf, [], true)
   if (route === 'DELETE /api/account') {
-    await db.prepare('DELETE FROM users WHERE id = ?').bind(userId).run()
+    try {
+      await db.prepare('DELETE FROM users WHERE id = ?').bind(userId).run()
+    } catch (cause) {
+      if (cause instanceof Error && cause.message.includes('last super admin')) return error(409)
+      throw cause
+    }
     return empty()
   }
   if (url.pathname === '/api/notes') return notes(request, url, db, userId, csrf)

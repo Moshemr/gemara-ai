@@ -8,6 +8,7 @@ export function useAccount(portable: boolean) {
   const [loading, wait] = useState(() => !portable && callback())
   const [current, set] = useState<AccountState>()
   const [enabled, enable] = useState(false)
+  const [learningEnabled, track] = useState(false)
   const [message, report] = useState(() => {
     if (location.hash === '#account=expired') return 'החיבור לחשבון הסתיים. התחברו שוב להמשך הסנכרון.'
     if (location.hash === '#account=error') return failed
@@ -22,6 +23,7 @@ export function useAccount(portable: boolean) {
       if (stop || disposed || pending) return
       const login = callback()
       pending = true
+      track(false)
       try {
         if (!navigator.onLine) throw new Error()
         const signal = AbortSignal.timeout(12000)
@@ -30,11 +32,12 @@ export function useAccount(portable: boolean) {
           signal,
         })
         if (!response.ok) throw new Error()
-        const { enabled, profile, mailAvailable } = await response.json()
+        const { enabled, profile, mailAvailable, learningEnabled } = await response.json()
         if (disposed) return
         enable(!!enabled)
         if (!profile) {
           if (login) report(failed)
+          else track(enabled === true && learningEnabled === true)
           return
         }
         // A stalled module download should not trap the callback on a spinner.
@@ -45,6 +48,7 @@ export function useAccount(portable: boolean) {
         ])
         if (disposed || stop || signal.aborted) return
         stop = connect(profile, mailAvailable, set)
+        track(learningEnabled === true && !!profile.csrf)
         report('')
       } catch {
         if (login && !disposed)
@@ -84,5 +88,5 @@ export function useAccount(portable: boolean) {
       window.removeEventListener('online', start)
     }
   }, [portable])
-  return { current, enabled, message, loading }
+  return { current, enabled, message, loading, learningEnabled }
 }
