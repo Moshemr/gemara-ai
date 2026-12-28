@@ -78,7 +78,7 @@ try {
 
   async function layout() {
     assert.ok(
-      await el('dialog[open],.selectionList,.selectionTabs').evaluateAll((nodes) =>
+      await el('dialog[open],.sitePage,.selectionList,.selectionTabs').evaluateAll((nodes) =>
         nodes.every((n) => n.scrollWidth <= n.clientWidth + 1),
       ),
     )
@@ -184,12 +184,16 @@ try {
   await preview(all)
   assert.equal(expected(all).length, 77)
   await download(all)
-  await page.keyboard.press('Escape')
-  await el('dialog[open]').waitFor({ state: 'hidden' })
+  await click('חזרה')
+  await el('main[data-page=print]').waitFor({ state: 'hidden' })
   assert.equal(await stored(), before)
 
   // The print link should work both from the reader and on first load.
   await page.goto(new URL('#print', url).href)
+  await el('main.sitePage .selectionList').waitFor()
+  assert.equal(new URL(page.url()).hash, '#/print')
+  assert.equal(await el('dialog[open]').count(), 0)
+  await layout()
   await checks.nth(1).check()
   await checks.nth(9).check()
   // Failure of the second source must preserve the entire selection for retry.
@@ -197,9 +201,9 @@ try {
   await confirm.click()
   await el('.printError button').click()
   await download([5, 38])
-  await page.keyboard.press('Escape')
-  await el('dialog[open]').waitFor({ state: 'hidden' })
-  assert.equal(new URL(page.url()).hash, '')
+  await click('חזרה')
+  await el('.reader').waitFor()
+  assert.equal(new URL(page.url()).hash, '#study')
   await page.goto(new URL('/s/megillah/step/5b-2/#print', url).href)
   await checks.first().waitFor()
   assert.ok(await confirm.isDisabled())
@@ -257,7 +261,8 @@ try {
       )
       return [previewPath(entry), ...comments.map((item) => insertPath(kind, item))]
     })
-    assert.ok(await el('dialog[open]').evaluate((d) => d.scrollWidth <= d.clientWidth + 1))
+    assert.equal(await el('dialog[open]').count(), 0)
+    assert.ok(await el('main[data-page=print]').evaluate((d) => d.scrollWidth <= d.clientWidth + 1))
     for (const [i, path] of paths.entries()) {
       if (i) await click('העמוד הבא בתצוגה')
       assert.deepEqual((await el('.printCount').textContent()).match(/\d+/g).map(Number), [
@@ -305,8 +310,8 @@ try {
   await preview([16])
   assert.ok(await level.isHidden())
   assert.ok(await mode.isHidden())
-  await page.keyboard.press('Escape')
-  await el('dialog[open]').waitFor({ state: 'hidden' })
+  await click('חזרה')
+  await el('main[data-page=print]').waitFor({ state: 'hidden' })
   assert.equal(await stored(), before)
   assert.deepEqual(errors, [])
   console.log(

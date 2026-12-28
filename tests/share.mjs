@@ -124,11 +124,11 @@ try {
   await el('.reader').waitFor()
   assert.equal(await source(), targetFor('page', cross.entry).entry.text)
   await page.goto(site + targetFor('daf', cross.entry).path)
-  await el('dialog .listRow').first().waitFor()
-  assert.equal(await el('dialog .listRow').count(), 9)
-  await page.locator('dialog').getByRole('button', { name: 'דף ה׳', exact: true }).click()
-  assert.equal(await el('dialog .listRow').count(), 12)
-  await el('dialog .shareButton').click()
+  await el('main.sitePage .listRow').first().waitFor()
+  assert.equal(await el('main.sitePage .listRow').count(), 9)
+  await el('main.sitePage').getByRole('button', { name: 'דף ה׳', exact: true }).click()
+  assert.equal(await el('main.sitePage .listRow').count(), 12)
+  await el('main.sitePage .shareButton').click()
   await el('.shareSample img').waitFor()
   assert.ok(
     decodeURIComponent(await el('.sendWhatsApp').getAttribute('href')).endsWith('/s/megillah/daf/5/'),

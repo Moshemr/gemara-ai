@@ -108,7 +108,8 @@ try {
   ]) {
     await click('הגדרות תצוגה')
     await click(name)
-    await close()
+    await click('חזרה')
+    await el('.reader').waitFor()
     await page.reload()
     await el('.reader').waitFor()
     assert.equal(await el('.app').getAttribute('data-mode'), mode)

@@ -16,6 +16,10 @@ try {
   const el = (sel) => page.locator(sel)
   const btn = (name) => page.getByRole('button', { name, exact: true })
   const close = () => page.keyboard.press('Escape')
+  const backToStudy = async () => {
+    await btn('חזרה').click()
+    await el('.reader').waitFor()
+  }
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('gemara-haya.megillah.v1')))
   await page.goto(url)
   await page.locator('.continueStudy').click()
@@ -27,21 +31,23 @@ try {
   assert.ok((await el('meta[name=description]').getAttribute('content')).includes(slogan))
   for (const width of [320, 360, 375, 390, 414, 791, 945, 1024, 1061, 1101, 1241, 1280, 1440]) {
     await page.setViewportSize({ width, height: 760 })
+    await el(width <= 790 ? '.bottomNav' : '.dashboardSide').waitFor()
+    await page.evaluate(() => document.fonts.ready)
     const overflow = await el('.top,body,.brand,.studyReview,.card,.dedication,.controls').evaluateAll(
       (nodes) => nodes.filter((x) => x.scrollWidth > x.clientWidth + 2).map((x) => x.className),
     )
     assert.deepEqual(overflow, [], width + 'px header layout')
-    assert.ok(await el('.dedication').evaluate((n) => n.clientHeight <= 38))
+    const height = await el('.dedication').evaluate((n) => n.clientHeight)
+    assert.ok(height <= 38, 'Dedication at ' + width + 'px is ' + height + 'px tall')
   }
   await page.setViewportSize({ width: 320, height: 760 })
   const map = async (count) => {
-    await btn('תפריט').click()
-    await btn('מפת המסכת').click()
+    await btn('מפה').click()
     await el('.studyTotals').waitFor()
     assert.deepEqual(await el('.studyTotals b').allTextContents(), ['0 מתוך 74', count + ' מתוך 20'])
     await btn('דף ה׳').click()
     assert.equal(await el('.studyTotals b').last().textContent(), count + ' מתוך 20')
-    await close()
+    await backToStudy()
   }
   await map(0)
   await btn('תוספות').click()
@@ -74,10 +80,10 @@ try {
         summary.open,
       ])
     }
-    assert.ok(await el('dialog').evaluate((d) => d.scrollWidth <= d.clientWidth + 1))
+    assert.ok(await el('main.sitePage').evaluate((d) => d.scrollWidth <= d.clientWidth + 1))
     await btn('חזרה לתוצאות').click()
   }
-  await close()
+  await backToStudy()
   assert.deepEqual(await stored(), before)
   await el('.printOpen').click()
   await el('.printCustom').click()
@@ -108,7 +114,7 @@ try {
   await mode.selectOption('summary')
   await el('.selectionConfirm').click()
   assert.equal(await el('.printCount').textContent(), 'עמוד 1 מתוך 90')
-  await close()
+  await backToStudy()
   assert.deepEqual(await stored(), before)
   assert.deepEqual(errors, [])
   console.log('Checked compact branding, both map counts, all 23 summaries, custom options and zoom')

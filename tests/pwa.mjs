@@ -163,6 +163,24 @@ try {
   await page.reload()
   await done.waitFor()
   assert.deepEqual(await state(), before)
+
+  // Offline reloads must also render the routed tools, including pre-migration bookmarks.
+  for (const [bookmark, route, selector] of [
+    ['#notes', '#/notes', 'input[aria-label="חיפוש בהערות"]'],
+    ['#map', '#/map', '.dafCell'],
+    ['#/tools', '#/tools', '.backup'],
+  ]) {
+    await page.goto('/learn/' + bookmark)
+    await page.reload()
+    await page
+      .locator('main.sitePage ' + selector)
+      .first()
+      .waitFor()
+    assert.equal(new URL(page.url()).hash, route)
+    assert.equal(await page.locator('dialog[open]').count(), 0)
+    assert.deepEqual(await state(), before)
+  }
+
   await page.goto('/s/megillah/page/5a/')
   await done.waitFor()
   assert.equal(
@@ -183,7 +201,7 @@ try {
   )
   for (const { src } of installIcons)
     assert(cached.includes(new URL(src, manifestUrl).href), 'Missing offline icon: ' + src)
-  console.log('Offline home, lesson, Tosafot, study marks and shared deep link OK')
+  console.log('Offline home, lesson, Tosafot, study marks, pages, old bookmarks and shared deep link OK')
 
   await context.setOffline(false)
   // Simulate the hashed reader a home tab from an earlier build has yet to import.

@@ -15,11 +15,16 @@ const browser = await chromium.launch({
 const secret = 'PRIVATE_NOTE_320'
 const errors = []
 const outbound = []
+const sockets = new WeakMap()
 async function device(width) {
   const page = await browser.newPage({ viewport: { width, height: 780 }, reducedMotion: 'reduce' })
   page.setDefaultTimeout(15000)
   page.on('pageerror', (e) => errors.push(e.message))
-  page.on('websocket', (ws) => ws.on('framesent', ({ payload }) => outbound.push(String(payload))))
+  page.on('websocket', (ws) => {
+    if (!ws.url().includes('/api/rooms/')) return
+    sockets.set(page, (sockets.get(page) ?? 0) + 1)
+    ws.on('framesent', ({ payload }) => outbound.push(String(payload)))
+  })
   return page
 }
 const role = (p, name) => p.getByRole('button', { name, exact: true })
@@ -35,8 +40,17 @@ async function layout(p) {
       nodes.filter((n) => n.scrollWidth > n.clientWidth + 1).map((n) => n.className || n.tagName),
     )
   assert.deepEqual(bad, [])
-  if (await p.locator('.roomStudyBar').count())
-    assert((await p.locator('.roomStudyBar').boundingBox()).height <= 72)
+  if (await p.locator('.roomStudyBar').count()) {
+    const controls = await p.locator('.roomStudyBar').boundingBox()
+    assert(controls.height <= 72)
+    if (p.viewportSize().width <= 790) {
+      const nav = await p.locator('.bottomNav').boundingBox()
+      assert(controls.y + controls.height <= nav.y + 1, 'Room controls must not cover navigation')
+    } else {
+      const sidebar = await p.locator('.dashboardSide').boundingBox()
+      assert(controls.x + controls.width <= sidebar.x + 1, 'Room controls must not cover the sidebar')
+    }
+  }
 }
 async function name(p, n) {
   await p.locator('#hv-name').fill(n)
@@ -65,8 +79,7 @@ try {
     first = await device(320),
     second = await device(1240)
   await host.goto(base)
-  await click(host, 'תפריט')
-  await click(host.getByRole('dialog'), 'חברותא')
+  await click(host.locator('.bottomNav'), 'חברותא')
   await ready(host, '.hvForm')
   await layout(host)
   await name(host, 'משה')
@@ -77,6 +90,12 @@ try {
   await layout(host)
   const scanned = await scanInvite(invite)
   assert.equal(scanned, url)
+  await click(invite, 'ללימוד בחדר')
+  await click(host, 'יציאה מהחדר')
+  await role(host, 'סיום השיעור לכולם').waitFor()
+  assert.equal(await host.getByRole('radio').count(), 0)
+  await click(host, 'חזרה לחדר')
+  await click(host, 'הזמנת חברים')
   await first.goto(base)
   await first.locator('.continueStudy').click()
   await ready(first, '.reader')
@@ -105,9 +124,11 @@ try {
   const before = await saved(first)
   const code = inviteCode.trim()
   assert.match(code, /^\d{8}$/)
-  await second.goto(base)
-  await click(second, 'כלי עזר')
-  await click(second.getByRole('dialog'), 'חברותא')
+  await second.goto(base + '#personal')
+  await click(second.locator('.dashboardSide'), 'חברותא')
+  await ready(second, '.hvForm')
+  await ready(second, '.dashboardSide [aria-current="page"]:has-text("חברותא")')
+  await layout(second)
   await click(second, 'הצטרפות בקוד')
   await second.locator('#hv-code').fill(code)
   await name(second, 'יעל')
@@ -127,10 +148,38 @@ try {
   assert.equal(await second.locator('.roomFlag b').count(), 0)
   await host.locator('.questionBox > button').click()
   await first.locator('.roomDraft').fill(secret)
+  const firstSocketCount = sockets.get(first)
+  assert(firstSocketCount > 0)
+  await click(first.locator('.bottomNav'), 'מחברת')
+  await ready(first, '.sitePage[data-page="notes"]')
+  const active = first.locator('.activeRoomBar')
+  await active.getByText('חברותא פעילה').waitFor()
+  const strip = await active.boundingBox()
+  const nav = await first.locator('.bottomNav').boundingBox()
+  assert(strip.y + strip.height <= nav.y + 1, 'Active room indicator must sit above navigation')
+  assert.equal(await first.locator('dialog[open]').count(), 0)
+  await first.goBack()
+  await ready(first, '.roomDraft')
+  await first.goForward()
+  await click(active, 'חזרה לחדר')
+  await ready(first, '.roomDraft')
+  assert.equal(await first.locator('.roomDraft').inputValue(), secret)
+  assert.equal(
+    sockets.get(first),
+    firstSocketCount,
+    'Internal navigation should not reconnect the room socket',
+  )
+  await click(second.locator('.dashboardSide'), 'מושגי יסוד')
+  await ready(second, '.sitePage[data-page="concepts"]')
+  await second.reload()
+  await ready(second, '.sitePage[data-page="concepts"]')
+  await second.locator('.activeRoomBar').getByText('חברותא פעילה').waitFor()
   await first.locator('.roomReady').click()
   await ready(host, '.roomCounts strong:text-is("1 מתוך 2")')
   await click(host, 'גילוי התשובה')
+  await click(second.locator('.activeRoomBar'), 'חזרה לחדר')
   await ready(second, '.roomAnswer')
+  assert.equal(new URL(second.url()).hash, new URL(url).hash)
   assert.equal(await second.locator('.roomDraft').inputValue(), '')
   assert(!outbound.some((s) => s.includes(secret)))
   await first.locator('.roomFollow').click()
@@ -179,8 +228,32 @@ try {
   await role(host, 'סיום השיעור').waitFor()
   await role(second, 'סיום השיעור').waitFor({ state: 'detached' })
   console.log('Verified locking, rejection, automatic succession, reconnect and manual transfer')
-  await click(host, 'סיום השיעור')
-  await click(host, 'סיום והצגת סיכום')
+  await click(host, 'יציאה מהחדר')
+  const handover = host.locator('.hvHandover')
+  await handover.getByText('אתה מנחה את החדר').waitFor()
+  const transfer = role(handover, 'העברת הנחיה ויציאה')
+  assert(await transfer.isDisabled(), 'Never preselect the new host')
+  await click(handover, 'ביטול')
+  await role(host, 'סיום השיעור').waitFor()
+  await click(host, 'יציאה מהחדר')
+  await handover.getByRole('radio', { name: /יעל/ }).check()
+  await transfer.click()
+  await ready(host, '.continueStudy, .reader')
+  await role(second, 'סיום השיעור').waitFor()
+  assert.equal(await host.locator('.activeRoomBar, .hvApp').count(), 0)
+  assert.equal(
+    await host.evaluate(
+      (hash) => sessionStorage.getItem('havruta.' + hash),
+      new URL(url).hash.split('=')[1],
+    ),
+    null,
+  )
+  assert(
+    outbound.findLastIndex((cmd) => cmd.includes('"type":"leave"')) >
+      outbound.findLastIndex((cmd) => cmd.includes('"type":"transfer"')),
+  )
+  await click(second, 'סיום השיעור')
+  await click(second, 'סיום והצגת סיכום')
   await ready(first, '.roomRecap')
   await layout(first)
   assert.deepEqual(
@@ -201,10 +274,10 @@ try {
   await click(first, 'סימון הבחירה כנלמדת')
   await first.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).done.length === 1, storageKey)
   assert.deepEqual(await saved(first), { ...before, done: ['4a.1'], tosafotDone: ['4a.1.1'] })
-  for (const page of [first, host, second]) {
+  for (const page of [first, second]) {
     await ready(page, '.roomRecap')
     await click(page, 'חזרה ללימוד האישי')
-    await ready(page, '.reader, .continueStudy')
+    await ready(page, '.reader:visible, .continueStudy, .dashboardHome')
     assert.equal(new URL(page.url()).pathname, '/learn/')
   }
   assert.equal((await saved(first)).current, '5b.3')

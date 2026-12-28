@@ -43,6 +43,7 @@ const layers = [
 
 type StudyProps = {
   room: Room
+  visible: boolean
   send: Send
   compact: boolean
   online: boolean
@@ -314,7 +315,7 @@ export function PlacePicker({
   )
 }
 
-export function Study({ room, send, compact, online, state, finish }: StudyProps) {
+export function Study({ room, send, compact, online, state, finish, visible }: StudyProps) {
   const host = room.host === room.me
   const [paused, pause] = useState<Cursor>()
   const following = !host && !paused
@@ -329,13 +330,19 @@ export function Study({ room, send, compact, online, state, finish }: StudyProps
   const [picker, pick] = useState(false)
   // Never pass a quiz draft to send(), the personal notebook or a URL.
   const [drafts, setDrafts] = useState<Record<string, string>>({})
-  const speech = useReading(entry, cursor, send, host && online)
+  const speech = useReading(entry, cursor, send, host && online && visible)
   const study = useRef<HTMLDivElement>(null)
   const previous = useRef<Cursor | null>(null)
   useEffect(() => {
     if (host) pause(undefined)
   }, [host])
   useLayoutEffect(() => {
+    if (!visible) {
+      showTopic(undefined)
+      showSources(false)
+      pick(false)
+      return
+    }
     const last = previous.current?.step === cursor.step ? previous.current : atStep(cursor.step)
     if (previous.current?.step !== cursor.step) {
       showTopic(undefined)
@@ -352,7 +359,11 @@ export function Study({ room, send, compact, online, state, finish }: StudyProps
       else if (cursor.tab === 'visual' && !compact) reveal('.visual')
       else reveal('.tabs', 'start')
     } else if (last.turn !== cursor.turn) reveal('.speech[data-active="true"]')
-  }, [cursor, compact])
+  }, [cursor, compact, visible])
+
+  // Keep private answers and the independent cursor in memory, without
+  // mounting dialogs, media or a second reader underneath another page.
+  if (!visible) return null
 
   function move(patch: Partial<Cursor>) {
     if (locked) return

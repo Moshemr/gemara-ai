@@ -669,30 +669,6 @@ main[hidden] {
   }
 }
 
-/* The permanent dock also lives inside full-screen native dialogs. */
-.sideDrawer[open] {
-  margin: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  background: transparent;
-  border-radius: 0;
-}
-.sideDrawer::backdrop {
-  background: none;
-}
-.sideDrawer aside {
-  padding-bottom: calc(var(--safe) + 18px);
-  overscroll-behavior: contain;
-}
-.sideDrawer nav button {
-  min-height: 48px;
-}
-.app .drawerClose {
-  width: 48px;
-  height: 48px;
-}
 .app button:active {
   filter: brightness(0.94);
 }
@@ -834,43 +810,6 @@ main[hidden] {
     width: 23px;
     border-radius: 2px;
     background: #a47729;
-  }
-  .appPanel[open] {
-    width: 100%;
-    height: 100dvh;
-    max-height: 100dvh;
-    max-width: 100%;
-    border-radius: 0;
-    margin: 0;
-    background: var(--paper);
-    padding-bottom: var(--dock);
-    overscroll-behavior: contain;
-  }
-  .appPanel .modalShell {
-    min-height: 100%;
-  }
-  .appPanel .modalHeader {
-    padding-block-start: max(12px, env(safe-area-inset-top));
-  }
-  .appPanel .modalBody {
-    padding-block-end: 32px;
-  }
-  .appPanel .modalHeader button {
-    min-height: 48px;
-    min-width: 48px;
-  }
-  .appPanel[aria-label='ציר הזמן'] .bottomNav {
-    background: var(--navy-900);
-    border-color: #cfad667a;
-  }
-  .appPanel[aria-label='ציר הזמן'] .bottomNav button {
-    color: #f1e4c4;
-  }
-  .appPanel[aria-label='ציר הזמן'] .bottomNav button[aria-current] svg {
-    color: var(--gold-300);
-  }
-  .appPanel[aria-label='ציר הזמן'] .bottomNav button[aria-current]::after {
-    background: var(--gold-300);
   }
   .studyApp #study {
     margin-bottom: 66px;

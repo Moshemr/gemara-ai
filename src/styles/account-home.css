@@ -1,5 +1,4 @@
 .homeApp:has(.dashboardHome) {
-  --dashboard-side: 0px;
   --dash-border: #dfd2b8;
   --dash-accent: #8d6724;
   --dash-muted: #546175;
@@ -7,7 +6,6 @@
   background: linear-gradient(116deg, #f9f3e7, #fffcf4 56%, #f9f3e8);
 }
 .dashboardHome {
-  margin-inline-start: var(--dashboard-side);
   padding: 0 clamp(10px, 3.9vw, 20px);
   overflow-wrap: anywhere;
   line-height: 1.5;
@@ -406,13 +404,10 @@
   }
 }
 @media (min-width: 791px) {
-  .homeApp:has(.dashboardHome) {
-    --dashboard-side: clamp(200px, 19.3vw, 280px);
-  }
   .dashboardSide {
     display: flex;
     flex-direction: column;
-    width: var(--dashboard-side);
+    width: var(--rail);
     position: fixed;
     inset-block: 0;
     inset-inline-start: 0;
@@ -477,16 +472,6 @@
     border-radius: 5px;
     width: 4px;
     background: #efc675;
-  }
-  .dashboardSide nav button:nth-child(7) {
-    margin-top: clamp(14px, 3.5vh, 33px);
-  }
-  .dashboardSide nav button:nth-child(7)::before {
-    content: '';
-    position: absolute;
-    inset: calc(-1 * clamp(7px, 1.9vh, 18px)) 14px auto;
-    background: #edc98440;
-    height: 1px;
   }
   .dashboardSide .lucide {
     width: 22px;

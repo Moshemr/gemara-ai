@@ -62,8 +62,12 @@ test('Consent is address-specific, Sender requires confirmation and reminders re
   assert.equal(messages.length, 1)
   assert.equal(sender.length, 0)
   const token = messages[0].text.match(/confirm\.([a-f0-9-]+)/)[1]
+  // The confirmation is issued on the simulated Saturday and expires after 24 hours.
+  // Validate it on the same clock, regardless of when CI runs.
+  const clock = t.mock.method(Date, 'now', () => sunday - 3600000)
   assert.equal((await action('confirm', token)).status, 204)
   assert.equal((await action('confirm', token)).status, 400)
+  clock.mock.restore()
   assert.equal(await db.prepare("SELECT COUNT(*) AS n FROM consents WHERE source='email'").first('n'), 1)
   await processMail(env, sunday)
   await processMail(env, sunday)

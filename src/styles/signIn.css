@@ -211,10 +211,6 @@
   outline: 1px solid #d4ae688c;
   outline-offset: -4px;
 }
-.homeApp:has(.dashboardHome) footer.siteFooter {
-  margin-inline-start: var(--dashboard-side);
-  width: calc(100% - var(--dashboard-side));
-}
 @media (max-width: 380px) {
   .dashboardLogo small {
     font-size: 0.65rem;

@@ -1,3 +1,4 @@
+import { pageHash } from '../navigation.ts'
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   BookOpenText,
@@ -171,9 +172,10 @@ function listen(onChange: () => void) {
   }
 }
 export function followPanel(panel: 'timeline' | 'concepts', name: string) {
-  const hash = '#' + panel + (name ? '/' + encodeURIComponent(name) : '')
+  const hash = pageHash(panel, name)
   if (location.hash === hash) return
-  history.pushState(history.state, '', hash)
+  history.replaceState({ ...history.state, y: scrollY }, '')
+  history.pushState({ ...history.state, fromSite: true, y: 0 }, '', hash)
   window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }))
 }
 export function usePanelTarget(panel: 'timeline' | 'concepts') {
@@ -182,7 +184,7 @@ export function usePanelTarget(panel: 'timeline' | 'concepts') {
     () => location.hash,
     () => '',
   )
-  const prefix = '#' + panel + '/'
+  const prefix = pageHash(panel) + '/'
   if (!hash.startsWith(prefix)) return ''
   try {
     return decodeURIComponent(hash.slice(prefix.length))
@@ -328,7 +330,7 @@ export function Timeline({
                       </a>
                     ) : (
                       <a
-                        href={'#concepts/' + encodeURIComponent(term)}
+                        href={pageHash('concepts', term)}
                         onClick={(e) => {
                           e.preventDefault()
                           followPanel('concepts', term)
