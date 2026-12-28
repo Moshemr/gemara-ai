@@ -18,8 +18,6 @@ export type FocusPlace = {
   step: string
   turn: number
   anchor: number
-  detail: boolean
-  layer: string
   anchors: Record<string, number>
 }
 

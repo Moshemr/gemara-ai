@@ -20,13 +20,14 @@ import {
   SquarePen,
   Star,
   Volume2,
-  X,
   BookOpen,
   ScrollText,
 } from 'lucide-react'
 import { guideFor, turnKinds } from '../data/megillah/dialogue.ts'
 import { sourceParts, commentaryParts } from '../data/megillah/focusBreaks.ts'
-import { steps, pageName, plain, type Entry } from '../data/megillah/lessons.ts'
+import { focusPhrases } from '../data/megillah/focusPhrases.ts'
+import { FocusFlow, indexBlocks } from './FocusFlow.tsx'
+import { steps, pageName, type Entry } from '../data/megillah/lessons.ts'
 import { lessonSummaries, dafPoints } from '../data/megillah/summaries.ts'
 import { tosafotFor, type Tosafot } from '../data/megillah/tosafot.ts'
 import type { Cursor } from '../room/protocol.ts'
@@ -81,7 +82,12 @@ function sentences(text: string) {
   return text.split(/(?<=[.!?])\s+/u)
 }
 
-type Line = { title?: string; text: string; original?: boolean }
+type Line = {
+  title?: string
+  text: string
+  original?: boolean
+  kind?: 'question' | 'answer' | 'controls' | 'draft' | 'hint'
+}
 function paragraphs(entry: Entry, tab: number, t?: Tosafot): Line[] {
   const body = (text: string, title?: string) =>
     sentences(text).map((text, i) => ({ text, title: i === 0 ? title : undefined }))
@@ -143,8 +149,19 @@ function FocusedStep({
   const last = index === lesson.steps.length - 1
   const daf = entry.ref.split('.')[0].slice(0, -1)
   const endDaf = next?.ref.split('.')[0].slice(0, -1) !== daf
-  const { turns } = useMemo(() => guideFor(entry), [entry])
-  const parts = useMemo(() => sourceParts(entry), [entry])
+  const summaryData = lessonSummaries[lesson.steps[0].id]
+  const hasSource = !!entry.text.trim()
+  const turns = useMemo(
+    () => (hasSource ? guideFor(entry).turns : [{ speaker: 'הקשר הסוגיה', kind: 'inquiry' as const }]),
+    [entry, hasSource],
+  )
+  const parts = useMemo(() => {
+    const units = hasSource
+      ? sourceParts(entry)
+      : [{ text: summaryData.question || lesson.title, turn: 0, continuation: false }]
+    return indexBlocks(units, (part) => (hasSource ? focusPhrases(entry, part) : part.text.split(' ')))
+  }, [entry, hasSource, lesson, summaryData])
+  const turnStart = (turn: number) => parts.find((p) => p.block.turn === turn)?.start ?? 0
   const items = useMemo(() => tosafotFor(id), [id])
   const [selected, setComment] = useState(initialTosafot)
   const comment =
@@ -161,7 +178,10 @@ function FocusedStep({
   const chosen = room ? layers.findIndex((layer) => layer === room.cursor.tab) : localTab
   const tab = available.includes(chosen) ? chosen : 0
   const key = tab === 2 ? comment.id : String(tab)
-  const lines = useMemo(() => paragraphs(entry, tab, comment), [entry, tab, comment])
+  const lines = useMemo(() => {
+    const body = paragraphs(entry, tab, comment).filter((line) => line.text.trim())
+    return body.length ? body : [{ title: 'הקשר הסוגיה', text: summaryData.conclusion || lesson.title }]
+  }, [entry, tab, comment, lesson, summaryData])
   const [resume] = useState(() => {
     const saved = place.current
     return saved?.step === id && saved.scope === scope && saved.turn === active ? saved : null
@@ -203,47 +223,36 @@ function FocusedStep({
   }
   const audio = useSourceAudio(entry, !room)
   const speech = room ? room.audio : audio
-  const [anchor, locate] = useState(
-    () =>
-      resume?.anchor ??
-      Math.max(
-        0,
-        parts.findIndex((t) => t.turn === active),
-      ),
-  )
-  const [detail, showDetail] = useState(resume?.layer === key && resume.detail)
+  const [anchor, locate] = useState(() => resume?.anchor ?? turnStart(active))
   useLayoutEffect(() => {
-    if (reading) place.current = { scope, step: id, turn: active, anchor, detail, layer: key, anchors }
-  }, [reading, place, scope, id, active, anchor, detail, key, anchors])
+    if (reading) place.current = { scope, step: id, turn: active, anchor, anchors }
+  }, [reading, place, scope, id, active, anchor, anchors])
   const [layout, arrange] = useState(initialLayout)
   const stage = useRef<HTMLDivElement>(null)
   const touch = useRef<{ x: number; y: number; gloss: boolean } | null>(null)
   const seenTurn = useRef(active)
-  const sourcePage = pageOf(layout.source, reading ? anchor : extra)
-  const notePage = pageOf(layout.notes, noteAnchor)
-  const separate = reading && layout.separate
-  const detailOnly = separate && detail
-  // The main button also traverses overflow in the default explanation.
-  // Optional commentary has a local pager and never advances a study step.
+  const sourcePage = pageOf(layout.source, anchor)
+  const notePage = pageOf(layout.notes, reading ? noteAnchor : extra)
   const lastSource = layout.source.length - 1
-  const extraExplanation = reading && tab === 0 && !separate
-  const current = detailOnly
-    ? layout.source.length + notePage
-    : sourcePage + (extraExplanation && sourcePage === lastSource ? notePage : 0)
-  const total =
-    layout.source.length +
-    (separate ? layout.notes.length : extraExplanation ? layout.notes.length - 1 : 0)
+  // Both panels are always present. The main action finishes the source
+  // and its explanation, while optional layers can be paged independently.
+  const current = !reading
+    ? notePage
+    : sourcePage + (tab === 0 && sourcePage === lastSource ? notePage : 0)
+  const total = (!reading ? 0 : lastSource) + (!reading || tab === 0 ? layout.notes.length : 1)
   const more = current < total - 1
-  const first = layout.source[sourcePage]
-  const until = layout.source[sourcePage + 1] ?? Infinity
-  const visible = (i: number) => i >= first && i < until
-  const turnIndex = parts[anchor]?.turn ?? active
+  const turnIndex =
+    parts[
+      pageOf(
+        parts.map((p) => p.start),
+        anchor,
+      )
+    ]?.block.turn ?? active
   const canBack = current > 0 || (!locked && (!reading || pos > 0))
   const finished = summary && !next && !more
   const canNext = more || (!locked && (!finished || !!room?.host))
   const partLabel = total > 1 ? 'חלק ' + (current + 1) + ' מתוך ' + total : ''
   const stepLabel = 'שלב ' + (index + 1) + ' מתוך ' + lesson.steps.length
-  const summaryData = lessonSummaries[lesson.steps[0].id]
   const complete = lesson.steps.filter((s) => (room?.visited ?? state.done).includes(s.id)).length
   const [draftOpen, openDraft] = useState(false)
   // Navigation can remove the focused word or control, e.g. when starting a
@@ -256,20 +265,13 @@ function FocusedStep({
     // Remote moves target a semantic turn. Local page changes never call move.
     if (active !== seenTurn.current) {
       seenTurn.current = active
-      locate(
-        Math.max(
-          0,
-          parts.findIndex((p) => p.turn === active),
-        ),
-      )
-      showDetail(false)
+      locate(turnStart(active))
     }
   }, [active, parts])
   useLayoutEffect(() => {
     if (room) {
       expand(room.cursor.tab === 'visual')
       end(false)
-      showDetail(false)
     }
   }, [room?.cursor.tab, room?.cursor.turn, room?.cursor.quiz, room?.locked])
   useLayoutEffect(() => {
@@ -282,13 +284,14 @@ function FocusedStep({
     let live = true
     function measure() {
       if (!live || !el.clientHeight) return
-      const size = measureReader(el, reading && !folded, tab !== 0)
+      const size = measureReader(el, !folded)
       if (size.aside && room?.cursor.tab !== 'visual') expand(false)
       arrange((old) => (JSON.stringify(old) === JSON.stringify(size) ? old : size))
     }
     measure()
     const resize = new ResizeObserver(measure)
     resize.observe(el)
+    for (const body of el.querySelectorAll('.focusBody')) resize.observe(body)
     // Text-only zoom can change the type without resizing the viewport.
     resize.observe(el.querySelector('.focusRuler')!)
     document.fonts.ready.then(measure)
@@ -312,13 +315,16 @@ function FocusedStep({
     state.vowels,
     speech?.error,
     room?.locked,
+    room?.cursor.tab,
     hint,
   ])
 
   function layer(to: number, t = comment) {
-    if (locked) return
+    if (locked || !available.includes(to)) return
+    end(false)
     if (room) room.move({ tab: layers[to], tosafot: to === 2 ? t.id : null, quiz: 'closed' })
     else {
+      setQuiz('closed')
       setTab(to)
       onTabChange?.(to)
       if (to === 2) {
@@ -327,22 +333,27 @@ function FocusedStep({
       }
     }
     if (to !== 3) define('')
-    showDetail(true)
   }
   function showQuestion(value: Cursor['quiz']) {
     if (value === 'answer') learning.action('review_revealed', id)
     if (room) room.move({ quiz: value })
     else setQuiz(value)
   }
-  function toSource(i: number) {
+  function toSource(i: number, resetNotes = false) {
     const unit = layout.source[i]
+    if (unit === undefined) return
     locate(unit)
     if (!room) {
-      seenTurn.current = parts[unit].turn
+      seenTurn.current =
+        parts[
+          pageOf(
+            parts.map((p) => p.start),
+            unit,
+          )
+        ].block.turn
       select(seenTurn.current)
     }
-    showDetail(false)
-    if (tab === 0 && i !== lastSource) showLine(0)
+    if (resetNotes && tab === 0 && i !== lastSource) showLine(0)
   }
   function move(forward: boolean) {
     if (hint) dismissHint()
@@ -357,13 +368,10 @@ function FocusedStep({
     }
     const to = current + (forward ? 1 : -1)
     if (to >= 0 && to < total) {
-      if (!reading) paginateExtra(layout.source[to])
-      else if (extraExplanation && to >= lastSource && sourcePage === lastSource) {
+      if (!reading) paginateExtra(layout.notes[to])
+      else if (tab === 0 && to >= lastSource && sourcePage === lastSource)
         showLine(layout.notes[to - lastSource])
-      } else if (to >= layout.source.length) {
-        showDetail(true)
-        showLine(layout.notes[to - layout.source.length])
-      } else toSource(to)
+      else toSource(to, true)
       return
     }
     if (locked) return
@@ -381,7 +389,10 @@ function FocusedStep({
   }
   function pageNotes(delta: number) {
     const line = layout.notes[notePage + delta]
-    if (line !== undefined) showLine(line)
+    if (line !== undefined) {
+      if (reading) showLine(line)
+      else paginateExtra(line)
+    }
   }
   function closeArt() {
     if (visual) {
@@ -400,77 +411,53 @@ function FocusedStep({
   const marked = state.done.includes(id)
   const unclear = state.unclear.includes(id)
   const saved = state.saved.includes(id)
-  const content: ReactNode[] = summary
+  const review: Line[] = summary
     ? [
-        <h2>
-          <BookOpen aria-hidden="true" />
-          סיכום הסוגיה
-        </h2>,
-        <p>
-          {room ? 'נלמדו' : 'הושלמו'} {complete} מתוך {lesson.steps.length} שלבים
-        </p>,
-        <p>
-          <b>השאלה</b> {summaryData.question}
-        </p>,
-        <p>
-          <b>המסקנה</b> {summaryData.conclusion}
-        </p>,
-        <p>
-          <b>מצב הדיון</b> {summaryData.open}
-        </p>,
+        {
+          text: (room ? 'נלמדו' : 'הושלמו') + ' ' + complete + ' מתוך ' + lesson.steps.length + ' שלבים',
+        },
+        { title: 'השאלה', text: summaryData.question },
+        { title: 'המסקנה', text: summaryData.conclusion },
+        { title: 'מצב הדיון', text: summaryData.open },
         ...(endDaf
-          ? dafPoints[daf].map((s, i) => (
-              <p>
-                <b>
-                  {i ? '' : 'סיכום הדף '}
-                  {i + 1}.{' '}
-                </b>
-                {s}
-              </p>
-            ))
+          ? dafPoints[daf].map((text, i) => ({ title: (i ? '' : 'סיכום הדף ') + (i + 1) + '.', text }))
           : []),
-        <p>{next ? 'הסוגיה הבאה · ' + next.lesson.title : 'הגעת לסוף החומר הזמין במסכת מגילה.'}</p>,
+        { text: next ? 'הסוגיה הבאה · ' + next.lesson.title : 'הגעת לסוף החומר הזמין במסכת מגילה.' },
       ]
     : [
-        <h2>
-          <CircleHelp aria-hidden="true" />
-          שאלת חזרה
-        </h2>,
-        <>
-          <div className="focusRecall" aria-label="מתוך המקור">
-            {state.vowels ? entry.text : plain(entry.text)}
-          </div>
-          <p className="focusQuestion">{entry.question}</p>
-        </>,
-        ...(room
+        { kind: 'question', text: entry.question },
+        ...(room ? [{ kind: 'draft' as const, text: 'טיוטה פרטית' }] : []),
+        ...(question === 'answer' ? [{ kind: 'answer' as const, text: entry.answer }] : []),
+        ...(!locked
           ? [
-              <button className="focusChip" onClick={() => openDraft(true)}>
-                טיוטה פרטית
-              </button>,
+              { kind: 'controls' as const, text: ' ' },
+              { kind: 'hint' as const, text: 'אפשר להמשיך גם בלי לענות' },
             ]
           : []),
-        ...(question === 'answer' ? [<p>{entry.answer}</p>] : []),
-        <div className="focusQuizTools">
-          {!locked && (
-            <button
-              className="focusChip"
-              onClick={() => showQuestion(question === 'question' ? 'answer' : 'question')}
-            >
-              {question === 'answer' ? 'הסתרת התשובה' : 'גילוי התשובה'}
-            </button>
-          )}
-          {!room && (
-            <button
-              aria-pressed={state.review.includes(id)}
-              onClick={() => change({ review: toggle(state.review, id) })}
-            >
-              <RotateCcw aria-hidden="true" />
-              סימון לחזרה
-            </button>
-          )}
-        </div>,
-        ...(!locked ? [<small>אפשר להמשיך גם בלי לענות</small>] : []),
       ]
+  const notes = indexBlocks<Line>(reading ? lines : review, (line) =>
+    line.kind === 'controls' || line.kind === 'draft' ? [line.text] : line.text.split(' '),
+  )
+  const reviewTools = (
+    <div className="focusQuizTools">
+      <button
+        className="focusChip"
+        onClick={() => showQuestion(question === 'question' ? 'answer' : 'question')}
+      >
+        {question === 'answer' ? 'הסתרת התשובה' : 'גילוי התשובה'}
+      </button>
+      {!room && (
+        <button
+          aria-pressed={state.review.includes(id)}
+          onClick={() => change({ review: toggle(state.review, id) })}
+        >
+          <RotateCcw aria-hidden="true" />
+          סימון לחזרה
+        </button>
+      )}
+    </div>
+  )
+  const reviewTitle = summary ? 'סיכום הסוגיה' : 'שאלת חזרה'
   return (
     <main
       className={'focusReader' + (room ? ' roomFocusStage' : '')}
@@ -500,7 +487,8 @@ function FocusedStep({
           const to = available[(i + direction + available.length) % available.length]
           layer(to)
           document.getElementById('focusTab' + to)?.focus({ preventScroll: true })
-        } else if (target.closest('.focusPager')) pageNotes(direction)
+        } else if (target.closest('.sourceCount')) toSource(sourcePage + direction)
+        else if (target.closest('.focusPager')) pageNotes(direction)
         else move(direction > 0)
       }}
       onTouchStart={(e) => {
@@ -520,7 +508,7 @@ function FocusedStep({
         if (!a || !t || window.getSelection()?.toString()) return
         const dx = t.clientX - a.x
         if (Math.abs(dx) < 50 || Math.abs(dx) < 1.5 * Math.abs(t.clientY - a.y)) return
-        if (a.gloss && !separate && layout.notes.length > 1) pageNotes(dx < 0 ? 1 : -1)
+        if (a.gloss && layout.notes.length > 1) pageNotes(dx < 0 ? 1 : -1)
         else move(dx < 0)
       }}
     >
@@ -575,219 +563,282 @@ function FocusedStep({
       <div className="focusAnnounce" aria-live="polite" aria-atomic="true">
         מצב לימוד, {pageTitle}, {stepLabel} {partLabel}
       </div>
-      <div
-        className="focusStage"
-        ref={stage}
-        data-split={layout.split}
-        data-separate={separate}
-        data-aside={layout.aside}
-      >
+      <div className="focusStage" ref={stage} data-aside={layout.aside}>
         <span className="focusRuler" aria-hidden="true" />
         <div className="focusSheet" inert={visual || draftOpen}>
-          <section
-            className={'focusPaper' + (!reading ? ' focusQuiz' : '')}
-            hidden={detailOnly}
-            aria-label={reading ? 'לשון הגמרא' : pageTitle}
-          >
-            {reading ? (
-              <>
-                <div className="focusTools">
-                  <strong>
-                    <ScrollText aria-hidden="true" />
-                    מקור
-                  </strong>
-                  {speech && (
+          <section className="focusPaper" aria-label={hasSource ? 'לשון הגמרא' : 'הקשר הסוגיה'}>
+            <div className="focusTools" data-multiple={layout.source.length > 1}>
+              <strong>
+                <ScrollText aria-hidden="true" />
+                <span>{hasSource ? 'מקור' : 'הקשר'}</span>
+                {layout.source.length > 1 && (
+                  <span className="sourceCount">
                     <button
-                      onClick={speech.listen}
-                      aria-pressed={speech.playing}
-                      aria-label={speech.playing ? 'עצירת ההקראה' : 'הקראת המקור'}
+                      disabled={!sourcePage}
+                      onClick={() => toSource(sourcePage - 1)}
+                      aria-label="לחלק הקודם במקור"
                     >
-                      {speech.playing ? <Square /> : <Volume2 />}
+                      <ChevronRight />
                     </button>
-                  )}
-                  {!room && (
-                    <>
-                      <button
-                        onClick={() => note(id)}
-                        aria-pressed={!!state.notes[id]}
-                        aria-label="הערה אישית"
-                      >
-                        <SquarePen />
-                      </button>
-                      <button
-                        onClick={() => change({ saved: toggle(state.saved, id) })}
-                        aria-pressed={saved}
-                        aria-label="סימנייה"
-                      >
-                        <Bookmark fill={saved ? 'currentColor' : 'none'} />
-                      </button>
-                    </>
-                  )}
-                  <button
-                    className="focusOpenSmall"
-                    aria-label="פתיחת המחשה"
-                    onClick={openArt}
-                    aria-expanded={visual}
-                  >
-                    <Image aria-hidden="true" />
-                    <span>המחשה</span>
-                  </button>
-                </div>
-                {speech?.error && <div role="status">{speech.error}</div>}
-                {parts.map((piece, i) => {
-                  const turn = turns[piece.turn]
-                  const here = turnIndex === piece.turn
-                  return (
-                    <div
-                      key={i}
-                      data-piece={i}
-                      hidden={!visible(i)}
-                      className="focusPiece"
-                      data-join={piece.join}
-                      data-continue={piece.continuation}
-                      data-active={here}
+                    <bdi role="status">
+                      חלק {sourcePage + 1} מתוך {layout.source.length}
+                    </bdi>
+                    <button
+                      disabled={sourcePage === lastSource}
+                      onClick={() => toSource(sourcePage + 1)}
+                      aria-label="לחלק הבא במקור"
                     >
-                      <div className="focusVoice">
-                        {piece.continuation && (
-                          <b className="focusContinues">המשך דברי {turn.speaker}</b>
-                        )}
-                        {!piece.continuation && (
-                          <button
-                            disabled={locked || parts.length === 1}
-                            onClick={() => {
-                              locate(i)
-                              select(piece.turn)
-                            }}
-                            aria-pressed={here}
-                          >
-                            {turn.speaker}
-                          </button>
-                        )}
-                        <span>{turnKinds[turn.kind]}</span>
-                      </div>
-                      <div
-                        className="source"
-                        onClick={(e) => {
-                          if (
-                            !(e.target as HTMLElement).closest('button') &&
-                            !window.getSelection()?.toString() &&
-                            !locked
-                          ) {
+                      <ChevronLeft />
+                    </button>
+                  </span>
+                )}
+              </strong>
+              {hasSource && speech && (
+                <button
+                  onClick={speech.listen}
+                  aria-pressed={speech.playing}
+                  aria-label={speech.playing ? 'עצירת ההקראה' : 'הקראת המקור'}
+                >
+                  {speech.playing ? <Square /> : <Volume2 />}
+                </button>
+              )}
+              {!room && (
+                <>
+                  <button
+                    onClick={() => note(id)}
+                    aria-pressed={!!state.notes[id]}
+                    aria-label="הערה אישית"
+                  >
+                    <SquarePen />
+                  </button>
+                  <button
+                    onClick={() => change({ saved: toggle(state.saved, id) })}
+                    aria-pressed={saved}
+                    aria-label="סימנייה"
+                  >
+                    <Bookmark fill={saved ? 'currentColor' : 'none'} />
+                  </button>
+                </>
+              )}
+              <button
+                className="focusOpenSmall"
+                aria-label="פתיחת המחשה"
+                onClick={openArt}
+                aria-expanded={visual}
+              >
+                <Image aria-hidden="true" />
+                <span>המחשה</span>
+              </button>
+            </div>
+            {speech?.error && <div role="status">{speech.error}</div>}
+            <FocusFlow blocks={parts} pages={layout.source} page={sourcePage}>
+              {(piece, i, continued, content, probe) => {
+                const turn = turns[piece.turn]
+                const here = turnIndex === piece.turn
+                return (
+                  <div
+                    key={i}
+                    data-start={i}
+                    data-piece={probe ? undefined : i}
+                    className="focusPiece"
+                    data-join={piece.join}
+                    data-continue={piece.continuation || continued}
+                    data-active={here}
+                  >
+                    <div className="focusVoice">
+                      {(piece.continuation || continued) && (
+                        <b className="focusContinues">המשך דברי {turn.speaker}</b>
+                      )}
+                      {!piece.continuation && !continued && (
+                        <button
+                          disabled={locked || parts.length === 1}
+                          onClick={() => {
                             locate(i)
                             select(piece.turn)
-                          }
-                        }}
-                      >
+                          }}
+                          aria-pressed={here}
+                        >
+                          {turn.speaker}
+                        </button>
+                      )}
+                      <span>{turnKinds[turn.kind]}</span>
+                    </div>
+                    <div
+                      className="source"
+                      onClick={(e) => {
+                        if (
+                          !(e.target as HTMLElement).closest('button') &&
+                          !window.getSelection()?.toString() &&
+                          !locked
+                        ) {
+                          locate(i)
+                          select(piece.turn)
+                        }
+                      }}
+                    >
+                      {content((text) => (
                         <DictionaryText
                           entry={entry}
-                          text={piece.text}
+                          text={text}
                           vowels={state.vowels}
                           choose={(word) => {
                             if (locked) return
                             define(word)
                             layer(3)
-                            showLine(Object.keys(entry.words).indexOf(word), '3')
+                            const terms = indexBlocks(paragraphs(entry, 3), (line) =>
+                              line.text.split(' '),
+                            )
+                            showLine(terms.find((t) => t.block.title === word)?.start ?? 0, '3')
                           }}
                           word={term}
                         />
-                      </div>
+                      ))}
                     </div>
-                  )
-                })}
-              </>
-            ) : (
-              content.map((node, i) => (
-                <div key={i} data-piece={i} hidden={!visible(i)}>
-                  {node}
-                </div>
-              ))
-            )}
-          </section>
-          {reading && (
-            <section className="focusGloss" aria-label="שכבות לימוד" hidden={separate && !detailOnly}>
-              <div className="focusLayers">
-                <div role="tablist" aria-label="פירושים">
-                  {available.map((n) => (
-                    <button
-                      role="tab"
-                      key={n}
-                      id={'focusTab' + n}
-                      aria-selected={tab === n}
-                      aria-controls="focusExplanation"
-                      disabled={locked}
-                      tabIndex={tab === n ? 0 : -1}
-                      onClick={() => layer(n)}
-                    >
-                      {tabs[n]}
-                    </button>
-                  ))}
-                </div>
-                <div
-                  className="focusPager"
-                  aria-label={'חלק ' + (notePage + 1) + ' מתוך ' + layout.notes.length + ' בפירוש'}
-                  aria-hidden={layout.notes.length <= 1 || separate}
-                  style={{ visibility: layout.notes.length > 1 && !separate ? 'visible' : 'hidden' }}
-                >
-                  <button
-                    disabled={!notePage}
-                    onClick={() => pageNotes(-1)}
-                    aria-label="לחלק הקודם בפירוש"
-                  >
-                    <ChevronRight />
-                  </button>
-                  <bdi role="status">
-                    {notePage + 1}/{layout.notes.length}
-                  </bdi>
-                  <button
-                    disabled={notePage + 1 >= layout.notes.length}
-                    onClick={() => pageNotes(1)}
-                    aria-label="לחלק הבא בפירוש"
-                  >
-                    <ChevronLeft />
-                  </button>
-                </div>
-              </div>
-              {tab === 2 && (
-                <div className="focusTosafot">
-                  <select
-                    aria-label="בחירת פירוש תוספות"
-                    value={comment.id}
-                    disabled={locked}
-                    onChange={(e) =>
-                      layer(
-                        2,
-                        items.find((t) => t.id === e.target.value),
-                      )
-                    }
-                  >
-                    {items.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.title}
-                      </option>
-                    ))}
-                  </select>
-                  {!room && <CommentTools item={comment} state={state} change={change} note={note} />}
-                </div>
-              )}
-              <div role="tabpanel" id="focusExplanation" aria-labelledby={'focusTab' + tab}>
-                {lines.map(({ text, title, original }, i) => (
-                  <div
-                    key={i}
-                    data-piece={i}
-                    className="focusLine"
-                    hidden={i < layout.notes[notePage] || i >= (layout.notes[notePage + 1] ?? Infinity)}
-                    data-original={!!original}
-                    data-term={!!term && term === title}
-                  >
-                    {title && <strong>{title} </strong>}
-                    {text}
                   </div>
+                )
+              }}
+            </FocusFlow>
+          </section>
+          <section className="focusGloss" aria-label="שכבות לימוד">
+            <div className="focusLayers">
+              <div role="tablist" aria-label="פירושים">
+                {tabs.map((name, n) => (
+                  <button
+                    role="tab"
+                    key={n}
+                    id={'focusTab' + n}
+                    aria-selected={reading && tab === n}
+                    aria-controls="focusExplanation"
+                    disabled={locked || !available.includes(n)}
+                    data-missing={!available.includes(n)}
+                    tabIndex={tab === n ? 0 : -1}
+                    onClick={() => layer(n)}
+                  >
+                    {name}
+                  </button>
                 ))}
               </div>
-            </section>
-          )}
+              <div
+                className="focusPager"
+                aria-label={'חלק ' + (notePage + 1) + ' מתוך ' + layout.notes.length + ' בפירוש'}
+                aria-hidden={layout.notes.length <= 1}
+                style={{ visibility: layout.notes.length > 1 ? 'visible' : 'hidden' }}
+              >
+                <button
+                  disabled={!notePage}
+                  onClick={() => pageNotes(-1)}
+                  aria-label="לחלק הקודם בפירוש"
+                >
+                  <ChevronRight />
+                </button>
+                <bdi role="status">
+                  חלק {notePage + 1} מתוך {layout.notes.length}
+                </bdi>
+                <button
+                  disabled={notePage + 1 >= layout.notes.length}
+                  onClick={() => pageNotes(1)}
+                  aria-label="לחלק הבא בפירוש"
+                >
+                  <ChevronLeft />
+                </button>
+              </div>
+            </div>
+            {reading && tab === 2 && (
+              <div className="focusTosafot">
+                <select
+                  aria-label="בחירת פירוש תוספות"
+                  value={comment.id}
+                  disabled={locked}
+                  onChange={(e) =>
+                    layer(
+                      2,
+                      items.find((t) => t.id === e.target.value),
+                    )
+                  }
+                >
+                  {items.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.title}
+                    </option>
+                  ))}
+                </select>
+                {!room && <CommentTools item={comment} state={state} change={change} note={note} />}
+              </div>
+            )}
+            <div
+              className={reading ? 'focusExplanation' : 'focusQuiz'}
+              role="tabpanel"
+              id="focusExplanation"
+              aria-labelledby={reading ? 'focusTab' + tab : 'reviewTitle'}
+            >
+              {!reading && (
+                <h2 id="reviewTitle">
+                  {summary ? <BookOpen aria-hidden="true" /> : <CircleHelp aria-hidden="true" />}
+                  {reviewTitle}
+                </h2>
+              )}
+              <FocusFlow blocks={notes} pages={layout.notes} page={notePage}>
+                {(line, i, continued, content, probe) => {
+                  const attrs = { 'data-start': i, 'data-piece': probe ? undefined : i }
+                  const text = (
+                    <>
+                      {!continued && line.title && <strong>{line.title} </strong>}
+                      {content()}
+                    </>
+                  )
+                  if (reading)
+                    return (
+                      <div
+                        key={i}
+                        {...attrs}
+                        className="focusLine"
+                        data-original={!!line.original}
+                        data-term={!!term && term === line.title}
+                      >
+                        {text}
+                      </div>
+                    )
+                  if (line.kind === 'controls')
+                    return (
+                      <div key={i} {...attrs}>
+                        {reviewTools}
+                      </div>
+                    )
+                  if (line.kind === 'draft')
+                    return (
+                      <div key={i} {...attrs}>
+                        <button className="focusChip" onClick={() => openDraft(true)}>
+                          {line.text}
+                        </button>
+                      </div>
+                    )
+                  if (line.kind === 'hint')
+                    return (
+                      <div key={i} {...attrs}>
+                        <small>{text}</small>
+                      </div>
+                    )
+                  return (
+                    <p
+                      key={i}
+                      {...attrs}
+                      className={
+                        line.kind === 'question'
+                          ? 'focusQuestion'
+                          : line.kind === 'answer'
+                            ? 'focusAnswer'
+                            : ''
+                      }
+                    >
+                      {text}
+                    </p>
+                  )
+                }}
+              </FocusFlow>
+            </div>
+          </section>
         </div>
-        {reading && (layout.aside || visual) && (
+        {(layout.aside || visual) && (
           <Art entry={entry} turn={turnIndex} full={visual} close={closeArt} />
         )}
         {draftOpen && room && (

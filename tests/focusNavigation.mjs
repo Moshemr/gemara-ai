@@ -165,9 +165,60 @@ async function check(mobile) {
   await page.close()
 }
 
+async function checkResizeAnchors() {
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 480 },
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  })
+  page.setDefaultTimeout(8000)
+  await page.addInitScript((key) => {
+    Element.prototype.requestFullscreen = undefined
+    localStorage.setItem(key, JSON.stringify({ current: '5b.16', focusSize: 3 }))
+    localStorage.setItem(key + '.guest.focus.used', 'yes')
+  }, storageKey)
+  await page.goto(appURL + '#study')
+  await page.locator('.focusEnter').click()
+  await page.locator('.focusReader[data-size="3"]').waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  // Both second pages merge into earlier pages in smaller type.
+  await page.locator('.focusNext').click()
+  await page.getByRole('button', { name: 'לחלק הבא בפירוש' }).click()
+  const snapshot = () =>
+    page.evaluate(() => {
+      const cards = ['.focusPaper', '.focusGloss'].map((selector) => document.querySelector(selector))
+      return cards.map((card) => {
+        const { x, y, width, height } = card.getBoundingClientRect()
+        const lines = [...card.querySelectorAll('[data-piece] .source, .focusLine[data-piece]')]
+        return {
+          rect: [x, y, width, height],
+          lines: lines.filter((line) => line.offsetHeight).map((line) => line.innerText),
+        }
+      })
+    })
+  const start = await snapshot()
+  let size = 3
+  for (const level of [2, 1, 0, 1, 2, 3]) {
+    await page.getByRole('button', { name: level < size ? 'הקטנת טקסט' : 'הגדלת טקסט' }).click()
+    size = level
+    assert.equal(await page.locator('.focusReader').getAttribute('data-size'), String(level))
+    const current = await snapshot()
+    for (const [i, { rect, lines }] of current.entries()) {
+      const anchor = start[i].lines[0]
+      assert.deepEqual(rect, start[i].rect)
+      assert.ok(anchor && lines.join(' ').includes(anchor), 'lost passage at size ' + level)
+      if (level === 0) assert.notEqual(lines[0], anchor, 'expected reflow to an earlier passage')
+      if (level === 3) assert.deepEqual(lines, start[i].lines)
+    }
+  }
+  await page.close()
+}
+
 try {
   await check(false)
   await check(true)
+  await checkResizeAnchors()
   console.log('Focus navigation, fullscreen fallback, offline edits and shared-link restoration passed')
 } finally {
   await browser.close()

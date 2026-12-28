@@ -17,8 +17,12 @@
   display: none;
 }
 .focusArt {
+  --art-height: 100%;
+  height: var(--art-height);
   width: 100%;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
   background: var(--paper);
   border: 1px solid var(--stroke);
   border-radius: 18px;
@@ -27,11 +31,16 @@
     0 5px 20px #452b0608,
     0 2px 4px #452b0605;
 }
+.focusArt[data-fitting] {
+  --art-height: auto;
+  --art-minimum: min(28cqw, max(78px, 100cqh - 154px));
+}
 .focusArt[data-full='true'] {
   max-width: 720px;
 }
 .focusArtHead {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
   padding-inline-start: 16px;
@@ -45,28 +54,52 @@
 .focusScene .zoom {
   display: none;
 }
-.focusScene .picture:has(.art) {
-  width: 100%;
-  aspect-ratio: 1.5;
+.focusScene {
+  flex: 1 0 auto;
+  min-height: 0;
 }
-.focusScene .picture .art {
+.focusScene .readVisual,
+.focusScene .readVisual > div,
+.focusScene :is(.dates, .fiveScene) {
+  height: var(--art-height);
+}
+.focusScene .readVisual > div,
+.focusScene :is(.dates, .fiveScene) {
+  display: flex;
+  flex-direction: column;
+}
+.focusScene .readVisual > div > *,
+.focusScene :is(.dates, .fiveScene) > * {
+  flex-shrink: 0;
+}
+.focusScene .readVisual .picture,
+.focusScene .fiveScene .dafArt {
+  flex: 1 0 var(--art-minimum, 0px);
+  min-height: 0;
+  aspect-ratio: auto;
+  container-type: size;
+}
+.focusScene .picture .art,
+.focusScene .picture .areaMap {
   width: 100%;
   height: 100%;
   aspect-ratio: auto;
 }
-/* scenes.webp holds a 2 × 2 grid. Keep the correct tile centered when short. */
-.focusScene .picture :is(.art.esther, .art.study) {
-  background-position-y: calc(50% + 33.53cqi);
+.focusScene .picture:has(.areaMap) {
+  background: #f4ecd4;
 }
-.focusScene .picture :is(.art.scroll, .art.village) {
-  background-position-y: calc(50% - 33.53cqi);
+/* The source is four 3:2 illustrations in one sprite. Cover the space with
+   just the selected cell, whether the remaining space is tall or shallow. */
+.focusScene .picture :is(.esther, .study, .scroll, .village) {
+  --tile: max(100.6cqw, 150.9cqh);
+  background-size: calc(2 * var(--tile)) auto;
+  background-position: calc(50% + var(--tile) / 2) calc(50% + var(--tile) / 3);
 }
-.focusScene .picture:has(.art),
-.focusScene .fiveScene .dafArt {
-  max-height: var(--photo-limit, none);
+.focusScene .picture :is(.study, .village) {
+  background-position-x: calc(50% - var(--tile) / 2);
 }
-.focusScene .areaMap {
-  aspect-ratio: 500 / 314;
+.focusScene .picture :is(.scroll, .village) {
+  background-position-y: calc(50% - var(--tile) / 3);
 }
 .focusScene .readVisual .visualPlayback button:last-child {
   min-width: 44px;
@@ -90,6 +123,21 @@
 
 .focusScene .dates:has(details[open]) > :not(h3, details) {
   display: none;
+}
+.focusScene .dates :is(.visualOrder, .calendarGrid, .visualDateRow) {
+  flex-grow: 1;
+}
+.focusScene .dates .visualOrder {
+  grid-template-rows: auto repeat(3, 1fr);
+}
+.focusScene .dates:has(details[open]),
+.focusScene .dates:not(:has(:is(.calendarGrid, .visualOrder):not([data-offpage]))),
+.focusScene .fiveScene:has(.dafArt[data-offpage]),
+.focusScene .readVisual > div:has(.picture[data-offpage]) {
+  justify-content: space-evenly;
+}
+.focusArt:not([data-fitting]) .dates details[open] table {
+  height: var(--art-table-height, auto);
 }
 @container focusArt (height < 700px) {
   .focusScene .readVisual :is(.wallDetails, .dates, .nightDay, .visualStory) {
@@ -115,7 +163,8 @@
   .focusScene .readVisual .visualLanes {
     min-height: 38px;
   }
-  .focusScene .readVisual :is(td, th) {
+  .focusScene .readVisual :is(td, th),
+  .focusScene .readVisual .dates details[open] :is(td, th) {
     padding: 4px 2px;
   }
 }
@@ -168,7 +217,7 @@
   .focusScene .readVisual .dates details[open] {
     margin: 0;
   }
-  .focusScene .readVisual .dates details :is(th, td) {
+  .focusScene .readVisual .dates details[open] :is(th, td) {
     padding: 1px 2px;
     line-height: 1.2;
   }
@@ -176,6 +225,10 @@
 @container focusArt (height < 350px) {
   .focusScene .readVisual .visualLanes {
     min-height: 33px;
+  }
+  .focusScene .readVisual .visualMarker {
+    flex-direction: row;
+    gap: 3px;
   }
   .focusScene .readVisual .dates:has(details[open]) {
     padding-block: 0 4px;
@@ -186,9 +239,6 @@
   }
   .focusScene .readVisual .dates details > .muted {
     margin-top: 2px;
-  }
-  .focusScene .picture .areaMap {
-    max-height: calc(100cqh - 84px);
   }
 }
 /* In very short landscape windows the calendar needs the full height. */
@@ -203,6 +253,9 @@
     gap: 0;
     padding: 0;
     border: 0;
+  }
+  .focusArt:has(.dates) .focusScene {
+    align-self: stretch;
   }
   .focusArt:has(.dates) .focusArtHead > svg {
     display: none;
@@ -226,4 +279,20 @@
   .focusScene .readVisual .nightDay :is(td, th) {
     padding-block: 1px;
   }
+}
+
+.focusContext {
+  height: var(--art-height);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  padding-inline: 4cqw;
+  font-size: clamp(16px, 2.8cqh, 24px);
+}
+.focusContext p {
+  margin: 0;
+  padding-block: 8px;
+}
+.focusContext strong {
+  color: var(--ochre);
 }

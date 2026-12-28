@@ -247,6 +247,7 @@ html.studyFocusing #root {
 .focusStage[data-aside='true'] {
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
 }
+/* The remaining space within each frame determines pagination, never vice versa. */
 .focusSheet {
   display: grid;
   width: 100%;
@@ -254,44 +255,48 @@ html.studyFocusing #root {
   gap: var(--gap);
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
-}
-/* Measure the two natural heights independently. Otherwise a long commentary
-   stretches the adjacent source in landscape and looks like an oversized turn. */
-.focusStage[data-measure] .focusSheet {
-  align-items: start;
-}
-.focusStage:not([data-measure]) .focusSheet {
   height: 100%;
+  min-height: 0;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
 }
 .focusSheet[inert] {
   visibility: hidden;
 }
-.focusPaper:not(.focusQuiz),
-.focusGloss {
+.focusPaper,
+.focusGloss,
+.focusGloss [role='tabpanel'],
+.focusBody {
   display: flex;
   flex-direction: column;
+  min-height: 0;
 }
-.focusPaper:not(.focusQuiz) > *,
-.focusGloss > * {
+.focusGloss [role='tabpanel'],
+.focusBody {
+  flex: 1;
+}
+.focusBody {
+  position: relative;
+  justify-content: space-evenly;
+}
+.focusBody > *,
+.focusTools,
+.focusLayers,
+.focusTosafot {
   flex-shrink: 0;
+  min-width: 0;
 }
-.focusPaper .focusPiece,
-.focusGloss [role='tabpanel'] {
-  flex-grow: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+.focusProbe {
+  position: absolute;
+  inset: 0 0 auto;
+  visibility: hidden;
+  pointer-events: none;
+  display: none;
 }
-.focusStage[data-split='true'] .focusSheet {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.focusStage[data-measure] .focusProbe {
+  display: block;
 }
-.focusSheet[hidden],
-.focusSheet [hidden] {
+.focusProbe [hidden] {
   display: none !important;
-}
-.focusStage[data-measure] :is(.focusGloss, .focusPaper)[hidden],
-.focusStage[data-measure] [data-piece][hidden] {
-  display: block !important;
 }
 .focusPaper,
 .focusGloss,
@@ -397,8 +402,9 @@ html.studyFocusing #root {
   font-weight: 580;
   color: #36526f;
 }
-.focusLayers [role='tab']:disabled {
-  opacity: 1;
+.focusLayers [role='tab'][data-missing='true'] {
+  color: #716b5f;
+  opacity: 0.68;
 }
 .focusLayers [role='tab'][aria-selected='true'] {
   background: var(--frame);
@@ -421,9 +427,6 @@ html.studyFocusing #root {
   margin-block: calc(var(--pad) * 0.43) 0;
   border-top: 1px solid var(--stroke);
   padding-top: calc(var(--pad) * 0.5);
-}
-.focusStage:not([data-measure]) .focusGloss [role='tabpanel'] {
-  min-height: calc(var(--note-space, 0px) + var(--pad) * 0.5 + 1px);
 }
 .focusLine {
   line-height: 1.48;
@@ -475,34 +478,18 @@ html.studyFocusing #root {
   grid-column: 1/-1;
   grid-row: 1;
 }
-.focusQuiz {
-  padding: calc(var(--pad) * 1.45);
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-evenly;
-}
 .focusQuiz h2 {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  font-size: clamp(17px, 2.4dvh, 28px);
   color: var(--ochre);
-  font-size: clamp(22px, 2.15vw, 36px);
-}
-.focusRecall {
-  display: none;
-  color: var(--frame);
-  border-inline-start: 4px solid #cba765;
-  padding-inline-start: 0.65em;
-  margin-block-end: 0.6em;
-  font: 520 var(--source)/var(--line) var(--serif);
-}
-.focusStage[data-recall] .focusRecall {
-  display: block;
-}
-.focusQuiz [data-piece] {
+  line-height: 1.3;
   flex-shrink: 0;
-  padding-block: calc(var(--pad) * 0.3);
+}
+.focusQuiz [data-start] {
+  padding-block: calc(var(--pad) * 0.1);
+  margin: 0;
 }
 .focusQuiz p {
   font-size: var(--gloss);
@@ -511,7 +498,7 @@ html.studyFocusing #root {
 .focusQuiz .focusQuestion {
   font: 640 var(--source)/1.4 var(--serif);
 }
-.focusQuiz p b {
+.focusQuiz p strong {
   color: #805410;
 }
 .focusQuizTools {
@@ -740,7 +727,7 @@ html.studyFocusing #root {
   .focusNav .focusNext svg {
     display: none;
   }
-  .focusTools strong svg {
+  .focusTools strong > svg {
     display: none;
   }
   .focusNav button:not(.focusNext) span {
@@ -799,42 +786,105 @@ html.studyFocusing #root {
     }
   }
 }
-/* The pager shares a row with the tabs only when all controls fit. */
+
 .focusLayers [role='tablist'] {
   flex: none;
 }
-.focusLayers [role='tab'] {
+.focusLayers [role='tab'],
+.focusPager bdi {
   white-space: nowrap;
 }
-@container (width<345px) {
-  .focusLayers {
-    flex-wrap: wrap;
-    justify-content: space-around;
-  }
-  .focusLayers [role='tablist'] {
-    gap: 3px;
-    justify-content: space-evenly;
-    flex: 1 0 auto;
-  }
-  .focusPager {
-    margin: auto;
-  }
-  .focusPager[aria-hidden='true'] {
-    display: none;
-  }
-  .focusStage[data-measure] .focusPager {
-    display: flex;
-  }
+.focusPager bdi,
+.sourceCount {
+  font-size: clamp(13px, 1.6dvh, 17px);
+  font-weight: 550;
+  color: var(--ochre);
+}
+.focusTools strong .sourceCount {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  border-inline-start: 1px solid var(--stroke);
+  padding-inline-start: 4px;
+  margin-inline-start: 6px;
+}
+.focusReader .focusTools .sourceCount button {
+  min-width: 36px;
+  padding: 0;
 }
 .focusReader .focusVoice button {
   min-width: 0;
 }
-
-.focusStage:not([data-measure])
-  .focusPiece:not([hidden])
-  + .focusPiece[data-continue='true']
-  .focusVoice {
+.focusVoice {
+  min-height: 1.5em;
+}
+.focusBody > .focusPiece + .focusPiece[data-continue='true'] .focusVoice {
   display: none;
+}
+@container (width < 425px) {
+  .focusReader .focusLayers [role='tab'] {
+    min-width: 36px;
+    padding-inline: 4px;
+  }
+  .focusReader .focusPager button {
+    min-width: 36px;
+  }
+  .focusPager bdi {
+    font-size: 12px;
+  }
+}
+@container (width < 350px) {
+  .focusReader .focusLayers [role='tab'] {
+    min-width: 32px;
+    font-size: 13px;
+    padding-inline: 2px;
+  }
+  .focusReader .focusPager button {
+    min-width: 28px;
+  }
+  .focusLayers [role='tablist'] {
+    gap: 1px;
+  }
+}
+@media (max-width: 630px) {
+  .focusTools[data-multiple='true'] strong > :not(.sourceCount) {
+    display: none;
+  }
+  .focusTools strong .sourceCount {
+    padding: 0;
+    margin: 0;
+    border: none;
+  }
+  .focusReader .focusTools button {
+    min-width: 42px;
+    min-height: 42px;
+  }
+  .focusHead h1 {
+    font-size: 18px;
+    line-height: 1.15;
+  }
+  .focusHead {
+    grid-template-rows: 19px 46px;
+  }
+  .focusQuizTools {
+    gap: 4px;
+  }
+  .focusReader .focusQuizTools button {
+    font-size: 14px;
+    padding-inline: 8px;
+    gap: 4px;
+  }
+}
+@media (max-width: 365px) {
+  .focusReader .focusTools[data-multiple='true'] button {
+    min-width: 36px;
+  }
+  .focusReader .focusTools .sourceCount button {
+    min-width: 30px;
+  }
+  .sourceCount {
+    font-size: 12px;
+  }
 }
 @media (max-width: 420px) {
   .focusStage {
@@ -876,9 +926,6 @@ html.studyFocusing #root {
   .focusReader .focusHead h1 {
     font-size: 18px;
   }
-  .focusQuiz {
-    padding: 6px;
-  }
 }
 .focusReader .focusNav button:not(.focusNext) {
   flex-shrink: 0;
@@ -904,6 +951,145 @@ html.studyFocusing #root {
 .focusReader .focusNav .focusNext:focus-visible {
   outline-color: #442c0a;
 }
-.focusStage .focusPaper:not(.focusQuiz) .source .word {
+.focusStage .focusPaper .source .word {
   line-height: inherit;
+}
+
+/* The first-use hint has no effect on the reading area. */
+.focusHead {
+  flex-shrink: 0;
+}
+.focusReader .focusHint {
+  position: absolute;
+  inset-block-start: calc(11px + env(safe-area-inset-top));
+  inset-inline-start: var(--side);
+  background: var(--frame);
+  color: #ffdf96;
+  border-radius: 5px;
+  font-size: 14px;
+  padding: 0 6px;
+}
+.focusReader:has(.focusHint) .focusMeta {
+  visibility: hidden;
+}
+@media (max-width: 875px) {
+  .focusReader .focusHint {
+    inset-block-start: calc(6px + env(safe-area-inset-top));
+    font-size: 13px;
+  }
+}
+@media (min-width: 631px) and (max-width: 875px) {
+  .focusReader .focusHead {
+    min-height: 85px;
+  }
+}
+@media (max-height: 635px) {
+  .focusReader .focusHint {
+    inset-block-start: env(safe-area-inset-top);
+  }
+  .focusReader .focusLayers button,
+  .focusReader .focusTosafot :is(button, select),
+  .focusReader .focusTools button,
+  .focusReader .focusQuiz .focusChip,
+  .focusReader .focusQuizTools button {
+    min-height: 36px;
+  }
+  .focusReader .focusTosafot button {
+    min-width: 40px;
+  }
+  .focusQuiz h2 svg {
+    height: 18px;
+  }
+  .focusGloss .focusLine {
+    line-height: 1.32;
+  }
+  .focusReader .focusQuiz .focusQuestion {
+    line-height: 1.28;
+  }
+}
+@media (max-height: 480px) and (min-width: 500px) {
+  .focusReader .focusHead {
+    display: flex;
+    min-height: 0;
+    height: calc(50px + env(safe-area-inset-top));
+    gap: 6px;
+  }
+  .focusHeading {
+    display: block;
+  }
+  .focusMeta {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .focusHead h1 {
+    line-height: 1.12;
+  }
+  .focusHead .focusSize button,
+  .focusReader .focusHead .focusExit {
+    min-height: 40px;
+  }
+  .focusReader .focusHead .focusExit span {
+    display: none;
+  }
+  .focusStage .focusSheet {
+    --pad: 3px;
+    --gap: 4px;
+  }
+  .focusReader .focusTools button,
+  .focusReader .focusLayers button,
+  .focusReader .focusTosafot :is(button, select) {
+    min-height: 32px;
+    min-width: 36px;
+  }
+  .focusReader .focusTools button:not(.focusOpenSmall),
+  .focusReader .focusTosafot button {
+    padding: 2px;
+  }
+  .focusReader .focusTools .focusOpenSmall {
+    padding-inline: 7px;
+  }
+  .focusTools,
+  .focusVoice {
+    font-size: 13px;
+  }
+  .focusVoice {
+    margin: 0;
+    min-height: 18px;
+  }
+  .focusReader .focusVoice button {
+    line-height: 1.2;
+  }
+  .focusReader .focusPiece {
+    padding-block: 0;
+  }
+  .focusReader .focusQuiz {
+    flex-direction: row;
+    gap: 8px;
+  }
+  .focusQuiz h2 {
+    font-size: 15px;
+    gap: 2px;
+  }
+  .focusQuiz h2 svg {
+    display: none;
+  }
+  .focusReader .focusLayers [role='tab'] {
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+  .focusReader .focusTosafot {
+    margin-top: 0;
+  }
+  .focusReader .focusNav button {
+    min-height: 42px;
+    padding: 2px 4px;
+    flex-direction: row;
+  }
+  .focusReader .focusNav button:not(.focusNext) {
+    flex-direction: row;
+    gap: 4px;
+  }
+  .focusReader .focusNav {
+    padding-block: 2px calc(2px + env(safe-area-inset-bottom));
+  }
 }
