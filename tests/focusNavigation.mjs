@@ -55,6 +55,23 @@ async function check(mobile) {
   await enter()
   assert.equal(await page.evaluate(() => document.activeElement.id), 'focusTitle')
   assert.equal(await el('.focusHint').textContent(), 'החלקה או חצים למעבר, Esc ליציאה')
+  if (mobile) {
+    const device = await page.context().newCDPSession(page)
+    async function swipe(from, to) {
+      for (const [type, x] of [
+        ['touchStart', from],
+        ['touchMove', to],
+        ['touchEnd', null],
+      ])
+        await device.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y: 165 }] : [] })
+    }
+    await swipe(315, 75)
+    await el('.focusQuiz, .focusReader[data-part="2"]').first().waitFor()
+    await swipe(75, 315)
+    await el('.focusReader[data-part="1"] .focusPiece:visible').first().waitFor()
+    assert.equal(await current(), '4a.1')
+    await device.detach()
+  }
   await el('#focusTab3').click()
   await page.keyboard.press('Escape')
   await returned()
