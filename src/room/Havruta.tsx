@@ -388,8 +388,11 @@ function Meeting({
   useLayoutEffect(() => {
     if (ended || !visible || closed) show(null)
     else if (panel === 'exit' && host) show('handover')
-    else if (!host && (panel === 'invite' || panel === 'end')) show(null)
   }, [ended, host, panel, visible, closed])
+  useLayoutEffect(() => {
+    // Dismiss the previous host's management tools after the transfer.
+    if (!host) show(null)
+  }, [host])
   function leave() {
     if (status !== 'closed') send({ type: 'leave' })
     forget(session.room)
