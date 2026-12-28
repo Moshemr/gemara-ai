@@ -53,3 +53,9 @@ jobs:
           trap 'kill "$server"' EXIT
           curl --fail --retry 10 --retry-connrefused --retry-delay 1 --silent --output /dev/null http://127.0.0.1:5190/
           npm run check:marketing
+          npm run preview -- --port 4174 --strictPort --host 127.0.0.1 &
+          study=$!
+          trap 'kill "$server" "$study"' EXIT
+          export APP_URL=http://127.0.0.1:4174/learn/
+          curl --fail --retry 10 --retry-connrefused --retry-delay 1 --silent --output /dev/null "$APP_URL"
+          npm run check:cookies

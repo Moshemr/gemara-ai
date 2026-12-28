@@ -19,7 +19,7 @@ const art = (svg) =>
   ) +
   '">'
 export { website }
-const invitation = `נלמד גמרא יחד? ב״${brand}״ אפשר לנסות שלב קצר במסכת מגילה, בחינם ובלי הרשמה.\n${website}/`
+const invitation = `נלמד גמרא יחד? בואו לנסות שלב קצר במסכת מגילה ב״${brand}״. מתחילים בחינם כאורחים. לסנכרון בין מכשירים נרשמים עם Google.\n${website}/`
 const whatsapp = 'https://wa.me/?text=' + encodeURIComponent(invitation)
 export const app = website + studyPath
 export const trialPath = '/s/megillah/step/4a-5-1/'
@@ -41,7 +41,11 @@ const features = [
   ['layers', 'רש״י ותוספות', 'פותחים את הפירוש ליד הקטע הנלמד. כוכב מסמן תוספות שמומלץ להתחיל בהם.'],
   ['map', 'מפת המסכת', 'עוקבים אחר ההתקדמות ב־31 דפי המסכת. כרגע אפשר ללמוד כאן את דפים ד׳ וה׳.'],
   ['chat', '״לא הבנתי״', 'מסמנים שלב או פירוש שקשה להבין וחוזרים אליו ישירות מרשימת החזרה.'],
-  ['pen', 'המחברת שלי', 'כותבים הערות, שומרים סימניות ומייצאים גיבוי כדי להעביר את הלימוד למכשיר אחר.'],
+  [
+    'pen',
+    'המחברת שלי',
+    'כאורחים, ההערות והסימניות נשמרות בדפדפן הזה. לסנכרון בין מכשירים מתחברים עם Google.',
+  ],
   [
     'pages',
     'סיכומים וחזרה',
@@ -51,7 +55,7 @@ const features = [
   [
     'group',
     'לימוד בחברותא',
-    'מזמינים חברים בקישור או בקוד QR. מנחה אחד מוביל את הלימוד וכולם יכולים לעיין גם בנפרד.',
+    'גם אורחים יכולים לפתוח חדר ולהזמין חברים בקישור או בקוד QR. המנחה מאשר את המצטרפים.',
   ],
   [
     'phone',
@@ -80,8 +84,8 @@ const faq = [
     'כן. מתחילים בקטע קצר ומנוקד ובביאור בעברית פשוטה. לחיצה על ביטוי מסומן פותחת הסבר, ואפשר לחזור על כל שלב כמה שרוצים.',
   ],
   [
-    'צריך להירשם או לשלם?',
-    'אפשר ללמוד בחינם בלי להירשם ובלי כרטיס אשראי. כאורחים, ההתקדמות וההערות שלכם נשמרות בדפדפן במכשיר הזה. כדי לסנכרן את הלימוד בין מכשירים אפשר להתחבר עם Google. לפני ניקוי נתונים כדאי לייצא גיבוי מהמחברת.',
+    'מה פתוח לאורחים ומתי נרשמים?',
+    'הלימוד חינם. כאורחים אפשר ללמוד, להדפיס ולשתף. המחברת וההתקדמות נשמרות בדפדפן הזה בלבד. לחשבון אישי, ליעד שבועי ולסנכרון בין מכשירים נרשמים עם Google. בכניסה תוכלו לבחור אם לצרף לחשבון את הלימוד כאורחים.',
   ],
   [
     'מה לומדים כרגע?',
@@ -97,7 +101,7 @@ const faq = [
   ],
   [
     'אפשר ללמוד עם חברים?',
-    'כן. פותחים חדר חברותא, משתפים קישור או קוד QR ומאשרים את המצטרפים. החדר מתאים לעד 12 לומדים כולל המנחה. לשיחה מרחוק משתמשים בשיחת קול נפרדת.',
+    'כן, גם כאורחים. בוחרים כינוי ופותחים חדר חברותא או מצטרפים בקישור ובאישור המנחה. בחדר יכולים ללמוד עד 12 משתתפים כולל המנחה. לשיחה משתמשים בשיחת קול נפרדת.',
   ],
   [
     'איך מוסיפים את האפליקציה למסך הבית?',
@@ -141,7 +145,8 @@ export function metadata(id) {
   const title = id ? documents[id][0] + ' | ' + brand : brand + ' | לימוד גמרא למתחילים, צעד אחר צעד'
   const description = id
     ? (documents[id][2] ?? documents[id][0] + ' באתר ' + brand)
-    : slogan + ' — מקור מנוקד, ביאור פשוט והעמקה לבחירה. חינם ובלי הרשמה.'
+    : slogan +
+      '. לומדים מסכת מגילה בחינם כאורחים, עם מקור מנוקד וביאור בעברית. לסנכרון המחברת וההתקדמות בין מכשירים נרשמים עם Google.'
   const url = website + '/' + (id ? id + '/' : '')
   return `<meta name="theme-color" content="${theme}">
 <title>${title}</title>
@@ -158,6 +163,7 @@ export function metadata(id) {
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="${brand} ומסך הלימוד במסכת מגילה">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:description" content="${description}">
 ${id ? '' : '<script type="application/ld+json">' + JSON.stringify(questionData) + '</script>'}`
 }
 export function render(id) {
@@ -191,12 +197,13 @@ export function render(id) {
  <p class="lead">מקור מנוקד, ביאור פשוט בעברית<br>והעמקה ברש״י ובתוספות למי שרוצה.</p>
  <div class="actions">${accountEntry}${trialLink('נסה שלב אחד', 'id="firstTrial"')}</div>
  <div class="entryInfo">
+  <p class="entryChoice">אפשר להתחיל כאורחים. לסנכרון בין מכשירים נרשמים עם <bdi>Google</bdi>.</p>
   <p>אין לנו גישה לתיבת ה־<bdi>Gmail</bdi> שלך.</p>
   <p>בהתחברות מאשרים את <a href="/terms/" data-page="terms">תנאי השימוש</a> ואת <a href="/privacy/" data-page="privacy">מדיניות הפרטיות</a>.</p>
  </div>
  <ul class="trust">${[
    ['gift', 'חינם'],
-   ['user', 'בלי הרשמה'],
+   ['user', 'לימוד כאורח'],
    ['phone', 'מהטלפון'],
    ['print', 'הדפסה לשבת'],
  ]
@@ -256,7 +263,7 @@ export function render(id) {
  <section class="story section wrap" id="story">
  <div>${label('הסיפור שלנו')}<h2>הכול התחיל <br>בדף בשבוע.</h2></div>
  <div><blockquote>״התחלתי ללמוד מסכת מגילה, דף בשבוע. רציתי להבין כל שלב, בקצב שלי, בלי להתבייש לשאול. בניתי את הכלי שהיה חסר לי, ועכשיו הוא פתוח לכולם, חינם.״</blockquote><p class="author">${manager}</p>${memory}</div></section>
- <section class="free" id="free"><div class="wrap">${icon('gift')}<div><h2>חינם ופתוח לכולם</h2><p>בלי הרשמה ובלי כרטיס אשראי. אפשר ללמוד, להדפיס ולשתף.</p></div>${trialLink()}</div></section>
+ <section class="free" id="free"><div class="wrap">${icon('gift')}<div><h2>חינם ופתוח לכולם</h2><p>בלי כרטיס אשראי. אפשר להתחיל ללמוד מיד כאורחים, להדפיס ולשתף.</p><p>לאזור אישי ולסנכרון ההתקדמות, המחברת והעדפות הלימוד בין מכשירים נרשמים עם <bdi>Google</bdi>.</p></div>${trialLink()}</div></section>
  <section id="faq" class="faq section wrap"><div>${label('שאלות נפוצות')}<h2>לפני שמתחילים</h2><p>יש עוד שאלה? <a href="mailto:${email}">כתבו ל${manager}</a></p></div>
  <div>${faq.map(([q, a]) => `<details><summary>${q}${icon('plus')}</summary><p>${a}</p></details>`).join('')}</div></section>
  <section class="final navy" id="conclusion"><div class="wrap">${logo}<h2>השלב הראשון <em>מחכה לך.</em></h2><p>מתחילים במגילה דף ד׳. צעד אחד, בקצב שלך.</p>

@@ -210,6 +210,15 @@ try {
   await checkPicture(phone, '.dashboardHeader')
   await fits(phone)
   await capture(phone, 'first-dashboard')
+  await phone.locator('.dashboardHome [data-cookie-settings]').click()
+  await phone.locator('#cookieDialog[open]').waitFor()
+  await click(phone, 'שמירת הבחירה')
+  await phone.locator('#cookieDialog').waitFor({ state: 'detached' })
+  assert.equal(
+    await phone.evaluate(() => JSON.parse(localStorage.getItem('gemara.cookieConsent')).analytics),
+    false,
+  )
+  await phone.getByText('שלום, לומד').waitFor()
   await phone.setViewportSize({ width: 320, height: 710 })
   await checkPicture(phone, '.dashboardHeader')
   await fits(phone)

@@ -212,3 +212,38 @@
     display: none;
   }
 }
+
+/* Reserve the banner's right edge for the independent accessibility control. */
+html.cookiePrompt #cookieBanner {
+  padding-inline-start: max(90px, env(safe-area-inset-right));
+}
+html.cookiePrompt #widgetLauncher {
+  z-index: 18;
+}
+html.cookiePrompt #stickyTrial:not([hidden]) {
+  bottom: calc(var(--cookie-height) + 12px);
+}
+html.cookiePrompt.widgetRestore #cookieBanner {
+  padding-inline-start: 3%;
+  padding-bottom: 78px;
+}
+@media (max-width: 660px) {
+  html.cookiePrompt #cookieBanner {
+    padding-inline-start: 3%;
+  }
+  html.cookiePrompt:not(.widgetRestore) #cookieBanner .cookieIntro {
+    padding-inline-start: 75px;
+    min-height: 56px;
+  }
+  html.cookiePrompt #widgetLauncher {
+    bottom: calc(var(--cookie-height) - 66px);
+    right: 16px;
+  }
+  html.cookiePrompt:has(#negishot-ui-host):not(.widgetRestore) #cookieBanner .cookieIntro {
+    padding-inline-start: 0;
+  }
+  html.cookiePrompt:has(#negishot-ui-host):not(.widgetRestore) #cookieBanner .cookieActions {
+    width: calc(100% - 72px);
+    margin-inline-start: 72px;
+  }
+}

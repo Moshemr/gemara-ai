@@ -26,6 +26,7 @@
     "preview:rooms": "node scripts/room-preview.mjs",
     "build:marketing": "node marketing/build.mjs && node marketing/pack.mjs",
     "preview:marketing": "vite preview marketing --port 5190 --strictPort --host 127.0.0.1",
+    "check:cookies": "node tests/cookieConsent.mjs",
     "check:marketing": "node marketing/check.mjs",
     "verify:marketing": "npm run build:marketing && cd marketing && cf deploy --prebuilt --dry-run",
     "deploy:marketing": "cd marketing && cf deploy --prebuilt",

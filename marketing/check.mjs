@@ -108,6 +108,10 @@ try {
   for (const path of ['privacy', 'terms']) {
     assert.ok(await el(`#intro a[href$="/${path}/"]`).isVisible(), path + ' near login')
   }
+  await el('#cookieBanner').getByRole('button', { name: 'רק הכרחיות' }).click()
+  const consent = await page.evaluate(() => localStorage.getItem('gemara.cookieConsent'))
+  assert.equal(JSON.parse(consent).analytics, false)
+  assert.equal(JSON.parse(consent).marketing, false)
   const launcher = el('#widgetLauncher')
   assert.ok(await launcher.isVisible())
   await launcher.focus()
@@ -118,7 +122,7 @@ try {
   await launcher.click()
   await el('#widgetCancel').click()
   assert.equal(widgetLoads, 0)
-  assert.equal(await page.evaluate(() => localStorage.length), 0)
+  assert.deepEqual(await page.evaluate(() => ({ ...localStorage })), { 'gemara.cookieConsent': consent })
   assert.equal(await el('html').getAttribute('dir'), 'rtl')
   assert.match(await el('html').getAttribute('lang'), /^he(\-|$)/i)
   assert.equal(await el('h1').count(), 1)
@@ -131,6 +135,21 @@ try {
   assert.equal(await el('html').evaluate((n) => getComputedStyle(n).scrollBehavior), 'auto')
   const faq = JSON.parse(await el('script[type="application/ld+json"]').textContent())
   assert.equal(faq['@type'], 'FAQPage')
+  const absolutePromise = /(?:בלי|ללא) (?:הרשמה|רישום|להירשם)/
+  assert.doesNotMatch(await el('main').textContent(), absolutePromise)
+  assert.doesNotMatch(JSON.stringify(faq), absolutePromise)
+  const accountFAQ = faq.mainEntity.find((q) => q.name.includes('לאורחים'))
+  assert.match(accountFAQ.acceptedAnswer.text, /בדפדפן הזה בלבד.*Google/)
+  assert.match(await el('#free').textContent(), /כאורחים[\s\S]*לסנכרון[\s\S]*Google/)
+  for (const meta of [
+    '[name=description]',
+    '[property="og:description"]',
+    '[name="twitter:description"]',
+  ]) {
+    const text = await el('meta' + meta).getAttribute('content')
+    assert.doesNotMatch(text, absolutePromise)
+    assert.match(text, /כאורחים.*Google/)
+  }
   const install = el('#faq details').filter({ has: el('summary').filter({ hasText: 'מסך הבית' }) })
   const question = (await install.locator('summary').textContent()).trim()
   const answer = (await install.locator('p').textContent()).trim()
@@ -248,6 +267,11 @@ try {
       await info.locator('body').innerText(),
       /\b(TODO|TBD|Lorem ipsum)\b|\{\{|\[\[|example\.com/i,
     )
+    if (path === 'privacy' || path === 'cookies') {
+      const names = await info.locator('main code').allTextContents()
+      for (const cookie of ['__Host-gemara-oauth', '__Host-gemara-session', 'negishot_prefs'])
+        assert(names.includes(cookie), path + ' documents ' + cookie)
+    }
     if (path === 'contact') {
       assert.ok(await info.locator('main a[href^="mailto:support@ai-gemara.org"]').first().isVisible())
       continue
@@ -289,7 +313,10 @@ try {
   await Promise.all([page.waitForEvent('load'), el('#widgetToggle').click()])
   assert.equal(widgetLoads, 2)
   assert.ok(await launcher.isVisible())
-  assert.deepEqual(await page.evaluate(() => ({ ...localStorage })), { 'study-test': 'keep' })
+  assert.deepEqual(await page.evaluate(() => ({ ...localStorage })), {
+    'study-test': 'keep',
+    'gemara.cookieConsent': consent,
+  })
   assert.ok(!(await page.context().cookies()).some((c) => c.name === 'negishot_prefs'))
   await page.goto(url.href)
   await settle()
@@ -334,7 +361,8 @@ try {
   assert.equal(whatsapp.origin + whatsapp.pathname, 'https://wa.me/')
   assert.deepEqual([...whatsapp.searchParams.keys()], ['text'])
   const invite = whatsapp.searchParams.get('text')
-  assert.match(invite, /[א-ת]/)
+  assert.doesNotMatch(invite, absolutePromise)
+  assert.match(invite, /כאורחים.*Google/)
   assert.deepEqual(invite.match(/https?:\/\/\S+/g), [website + '/'])
   expectedNavigation = whatsapp.href
   const [popup] = await Promise.all([page.context().waitForEvent('page'), share.click()])

@@ -2,7 +2,7 @@ import { brand } from './brand.ts'
 
 export const support = 'support@ai-gemara.org'
 export const manager = 'משה'
-export const legalUpdated = '2026-12-27'
+export const legalUpdated = '2026-12-28'
 export const legalDate = new Intl.DateTimeFormat('he-IL', {
   dateStyle: 'long',
   timeZone: 'Asia/Jerusalem',

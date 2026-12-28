@@ -71,6 +71,7 @@ import './styles/account.css'
 import './styles/signIn.css'
 import { useAccount } from './account/useAccount.ts'
 import './styles/footer.css'
+import { setupCookieControls } from './cookieControls.ts'
 import './styles/pages.css'
 import './styles/focus.css'
 import './styles/focusArt.css'
@@ -495,6 +496,13 @@ function App() {
     if (y !== undefined) window.scrollTo(0, y)
     scrollTarget.current = undefined
   }, [loading, !!pending, inRoom, activePage, dashboard, studyScreen ? id : null])
+  // Consent is shared by guest and personal screens and stays outside the notebook.
+  const leaveNotice = useRef<ReturnType<typeof setupCookieControls> | null>(null)
+  useEffect(() => {
+    if (portable || loading || pending) return
+    if (!leaveNotice.current) leaveNotice.current = setupCookieControls(true)
+    else leaveNotice.current()
+  }, [loading, !!pending, activePage, dashboard, studyScreen ? id : null, focus.active])
   if (loading) return <StudyLoading>פותחים את האזור האישי…</StudyLoading>
   if (pending && merge) return <merge.MergePreview merge={pending} profile={current.personal.profile} />
   if ((pending && !merge) || (needsStudy && !study) || (room !== null && !group)) {
@@ -969,6 +977,14 @@ function App() {
                 <button className="textButton displayLink" onClick={() => open('settings')}>
                   <Settings />
                   הגדרות תצוגה
+                </button>
+                <button
+                  type="button"
+                  className="textButton displayLink"
+                  data-cookie-settings=""
+                  aria-haspopup="dialog"
+                >
+                  הגדרות עוגיות
                 </button>
                 {current && account ? (
                   <account.AccountSettings personal={current.personal} close={() => open(null)} />

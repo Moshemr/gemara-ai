@@ -117,6 +117,7 @@ const portable = home
       licenses.replaceAll('&', '&amp;').replaceAll('<', '&lt;') +
       '</div></body>',
   )
+  .replace(/<button [^>]*data-cookie-settings[^>]*>[^<]*<\/button>/g, '')
 if (/(?:src="|url\()\//.test(portable)) throw Error('External resource in portable build')
 const offline = join(root, 'dist-offline')
 mkdirSync(offline, { recursive: true })

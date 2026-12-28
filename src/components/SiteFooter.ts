@@ -66,6 +66,11 @@ export function SiteFooter({ marketing = false, room = false, children }: Props)
         { 'aria-label': 'משפטי ונגישות' },
         h('b', null, 'משפטי ונגישות'),
         Object.entries(legalPages).map(([slug, label]) => documentLink(slug, label)),
+        h(
+          'button',
+          { type: 'button', 'data-cookie-settings': '', 'aria-haspopup': 'dialog' },
+          'הגדרות עוגיות',
+        ),
       ),
       h(
         'div',

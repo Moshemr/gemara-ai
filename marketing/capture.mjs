@@ -33,6 +33,8 @@ try {
       reducedMotion: 'reduce',
     })
     await page.goto(new URL(path, origin).href, { waitUntil: 'networkidle' })
+    const notice = page.locator('#cookieBanner')
+    if (await notice.isVisible()) await notice.getByRole('button', { name: 'רק הכרחיות' }).tap()
     if (name === 'havruta') {
       await page.getByRole('button', { name: 'חברותא', exact: true }).tap()
       if (await page.locator(ready).inputValue()) throw new Error('Expected an empty room form')

@@ -504,6 +504,9 @@ export function Account(props: Props) {
           תוספות וסיכומים
           <ChevronLeft aria-hidden="true" />
         </button>
+        <button type="button" data-cookie-settings="" aria-haspopup="dialog">
+          הגדרות עוגיות
+        </button>
       </main>
     </>
   )
