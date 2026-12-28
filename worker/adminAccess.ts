@@ -8,6 +8,7 @@ interface AdminEnv extends PersonalEnv {
 
 const idleMs = 30 * 60 * 1000
 const titles: Record<number, string> = {
+  401: 'כניסה עם Google',
   403: 'אין הרשאה',
   404: 'העמוד לא נמצא',
   405: 'הפעולה אינה זמינה',
@@ -15,16 +16,22 @@ const titles: Record<number, string> = {
   503: 'השירות אינו זמין כרגע. נסו שוב מאוחר יותר.',
 }
 
-function failure(api: boolean, status: number) {
+function failure(api: boolean, status: number, returnTo?: string) {
   if (api) return Response.json({ error: status }, { status })
   const title = titles[status]
+  const signIn = returnTo
+    ? `<p>${status === 403 ? 'לחשבון המחובר אין גישה לעמוד הזה.' : 'כדי להמשיך, יש לבחור חשבון Google.'}</p>
+      <a href="/auth/google/start?returnTo=${encodeURIComponent(returnTo)}">${status === 403 ? 'בחירת חשבון Google אחר' : 'המשך עם Google'}</a>`
+    : ''
   return new Response(
     `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
     <style>body{font:1.1rem system-ui;text-align:center;background:#fcf9f2;color:#162e53}
-    main{padding:18vh 1rem}a{display:inline-block;color:white;background:#18385f;
-    border-radius:.75rem;padding:.8rem 1.2rem;text-decoration:none}</style></head>
-    <body><main><h1>${title}</h1><a href="/learn/#personal">חזרה לאזור האישי</a></main></body></html>`,
+    main{padding:15vh 1rem}h1{margin-bottom:.65rem}p{margin:0 0 1.5rem}
+    a{display:block;width:fit-content;margin:.5rem auto;color:white;background:#18385f;
+    border-radius:.75rem;padding:.8rem 1.2rem;text-decoration:none;font-weight:600}
+    a+a{color:#18385f;background:transparent;text-decoration:underline}</style></head>
+    <body><main><h1>${title}</h1>${signIn}<a href="/learn/#personal">חזרה לאזור האישי</a></main></body></html>`,
     { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
   )
 }
@@ -57,11 +64,17 @@ async function authorize(request: Request, env: AdminEnv, url: URL, api: boolean
       .bind(Date.now(), actor ?? null)
       .run()
     if (status === 401 && !api) {
+      // A redirect chain from another site would be rejected by OAuth start.
+      // Begin a fresh same-origin navigation without weakening its CSRF check.
+      if (request.headers.get('Sec-Fetch-Site') === 'cross-site')
+        return failure(false, status, url.pathname + url.search)
       const dest = new URL('/auth/google/start', env.ACCOUNT_ORIGIN)
       dest.searchParams.set('returnTo', url.pathname + url.search)
       return new Response(null, { status: 303, headers: { Location: dest.href } })
     }
-    return failure(api, status)
+    // Offer the Google chooser only to a signed-in user who lacks the role.
+    // Never carry student identifiers or filters across an account switch.
+    return failure(api, status, actor && !api ? '/admin' : undefined)
   }
 
   // The HTML contains a session-bound proof. A same-origin script in a

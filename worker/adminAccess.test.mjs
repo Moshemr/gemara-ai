@@ -69,11 +69,18 @@ async function setup(t, { limit = 100, through } = {}) {
       .getSetCookie()
       .find((c) => c.startsWith('__Host-gemara-' + name + '='))
       ?.split(';')[0]
-  async function login(claims, path = '/learn/') {
-    const start = await request('/auth/google/start?returnTo=' + encodeURIComponent(path))
+  async function chooseAccount(startPath, claims, previous = '') {
+    const start = await request(startPath, previous, { 'Sec-Fetch-Site': 'same-origin' })
+    assert.equal(new URL(start.headers.get('location')).searchParams.get('prompt'), 'select_account')
     const callback = google.callback(start.headers.get('location'), claims)
-    const response = await request(callback, token(start, 'oauth'))
+    const response = await request(
+      callback,
+      [token(start, 'oauth'), previous].filter(Boolean).join('; '),
+    )
     return { cookie: token(response, 'session'), location: response.headers.get('location') }
+  }
+  function login(claims, path = '/learn/') {
+    return chooseAccount('/auth/google/start?returnTo=' + encodeURIComponent(path), claims)
   }
   async function proof(cookie) {
     const page = await request('/admin', cookie, { 'Sec-Fetch-Dest': 'document' })
@@ -87,8 +94,44 @@ async function setup(t, { limit = 100, through } = {}) {
     assert.ok(csrf)
     return { 'X-CSRF-Token': csrf }
   }
-  return { db, request, login, proof }
+  return { db, request, login, proof, chooseAccount }
 }
+
+test('A denied student can cancel the chooser or switch to the verified admin without signing out first', async (t) => {
+  const { request, login, proof, chooseAccount } = await setup(t)
+  const student = await login({ email: 'other@example.org' })
+  const page = await request('/admin/students?private=hidden', student.cookie)
+  assert.equal(page.status, 403)
+  assert.equal(page.headers.get('cache-control'), 'private, no-store')
+  const html = await page.text()
+  assert.doesNotMatch(html, /example.org|hidden|admin-shell|csrf/)
+  const switchPath = html.match(/href="(\/auth\/google\/start\?[^"]+)"/)?.[1]
+  assert.equal(switchPath, '/auth/google/start?returnTo=%2Fadmin')
+  const canceled = await chooseAccount(switchPath, { error: 'access_denied' }, student.cookie)
+  assert.equal(canceled.location, origin + '/learn/')
+  assert.equal((await request('/api/me', student.cookie)).status, 200)
+  const owner = await chooseAccount(switchPath, admin, student.cookie)
+  assert.equal(owner.location, origin + '/admin')
+  await proof(owner.cookie)
+  assert.equal((await request('/api/me', student.cookie)).status, 401)
+})
+
+test('External links start Google sign-in with a same-origin click and keep the validated destination', async (t) => {
+  const { request, chooseAccount } = await setup(t)
+  const path = '/admin/students?from=2026-01-01&to=2026-01-02'
+  const headers = { 'Sec-Fetch-Site': 'cross-site', 'Sec-Fetch-Dest': 'document' }
+  const entry = await request(path, '', headers)
+  assert.equal(entry.status, 401)
+  assert.equal(entry.headers.get('location'), null)
+  const link = (await entry.text()).match(/href="(\/auth\/google\/start\?[^"]+)"/)?.[1]
+  assert.equal(new URL(link, origin).searchParams.get('returnTo'), path)
+  assert.equal((await request(link, '', headers)).status, 403)
+  assert.equal((await chooseAccount(link, admin)).location, origin + path)
+  const blocked = await request('/admin', '', { ...headers, 'Sec-Fetch-Dest': 'iframe' })
+  assert.equal(blocked.status, 403)
+  assert.doesNotMatch(await blocked.text(), /google\/start/)
+  assert.deepEqual(await (await request(dashboard, '', headers)).json(), { error: 401 })
+})
 
 test('OAuth returns to a safe admin URL, cancellation exits and the first verified identity wins once', async (t) => {
   const { db, request, login, proof } = await setup(t)
