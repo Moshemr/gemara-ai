@@ -1,4 +1,4 @@
-import { brand, slogan, dedication } from '../brand.ts'
+import { brand, dedication, shareIntro, slogan, studyMetadata } from '../brand.ts'
 import { pageName, steps, type Entry } from '../data/megillah/lessons.ts'
 import { origin } from '../urls.ts'
 
@@ -58,7 +58,8 @@ export function targetFor(scope: Scope, current: Entry) {
   const page = pageName(entry.ref)
   const end = pageName(group.at(-1)!.ref)
   const range = page === end ? page : page + '–' + end
-  const pageTitle = 'מסכת מגילה · דף ' + (scope === 'daf' ? page.split(' ')[0] : range)
+  const folio = scope === 'daf' ? page.split(' ')[0] : range
+  const pageTitle = 'מסכת מגילה · דף ' + folio
   const topics = [...new Set(group.map((s) => s.lesson))]
   const overview = scope === 'page' || scope === 'daf'
   const title = overview
@@ -83,18 +84,43 @@ export function targetFor(scope: Scope, current: Entry) {
   const url = origin + path
   const imagePath = path + 'card.jpg'
   const message = [
-    '📖 *' + brand + ' | ' + pageTitle + '*\n' + slogan,
-    '*' + title + '*\n' + subtitle,
+    shareIntro,
+    '*' + pageTitle + ' | ' + title + '*\n' + subtitle,
     '״' + quote + '״',
     '💡 ' + explanation,
     'נוסח הגמרא מתוך ספריא · מהדורת ויליאם דוידסון',
     dedication,
     'להמשך הלימוד 👇\n' + url,
   ].join('\n\n')
-  return { scope, entry, path, url, imagePath, title, subtitle, pageTitle, quote, explanation, message }
+  return {
+    scope,
+    entry,
+    path,
+    url,
+    imagePath,
+    title,
+    subtitle,
+    folio,
+    pageTitle,
+    quote,
+    explanation,
+    message,
+  }
 }
 
 export type ShareTarget = ReturnType<typeof targetFor>
+
+// Share crawlers and readers should see the same title, even after hydration.
+export function shareMetadata(target: ShareTarget) {
+  const { scope, title, pageTitle, subtitle, explanation } = target
+  if (scope === 'page' || scope === 'daf') return studyMetadata(target.folio)
+  const step = scope === 'step' ? ' · שלב ' + (target.entry.index + 1) : ''
+  return {
+    title: `${title} | ${pageTitle}${step} — ${brand}`,
+    description: `${slogan} · ${subtitle} · ${explanation}`,
+  }
+}
+
 export function allTargets() {
   const targets = new Map<string, ShareTarget>()
   for (const scope of Object.keys(scopes) as Scope[]) {

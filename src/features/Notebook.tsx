@@ -10,7 +10,7 @@ import {
   Pin,
   Printer,
 } from 'lucide-react'
-import { brand, dedication } from '../brand.ts'
+import { brand, dedication, domain } from '../brand.ts'
 import { steps, plain, pageName, type Entry } from '../data/megillah/lessons.ts'
 import { tosafot, type Tosafot } from '../data/megillah/tosafot.ts'
 import { toggle, type Change, type Progress } from '../utils/state.ts'
@@ -98,7 +98,7 @@ export function printNotebook(all: Entries) {
     if (item.text) add(row, 'p', item.text)
     doc.body.append(row)
   }
-  add(doc.body, 'footer', dedication)
+  add(doc.body, 'footer', dedication + '  |  ' + domain)
   frame.contentWindow!.addEventListener('afterprint', () => frame.remove(), { once: true })
   frame.contentWindow!.print()
 }

@@ -109,20 +109,21 @@
   width: min(82%, 438px);
   margin: auto;
   text-align: center;
-  padding: 92px 0;
+  padding: 72px 0;
 }
 .loginBody .brandDivider {
   margin: 0 auto 19px;
   color: #a57b30;
 }
 .loginBody h1 {
-  font-size: clamp(2.5rem, 4.3vw, 3.45rem);
+  font-size: clamp(2rem, 3.6vw, 2.85rem);
+  text-wrap: balance;
 }
 .loginIntro p {
   font-size: 1.24rem;
   line-height: 1.55;
   color: #4b5a6e;
-  margin: 16px auto 35px;
+  margin: 12px auto 25px;
   max-width: 370px;
   text-wrap: balance;
 }
@@ -256,29 +257,38 @@
     color: #eac477;
   }
   .loginEmblem {
-    width: clamp(116px, min(21svh, 46vw), 183px);
+    width: clamp(116px, min(17svh, 46vw), 183px);
   }
   .loginName {
-    font-size: clamp(4.125rem, min(21vw, 9.8svh), 5.38rem);
+    font-size: clamp(3.5rem, min(19vw, 8svh), 5.38rem);
   }
   .loginPanel .brandDivider {
     width: 161px;
-    margin: 16px auto 10px;
+    margin: 11px auto 6px;
   }
   .loginPanel p {
     font-size: clamp(1rem, 4.55vw, 1.17rem);
   }
   .loginBenefits {
     width: 100%;
-    margin: clamp(18px, 3.75svh, 34px) 0;
+    margin: clamp(14px, 2svh, 24px) 0;
     font-size: clamp(0.8rem, 3.5vw, 0.91rem);
   }
   .loginBenefits svg {
     width: 26px;
     height: 26px;
   }
-  .loginIntro {
+  .loginIntro .brandDivider {
     display: none;
+  }
+  .loginBody h1 {
+    color: #fff8e6;
+    font-size: clamp(1.3rem, 6vw, 1.6rem);
+  }
+  .loginIntro p {
+    font-size: 0.92rem;
+    color: #e3e8ee;
+    margin: 6px auto 16px;
   }
   .loginBody :is(.googleButton, .continueGuest) {
     font-size: 1.125rem;
@@ -326,7 +336,7 @@
   }
   .loginBody .accountMemo {
     position: static;
-    margin: clamp(14px, 4svh, 36px) auto 0;
+    margin: clamp(12px, 2svh, 24px) auto 0;
     color: #dbdce0;
   }
   .loginScreen :is(a, button):focus-visible {
@@ -340,24 +350,9 @@
   z-index: -1;
   pointer-events: none;
 }
-@media (max-width: 790px) and (max-height: 805px) {
-  .loginBenefits {
-    margin-block: 18px;
-  }
-  .loginPanel .brandDivider {
-    margin: 11px auto 6px;
-  }
-  .loginBody .accountMemo {
-    margin-top: 12px;
-  }
+@media (max-width: 790px) and (max-height: 860px) {
   .loginPrivacy {
     margin-top: 15px;
     padding-block: 11px;
-  }
-  .loginEmblem {
-    width: min(18svh, 144px);
-  }
-  .loginName {
-    font-size: clamp(3.5rem, 9svh, 4.5rem);
   }
 }

@@ -2,7 +2,7 @@ import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
-import { brand, slogan } from '../src/brand.ts'
+import { brand, shortName, slogan } from '../src/brand.ts'
 import { studyPath as base } from '../src/urls.ts'
 
 const navy = '#0B1F3A'
@@ -39,7 +39,7 @@ export async function appIdentity() {
   const manifest = {
     id: base,
     name: brand,
-    short_name: brand,
+    short_name: shortName,
     description: slogan,
     lang: 'he',
     dir: 'rtl',

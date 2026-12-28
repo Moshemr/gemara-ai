@@ -84,6 +84,7 @@
   gap: clamp(10px, 1.25vw, 18px);
 }
 .homeApp .wrap.top {
+  width: min(1180px, 96%);
   gap: 15px;
 }
 main[hidden] {
@@ -429,7 +430,6 @@ main[hidden] {
     padding: 20px;
   }
   .homeApp .wrap.top {
-    width: 96%;
     gap: 6px;
   }
   .homeApp .top .fontButton {
@@ -478,8 +478,7 @@ main[hidden] {
     text-align: right;
   }
   .homeApp .brandText small {
-    font-size: 0.75rem;
-    text-wrap: balance;
+    display: none;
   }
   .homeApp .utilities {
     margin: 0;
@@ -646,9 +645,6 @@ main[hidden] {
   }
   .homeApp .brandName {
     font-size: 1.42rem;
-  }
-  .homeApp .brandText small {
-    font-size: 0.69rem;
   }
   .hero {
     padding-inline: 3%;

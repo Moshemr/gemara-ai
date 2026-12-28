@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
-import { brand, slogan } from '../src/brand.ts'
+import { brand, dedication, shareIntro, slogan } from '../src/brand.ts'
 import { legalPages, legalUpdated } from '../src/siteInfo.ts'
 import { allTargets } from '../src/utils/sharing.ts'
 
@@ -10,7 +10,7 @@ const website = 'https://ai-gemara.org'
 const app = website + '/learn/'
 const trial = website + '/s/megillah/step/4a-5-1/'
 const infoPages = ['privacy', 'cookies', 'terms', 'accessibility', 'sources', 'contact']
-const widths = [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920]
+const widths = [320, 360, 390, 430, 768, 1024, 1051, 1201, 1280, 1440, 1920]
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',
 })
@@ -100,15 +100,21 @@ try {
 
   const response = await page.goto(url.href)
   assert.ok(response?.ok(), 'Failed to load ' + url.href)
-  const account = el('#intro a#accountEntry')
+  const account = el('header a#accountEntry')
   const entry = (name) => account.and(page.getByRole('link', { name, exact: true }))
   const google = entry('התחברות עם Google')
   await google.waitFor()
   await settle()
-  assert.match(await el('#intro').innerText(), /Gmail/)
+  assert.match(await el('header .entryInfo').innerText(), /Gmail/)
+  assert.match(await el('#intro').innerText(), /כאורחים.*Google/)
   for (const path of ['privacy', 'terms']) {
-    assert.ok(await el(`#intro a[href$="/${path}/"]`).isVisible(), path + ' near login')
+    assert.ok(await el(`header a[href$="/${path}/"]`).isVisible(), path + ' near login')
   }
+  await page.setViewportSize({ width: 320, height: 568 })
+  await settle()
+  const hero = await el('#intro .actions').boundingBox()
+  assert.ok(hero.y + hero.height <= (await el('#cookieBanner').boundingBox()).y)
+  await page.setViewportSize({ width: 390, height: 844 })
   await el('#cookieBanner').getByRole('button', { name: 'רק הכרחיות' }).click()
   const consent = await page.evaluate(() => localStorage.getItem('gemara.cookieConsent'))
   assert.equal(JSON.parse(consent).analytics, false)
@@ -118,6 +124,7 @@ try {
   await launcher.focus()
   await page.keyboard.press('Enter')
   assert.ok(await el('#widgetDialog').isVisible())
+  assert.ok((await el('#widgetTitle').innerText()).includes(brand))
   await page.keyboard.press('Escape')
   assert.ok(await launcher.evaluate((n) => document.activeElement === n))
   await launcher.click()
@@ -129,14 +136,36 @@ try {
   assert.equal(await el('h1').count(), 1)
   assert.equal((await el('h1').textContent()).trim(), brand)
   assert.equal(await el('.tagline').textContent(), slogan)
+  const homeTitle = brand + ' — ' + slogan
+  const homeDescription =
+    'לימוד גמרא צעד אחר צעד: מקור מנוקד, ביאור ברור, המחשה ושאלות חזרה. מתחילים במסכת מגילה, בקצב שלך.'
+  assert.equal(await page.title(), homeTitle)
+  assert.equal(await el('meta[property="og:title"]').getAttribute('content'), homeTitle)
+  assert.equal(await el('meta[property="og:site_name"]').getAttribute('content'), brand)
+  assert.equal(await el('.logo').getAttribute('aria-label'), brand + ' — דף הבית')
+  assert.equal(await el('#story .dedication').textContent(), dedication)
+  const actions = el('#intro .actions')
+  assert.equal(await actions.locator('a').count(), 2)
+  const start = actions.getByRole('link', { name: 'מתחילים ללמוד', exact: true })
+  const how = actions.getByRole('link', { name: 'איך זה עובד?', exact: true })
+  assert.equal(await start.getAttribute('href'), app)
+  assert.equal(await how.getAttribute('href'), '#how')
   for (const id of ['how', 'features', 'screens', 'timeline', 'faq']) {
     assert.equal(await el('#' + id).count(), 1, '#' + id)
   }
   assert.equal(await el('#timeline ol > li').count(), 7)
-  assert.equal(await el('#faq details').count(), 7)
+  assert.equal(await el('#faq details').count(), 8)
   assert.equal(await el('html').evaluate((n) => getComputedStyle(n).scrollBehavior), 'auto')
-  const faq = JSON.parse(await el('script[type="application/ld+json"]').textContent())
-  assert.equal(faq['@type'], 'FAQPage')
+  const schema = JSON.parse(await el('script[type="application/ld+json"]').textContent())
+  const entity = (type) => schema['@graph'].find((item) => item['@type'] === type)
+  for (const type of ['Organization', 'WebSite']) {
+    assert.equal(entity(type).name, brand)
+    assert.equal(entity(type).url, website + '/')
+    assert.equal(entity(type).alternateName, undefined)
+  }
+  const faq = entity('FAQPage')
+  assert.equal(faq.mainEntity[0].name, 'איך מתחילים ללמוד?')
+  assert.equal(faq.mainEntity[0].acceptedAnswer.text, await el('#faq details p').first().textContent())
   const absolutePromise = /(?:בלי|ללא) (?:הרשמה|רישום|להירשם)/
   assert.doesNotMatch(await el('main').textContent(), absolutePromise)
   assert.doesNotMatch(JSON.stringify(faq), absolutePromise)
@@ -150,7 +179,7 @@ try {
   ]) {
     const text = await el('meta' + meta).getAttribute('content')
     assert.doesNotMatch(text, absolutePromise)
-    assert.match(text, /כאורחים.*Google/)
+    assert.equal(text, homeDescription)
   }
   const install = el('#faq details').filter({ has: el('summary').filter({ hasText: 'מסך הבית' }) })
   const question = (await install.locator('summary').textContent()).trim()
@@ -186,9 +215,16 @@ try {
     'Menu did not open',
   )
   await checkLayout()
-  await menu.click()
-  await el('a[href="#how"]:visible').first().click()
+  await el('#links a[href="#story"]').click()
+  await page.waitForFunction((name) => document.title === 'אודות — ' + name, brand)
+  assert.equal(
+    await el('meta[name=description]').getAttribute('content'),
+    `מהי ״${brand}״, למי היא מתאימה ואיך לומדים בה.`,
+  )
+  await how.click()
   await page.waitForURL((current) => current.hash === '#how')
+  await page.waitForFunction((title) => document.title === title, homeTitle)
+  assert.equal(await el('meta[name=description]').getAttribute('content'), homeDescription)
   await el('#timeline').evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }))
   for (const width of [320, 430, 390]) {
     await page.setViewportSize({ width, height: 844 })
@@ -264,6 +300,7 @@ try {
     )
     assert.equal(await info.locator('html[lang|=he][dir=rtl]').count(), 1)
     assert.match(await info.locator('main h1').innerText(), /[א-ת]/)
+    assert.equal(await info.title(), (await info.locator('main h1').innerText()) + ' — ' + brand)
     assert.equal(await checkFooter(info), footerText, path + ' footer')
     assert.doesNotMatch(
       await info.locator('body').innerText(),
@@ -367,7 +404,7 @@ try {
   assert.deepEqual([...whatsapp.searchParams.keys()], ['text'])
   const invite = whatsapp.searchParams.get('text')
   assert.doesNotMatch(invite, absolutePromise)
-  assert.match(invite, /כאורחים.*Google/)
+  assert.equal(invite, shareIntro + ': ' + website + '/')
   assert.deepEqual(invite.match(/https?:\/\/\S+/g), [website + '/'])
   expectedNavigation = whatsapp.href
   const [popup] = await Promise.all([page.context().waitForEvent('page'), share.click()])
@@ -393,8 +430,11 @@ try {
       login && login.height >= 44 && login.x >= 0 && login.x + login.width <= width + 1,
       width + 'px Google entry must be visible and touch-friendly',
     )
+    const logo = await el('.logo').boundingBox()
+    assert.ok(login.x + login.width <= logo.x, width + 'px login overlaps logo')
+    assert.equal(await el('.identity small').isVisible(), width > 800)
+    assert.ok(await el('h1').evaluate((node) => node.scrollWidth <= node.clientWidth))
     if (await menu.isVisible()) {
-      const logo = await el('.logo').boundingBox()
       assert.ok((await menu.boundingBox()).x >= logo.x + logo.width - 1, width + 'px menu right of logo')
     }
     const offsets = await el('.how small').evaluateAll((badges) =>
@@ -429,6 +469,7 @@ try {
       window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })),
     )
     await link.waitFor()
+    assert.equal(await el('.entryInfo').isVisible(), link === google)
     await checkLayout()
   }
   const fallback = entry('כניסה ללימוד')
@@ -448,17 +489,9 @@ try {
   await google.waitFor()
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
   await settle()
-  const hero = el('h1').locator('xpath=following::a[@data-try and not(@id="stickyTrial")][1]')
-  assert.equal(await hero.getAttribute('href'), trial)
-  assert.match(await hero.innerText(), /נסה\s+שלב\s+אחד/)
-  expectedNavigation = trial
-  await Promise.all([
-    page.context().waitForEvent('request', {
-      predicate: (req) => req.isNavigationRequest() && req.url() === trial,
-      timeout: 8000,
-    }),
-    hero.click(),
-  ])
+  await followEntry(start, app)
+  await page.goto(url.href)
+  await followEntry(el('#how a[data-try]'), trial)
   assert.deepEqual(errors, [])
   console.log(
     'Marketing page passed: account entry, study links, legal pages, footer, sitemap, navigation, FAQ, screenshots and ' +

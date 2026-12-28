@@ -22,7 +22,7 @@ import {
   X,
 } from 'lucide-react'
 import { Modal } from '../components/ui.tsx'
-import { brand } from '../brand.ts'
+import { brand, slogan } from '../brand.ts'
 import { SiteFooter } from '../components/SiteFooter.ts'
 import { StudyFooter } from '../components/StudyFooter.tsx'
 import { origin, studyPath } from '../urls.ts'
@@ -65,6 +65,12 @@ export function Havruta(props: Props) {
   const controller = useRef<AbortController | null>(null)
   const invited = !!id || byCode
   const ready = !!name.trim() && !busy && (!byCode || /^\d{8}$/.test(code))
+  useLayoutEffect(() => {
+    if (props.visible)
+      document
+        .querySelector('meta[name="description"]')
+        ?.setAttribute('content', 'לומדים גמרא יחד, בזמן אמת, כל אחד מהמכשיר שלו.')
+  }, [props.visible])
   useLayoutEffect(() => {
     if (!props.visible && !session) {
       controller.current?.abort()
@@ -285,8 +291,8 @@ function Gateway({
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
   useLayoutEffect(() => {
-    document.title = title + ' | ' + brand
-  }, [title])
+    document.title = (lobby ? 'חברותא' : title) + ' — ' + brand
+  }, [lobby, title])
   useLayoutEffect(() => {
     heading.current?.focus({ preventScroll: true })
   }, [])
@@ -328,6 +334,24 @@ function Gateway({
 }
 
 type Panel = 'invite' | 'manage' | 'exit' | 'handover' | 'end' | null
+
+function RoomHeader({ detail, children }: { detail?: string; children?: React.ReactNode }) {
+  return (
+    <header className="hvBrandHeader">
+      <div className="wrap hvHeader">
+        <div className="hvIdentity">
+          <img alt="" src="/learn/book.svg" />
+          <div>
+            <span className="hvName">{brand}</span>
+            <small className="hvTagline">{slogan}</small>
+            {detail && <small className="hvLeader">חברותא · {detail}</small>}
+          </div>
+        </div>
+        {children}
+      </div>
+    </header>
+  )
+}
 
 function Meeting({
   session,
@@ -374,7 +398,7 @@ function Meeting({
   const joined = !!room && !closed
   useLayoutEffect(() => {
     if (!joined || !showingStudy) return
-    document.title = (ended ? 'סיכום המפגש' : 'חברותא') + ' | ' + brand
+    document.title = (ended ? 'סיכום המפגש' : 'חברותא') + ' — ' + brand
     content.current?.focus({ preventScroll: true })
     if (ended) window.scrollTo(0, 0)
   }, [joined, showingStudy, ended])
@@ -401,30 +425,33 @@ function Meeting({
     exit()
   }
   if (!visible && (!room || closed)) return null
-  if (closed)
+  if (!joined)
     return (
-      <Gateway title="החיבור לחדר הסתיים" exit={exit}>
-        <p role="alert">{message}</p>
-      </Gateway>
-    )
-  if (!room)
-    return (
-      <Gateway
-        title={
-          status === 'waiting'
-            ? 'ממתינים לאישור המנחה'
-            : status === 'retry'
-              ? 'מנסים להתחבר מחדש'
-              : 'מתחברים לחברותא'
-        }
-        exit={leave}
-      >
-        <div className="hvWaiting" role="status">
-          {status === 'waiting'
-            ? 'הבקשה נשלחה. השיעור ייפתח כאן לאחר האישור.'
-            : 'נחבר אתכם למקום הנוכחי בשיעור.'}
-        </div>
-      </Gateway>
+      <>
+        {compact && <RoomHeader />}
+        {closed ? (
+          <Gateway title="החיבור לחדר הסתיים" exit={exit}>
+            <p role="alert">{message}</p>
+          </Gateway>
+        ) : (
+          <Gateway
+            title={
+              status === 'waiting'
+                ? 'ממתינים לאישור המנחה'
+                : status === 'retry'
+                  ? 'מנסים להתחבר מחדש'
+                  : 'מתחברים לחברותא'
+            }
+            exit={leave}
+          >
+            <div className="hvWaiting" role="status">
+              {status === 'waiting'
+                ? 'הבקשה נשלחה. השיעור ייפתח כאן לאחר האישור.'
+                : 'נחבר אתכם למקום הנוכחי בשיעור.'}
+            </div>
+          </Gateway>
+        )}
+      </>
     )
   const leader = room.members.find((m) => m.id === room.host)
   const pending = room.pending[0]
@@ -436,62 +463,52 @@ function Meeting({
   return (
     <>
       {visible && panel === 'handover' && !ended && (
-        <HostExit
-          room={room}
-          send={send}
-          online={online}
-          message={message}
-          leave={leave}
-          close={close}
-          end={() => show('end')}
-        />
+        <>
+          {compact && <RoomHeader />}
+          <HostExit
+            room={room}
+            send={send}
+            online={online}
+            message={message}
+            leave={leave}
+            close={close}
+            end={() => show('end')}
+          />
+        </>
       )}
       <div className={'app hvApp size' + state.size} data-mode="guided" hidden={!showingStudy}>
-        <header>
-          <div className="wrap hvHeader">
-            <div className="hvIdentity">
-              <img alt="" src="/learn/book.svg" />
-              <div>
-                חברותא
-                <small>
-                  {ended ? 'סיכום המפגש' : host ? 'בהנחייתי' : 'בהנחיית ' + (leader?.name ?? '')}
-                </small>
-              </div>
-            </div>
-            {!ended && (
-              <>
-                <button aria-label="משתתפים וניהול החדר" onClick={() => show('manage')}>
-                  <UsersRound />
-                  {present}
-                  <span> בחדר</span>
-                  {room.locked && <LockKeyhole />}
+        <RoomHeader
+          detail={ended ? 'סיכום המפגש' : host ? 'בהנחייתי' : 'בהנחיית ' + (leader?.name ?? '')}
+        >
+          {!ended && (
+            <>
+              <button aria-label="משתתפים וניהול החדר" onClick={() => show('manage')}>
+                <UsersRound />
+                {present}
+                <span> בחדר</span>
+                {room.locked && <LockKeyhole />}
+              </button>
+              {host && (
+                <button className="hvInvitation" onClick={() => show('invite')} aria-label="הזמנת חברים">
+                  <Share2 />
+                  <span>הזמנה</span>
                 </button>
-                {host && (
-                  <button
-                    className="hvInvitation"
-                    onClick={() => show('invite')}
-                    aria-label="הזמנת חברים"
-                  >
-                    <Share2 />
-                    <span>הזמנה</span>
-                  </button>
-                )}
-                {host && (
-                  <button onClick={() => show('end')} aria-label="סיום השיעור">
-                    סיום
-                  </button>
-                )}
-              </>
-            )}
-            <button
-              className="hvExit"
-              onClick={() => (ended ? leave() : show(host ? 'handover' : 'exit'))}
-              aria-label="יציאה מהחדר"
-            >
-              <LogOut />
-            </button>
-          </div>
-        </header>
+              )}
+              {host && (
+                <button onClick={() => show('end')} aria-label="סיום השיעור">
+                  סיום
+                </button>
+              )}
+            </>
+          )}
+          <button
+            className="hvExit"
+            onClick={() => (ended ? leave() : show(host ? 'handover' : 'exit'))}
+            aria-label="יציאה מהחדר"
+          >
+            <LogOut />
+          </button>
+        </RoomHeader>
         <main className="wrap" ref={content} tabIndex={-1}>
           {!online && (
             <div className="hvWarning" role="status">
@@ -643,7 +660,7 @@ function Invite({
 }) {
   const [copied, mark] = useState(false)
   const field = useRef<HTMLInputElement>(null)
-  const title = brand + ' · חברותא במסכת מגילה'
+  const invitation = `מזמין אותך ללמוד איתי חברותא ב״${brand}״. נכנסים לקישור ומצטרפים לחדר: ${url}`
   async function copy() {
     try {
       await navigator.clipboard.writeText(url)
@@ -705,9 +722,7 @@ function Invite({
         </button>
         <a
           className="secondary"
-          href={
-            'https://wa.me/?text=' + encodeURIComponent(title + '\nמוזמנים להצטרף ללימוד משותף\n' + url)
-          }
+          href={'https://wa.me/?text=' + encodeURIComponent(invitation)}
           target="_blank"
           rel="noreferrer"
         >

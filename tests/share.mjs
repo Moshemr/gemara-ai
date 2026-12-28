@@ -1,31 +1,58 @@
-import { slogan, dedication } from '../src/brand.ts'
+import { brand, slogan, dedication, domain, studyMetadata } from '../src/brand.ts'
 import assert from 'node:assert/strict'
+import { createCanvas, loadImage } from '@napi-rs/canvas'
+import jsQR from 'jsqr'
 import { chromium } from 'playwright-core'
 import { readFileSync } from 'node:fs'
-import { allTargets, origin, targetFor, resolveTarget } from '../src/utils/sharing.ts'
+import { allTargets, origin, targetFor, resolveTarget, shareMetadata } from '../src/utils/sharing.ts'
 import { appURL as url } from './app-url.mjs'
 
 const site = new URL(url).origin
+// Read the QR from the actual compressed card, including its quiet zone.
+const qrCanvas = createCanvas(248, 248).getContext('2d')
 for (const t of allTargets()) {
   const html = readFileSync('dist' + t.path + 'index.html', 'utf8')
+  const titles = [...html.matchAll(/<title>(.*?)<\/title>/g)]
+  assert.equal(titles.length, 1, t.path)
+  const title = titles[0][1]
+  assert.equal(title.split(brand).length, 2, t.path)
+  const properties = [...html.matchAll(/<meta property="(og:[^"]+)" content="([^"]*)"/g)]
+  const og = Object.fromEntries(properties.map(([, key, value]) => [key, value]))
+  assert.equal(properties.length, Object.keys(og).length, 'Duplicate OG tags on ' + t.path)
+  assert.equal(og['og:site_name'], brand)
+  assert.equal(og['og:title'], title)
+  assert.equal(og['og:url'], t.url)
+  assert.equal(og['og:image'], origin + t.imagePath)
+  assert.deepEqual(
+    [...html.matchAll(/<meta name="description" content="([^"]*)"/g)].map(([, value]) => value),
+    [og['og:description']],
+  )
+  if (t.scope === 'page' || t.scope === 'daf') {
+    const metadata = studyMetadata(t.folio)
+    assert.equal(title, metadata.title)
+    assert.equal(og['og:description'], metadata.description)
+  } else {
+    assert.ok(title.startsWith(t.title))
+    assert.ok(og['og:description'].startsWith(slogan))
+  }
   assert.deepEqual(html.match(/<link rel="canonical"[^>]+>/g), [
     '<link rel="canonical" href="' + t.url + '">',
   ])
   assert.ok(html.includes('src="/learn/assets/'))
   assert.ok(!html.includes('="/assets/'))
-  assert.ok(html.includes('property="og:url" content="' + t.url + '"'))
-  assert.ok(html.includes('property="og:image" content="' + origin + t.imagePath + '"'))
-  assert.ok(html.includes('property="og:title" content="' + t.title))
-  assert.ok(html.includes('property="og:description"'))
-  assert.ok(html.includes('name="description" content="' + slogan))
-  for (const text of [slogan, dedication]) {
-    assert.ok(html.includes(text))
+  for (const text of [brand, slogan, domain, dedication]) {
+    assert.ok(og['og:image:alt'].includes(text))
     assert.ok(t.message.includes(text))
   }
   const jpeg = readFileSync('dist' + t.imagePath)
   assert.equal(jpeg[0], 255)
   assert.equal(jpeg[1], 216)
   assert.ok(jpeg.length < 300000)
+  const card = await loadImage(jpeg)
+  assert.deepEqual([card.width, card.height], [1200, 1200])
+  qrCanvas.drawImage(card, 20, 952, 248, 248, 0, 0, 248, 248)
+  const qr = jsQR(qrCanvas.getImageData(0, 0, 248, 248).data, 248, 248)
+  assert.equal(qr?.data, t.url, 'QR mismatch on ' + t.path)
 }
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',
@@ -44,7 +71,13 @@ try {
   const el = (s) => page.locator(s)
   const source = async () => (await el('.reader [data-source-part]').allTextContents()).join(' ')
   const click = (name) => page.getByRole('button', { name, exact: true }).click()
+  const checkMetadata = async (target) => {
+    const metadata = shareMetadata(target)
+    assert.equal(await page.title(), metadata.title, target.path)
+    assert.equal(await el('meta[name="description"]').getAttribute('content'), metadata.description)
+  }
   await el('.reader').waitFor()
+  await checkMetadata(target)
   assert.equal(await el('h1').textContent(), target.title)
   assert.equal(await source(), target.entry.text)
   assert.equal(
@@ -114,6 +147,7 @@ try {
   const cross = resolveTarget('/s/megillah/step/4b-3/')
   await page.goto(site + targetFor('lesson', cross.entry).path)
   await el('.fullStep').first().waitFor()
+  await checkMetadata(targetFor('lesson', cross.entry))
   assert.equal(await el('.fullStep').count(), cross.entry.lesson.steps.length)
   await el('dialog .shareButton').click()
   await el('.shareSample img').waitFor()
@@ -122,9 +156,11 @@ try {
   await el('.fullStep').first().waitFor()
   await page.goto(site + targetFor('page', cross.entry).path)
   await el('.reader').waitFor()
+  await checkMetadata(targetFor('page', cross.entry))
   assert.equal(await source(), targetFor('page', cross.entry).entry.text)
   await page.goto(site + targetFor('daf', cross.entry).path)
   await el('main.sitePage .listRow').first().waitFor()
+  await checkMetadata(targetFor('daf', cross.entry))
   assert.equal(await el('main.sitePage .listRow').count(), 9)
   await el('main.sitePage').getByRole('button', { name: 'דף ה׳', exact: true }).click()
   assert.equal(await el('main.sitePage .listRow').count(), 12)

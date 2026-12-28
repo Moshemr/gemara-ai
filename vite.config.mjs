@@ -1,3 +1,4 @@
+import { brandHtml } from './scripts/brand-html.mjs'
 import { defineConfig } from 'vite'
 import { origin, studyPath } from './src/urls.ts'
 
@@ -7,6 +8,7 @@ export default defineConfig({
   base: studyPath,
   build: { manifest: true, outDir: 'dist/learn' },
   plugins: [
+    brandHtml,
     {
       name: 'study-metadata',
       transformIndexHtml() {

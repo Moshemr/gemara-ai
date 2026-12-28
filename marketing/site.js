@@ -33,6 +33,7 @@ if (entry && !document.getElementById('portable-privacy')) {
     for (const label of entry.querySelectorAll('[data-entry]'))
       label.hidden = label.dataset.entry !== mode
     document.querySelector('.entryInfo').hidden = mode !== 'google'
+    document.querySelector('.entryChoice').hidden = mode !== 'google'
   }
   refreshEntry()
   window.addEventListener('pageshow', (event) => {
@@ -45,9 +46,23 @@ if (entry && !document.getElementById('portable-privacy')) {
 
 const menu = document.getElementById('menuToggle')
 if (menu) {
+  const story = document.getElementById('story')
+  const description = document.querySelector('meta[name="description"]')
+  const homeTitle = document.title
+  const homeDescription = description.content
+  function updateMetadata() {
+    const about = location.hash === '#story'
+    document.title = about ? story.dataset.title : homeTitle
+    description.content = about ? story.dataset.description : homeDescription
+  }
+  updateMetadata()
+  window.addEventListener('hashchange', updateMetadata)
+
   const links = document.getElementById('links')
   const sticky = document.getElementById('stickyTrial')
-  const actions = document.querySelectorAll('main [data-try], .whatsapp, footer.siteFooter')
+  const actions = document.querySelectorAll(
+    '#intro .actions, main [data-try], .whatsapp, footer.siteFooter',
+  )
   const viewer = document.getElementById('viewer')
   const body = document.getElementById('dialogBody')
   const visibleActions = new Set()

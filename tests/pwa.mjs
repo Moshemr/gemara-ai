@@ -91,6 +91,7 @@ try {
   assert.equal(new URL(manifestUrl).pathname, '/learn/manifest.webmanifest')
   const manifest = await (await page.request.get(manifestUrl)).json()
   assert.equal(manifest.name, brand)
+  assert.equal(manifest.short_name, 'גמרא')
   assert.equal(manifest.description, slogan)
   assert.equal(manifest.display, 'standalone')
   assert.equal(manifest.id, '/learn/')

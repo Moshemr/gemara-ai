@@ -42,7 +42,7 @@
 .hvApp[hidden] {
   display: none;
 }
-.pageShell .hvApp > header {
+.pageShell .hvBrandHeader {
   background: var(--navy);
   color: var(--paper);
   border-bottom: 2px solid #d3ae6d;
@@ -219,15 +219,40 @@
 }
 .hvIdentity > div {
   min-width: 0;
+  padding-block: 5px;
+}
+.hvName {
+  display: block;
+  text-wrap: balance;
 }
 .hvHeader small {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
   color: #edd39e;
   font:
     400 14px/1.5 'Heebo Variable',
     sans-serif;
+}
+.hvHeader .hvLeader {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+@media (min-width: 1050px) {
+  .hvIdentity > div {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    column-gap: 18px;
+  }
+  .hvLeader {
+    grid-area: 1 / 2 / 3;
+    border-inline-start: 1px solid #edd39e80;
+    padding-inline-start: 18px;
+  }
+}
+@media (max-width: 790px) {
+  .hvIdentity .hvTagline {
+    display: none;
+  }
 }
 .hvHeader button {
   display: inline-flex;
@@ -393,7 +418,7 @@
     gap: 5px;
   }
   .hvHeader .hvIdentity {
-    font-size: 23px;
+    font-size: clamp(17px, 5.4vw, 23px);
     gap: 6px;
   }
   .hvHeader .hvIdentity img {
@@ -432,7 +457,7 @@
 }
 @media (max-width: 355px) {
   .hvHeader .hvIdentity img {
-    display: none;
+    width: 23px;
   }
 }
 

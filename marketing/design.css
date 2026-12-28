@@ -29,7 +29,7 @@
   --serif: Frank, 'Times New Roman', serif;
   --bar: 82px;
   --shadow: 0 14px 38px #07193422;
-  scroll-padding-block-start: calc(var(--bar) + 12px);
+  scroll-padding-block-start: calc(var(--bar) + var(--disclosure, 0px) + 12px);
   scroll-behavior: smooth;
 }
 * {
@@ -251,8 +251,7 @@ em {
   vertical-align: middle;
 }
 .identity small {
-  font: 500 11px/1.3 var(--serif);
-  letter-spacing: 2.7px;
+  font: 500 14px/1.3 var(--serif);
   color: var(--gold);
   margin-top: 4px;
   display: flex;
@@ -269,7 +268,7 @@ em {
 .bar nav {
   display: flex;
   align-items: center;
-  gap: clamp(20px, 2.55vw, 44px);
+  gap: min(1.4vw, 26px);
   font-size: 16px;
   font-weight: 450;
 }
@@ -299,8 +298,8 @@ em {
 .bar .button {
   font-size: 17px;
   min-height: 44px;
-  padding: 9px 23px;
-  gap: 17px;
+  padding: 9px 16px;
+  text-align: center;
 }
 .hero {
   position: relative;
@@ -353,7 +352,7 @@ em {
   z-index: 2;
 }
 .intro h1 {
-  font-size: min(14.6cqi, 102px);
+  font-size: min(16.3cqi, 100px);
   line-height: 1.06;
   font-weight: 650;
   letter-spacing: -0.045em;
@@ -373,13 +372,14 @@ h1 em {
 }
 .tagline {
   font: 500 clamp(26px, 2.32vw, 37px)/1.25 var(--serif);
-  margin-top: 19px;
+  margin-top: max(12px, 4cqi);
   letter-spacing: -0.02em;
 }
 .lead {
   margin-top: 23px;
   color: #e2e7ef;
   line-height: 1.55;
+  text-wrap: balance;
   font-size: clamp(19px, 1.53vw, 23px);
   font-weight: 370;
 }
@@ -422,24 +422,27 @@ h1 em {
     sans-serif;
 }
 .entryInfo {
-  margin-top: 15px;
+  text-align: center;
+  padding: 5px 10px;
   font-size: 14px;
   line-height: 1.55;
   color: #d7e0ea;
+  border-top: 1px solid #eac77922;
   text-wrap: balance;
 }
 .entryChoice {
   color: var(--cream);
   font-size: 16px;
-  margin-bottom: 5px;
+  margin-top: 15px;
+  text-wrap: balance;
 }
 .entryInfo a {
   text-decoration: underline;
   text-underline-offset: 3px;
   color: var(--cream);
 }
-.howLink {
-  display: none;
+:root:has(.entryInfo:not([hidden])) {
+  --disclosure: 34px;
 }
 .trust {
   margin-top: 24px;
@@ -991,6 +994,7 @@ details[open] summary .icon {
   padding-inline: 3%;
 }
 .story blockquote {
+  margin-top: 22px;
   font: 500 clamp(23px, 2vw, 31px)/1.47 var(--serif);
 }
 .author {
@@ -1279,26 +1283,28 @@ body:has(dialog[open]) {
   display: none !important;
 }
 
+@media (min-width: 1051px) {
+  .wrap.bar {
+    width: min(94%, 1216px);
+    gap: 12px;
+  }
+}
 @media (max-width: 1200px) {
   .wrap {
     width: 91%;
-  }
-  .bar nav {
-    gap: 20px;
   }
   .identity {
     font-size: 27px;
     gap: 9px;
   }
   .identity small {
-    font-size: 10px;
-    letter-spacing: 2px;
+    font-size: 13px;
   }
   .mark {
     width: 45px;
   }
   .bar .button {
-    padding-inline: 19px;
+    padding-inline: 12px;
     font-size: 16px;
   }
   .intro {
@@ -1339,15 +1345,6 @@ body:has(dialog[open]) {
   }
 }
 @media (max-width: 1050px) {
-  .howLink {
-    display: inline-flex;
-    gap: 7px;
-    align-items: center;
-    min-height: 44px;
-    margin-top: 10px;
-    color: var(--gold);
-    font-size: 16px;
-  }
   :root {
     --bar: 70px;
   }
@@ -1360,7 +1357,7 @@ body:has(dialog[open]) {
   #menuToggle {
     display: grid;
     place-items: center;
-    width: 44px;
+    flex: 0 0 44px;
     height: 44px;
     border: 1px solid #ffffff40;
     border-radius: 50%;
@@ -1379,7 +1376,7 @@ body:has(dialog[open]) {
     background: var(--ink);
     padding: 12px 5% 24px;
     box-shadow: var(--shadow);
-    max-height: calc(100dvh - var(--bar));
+    max-height: calc(100dvh - var(--bar) - var(--disclosure, 0px));
     overflow: auto;
   }
   .bar nav.open {
@@ -1453,9 +1450,6 @@ body:has(dialog[open]) {
     text-align: center;
     padding: 45px 0;
   }
-  .intro h1 {
-    font-size: min(14.6cqi, 96px);
-  }
   .intro .label,
   .actions,
   .trust {
@@ -1471,7 +1465,6 @@ body:has(dialog[open]) {
     display: none;
   }
   .tagline {
-    margin-top: 14px;
     font-size: clamp(21px, 5.6vw, 32px);
   }
   .lead {
@@ -1667,7 +1660,7 @@ body:has(dialog[open]) {
   .final .wrap {
     width: 90%;
   }
-  .bar .button {
+  .bar .identity small {
     display: none;
   }
   #stickyTrial:not([hidden]) {
@@ -1686,6 +1679,11 @@ body:has(dialog[open]) {
     scroll-padding-bottom: 90px;
   }
 }
+@media (max-width: 600px) {
+  :root:has(.entryInfo:not([hidden])) {
+    --disclosure: 55px;
+  }
+}
 @media (max-width: 570px) {
   :root {
     --bar: 63px;
@@ -1699,16 +1697,26 @@ body:has(dialog[open]) {
   .section {
     padding-block: 58px;
   }
+  .bar {
+    width: 95%;
+    gap: 10px;
+  }
   .bar .mark {
-    width: 39px;
+    width: clamp(26px, 8vw, 39px);
   }
   .bar .identity {
-    font-size: 24px;
+    font-size: min(5.35vw, 24px);
+    gap: 5px;
   }
-  .bar .identity small {
-    font-size: 9px;
-    letter-spacing: 1.9px;
-    margin-top: 2px;
+  .bar .button {
+    font-size: clamp(13px, 3.7vw, 16px);
+    padding: 4px 9px;
+  }
+  #accountEntry svg {
+    width: 17px;
+  }
+  #accountEntry [data-entry]:not([hidden]) {
+    gap: 5px;
   }
   #menuToggle {
     border: 0;
@@ -1735,8 +1743,10 @@ body:has(dialog[open]) {
     min-height: 48px;
   }
   .entryInfo {
-    margin-top: 12px;
     font-size: 13px;
+  }
+  .entryChoice {
+    font-size: 14px;
   }
   .trust {
     font-size: 13px;
@@ -1928,6 +1938,9 @@ body:has(dialog[open]) {
   .cookiePrompt .heroGrid {
     padding-top: 12px;
   }
+  .cookiePrompt .intro .label {
+    display: none;
+  }
 }
 @media (max-width: 375px) {
   .trust {
@@ -1974,12 +1987,6 @@ body:has(dialog[open]) {
   .timeGrid summary {
     font-size: 24px;
   }
-  .bar .identity {
-    font-size: 21px;
-  }
-  .bar .identity small {
-    letter-spacing: 1.5px;
-  }
   .back {
     font-size: 14px;
   }
@@ -1989,14 +1996,11 @@ body:has(dialog[open]) {
     gap: 8px;
   }
   .intro .button {
-    font-size: 16px;
-    gap: 6px;
-  }
-  #accountEntry [data-entry]:not([hidden]) {
+    font-size: min(5cqi, 16px);
     gap: 6px;
   }
 }
-@container intro (max-width: 350px) {
+@container intro (max-width: 280px) {
   .intro .actions {
     grid-template-columns: 1fr;
     max-width: 295px;
@@ -2081,7 +2085,7 @@ body:has(dialog[open]) {
     --estimate: 850px;
   }
   #story {
-    --estimate: 310px;
+    --estimate: 540px;
   }
   #faq {
     --estimate: 635px;

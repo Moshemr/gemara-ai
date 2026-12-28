@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { steps, lessons } from '../src/data/megillah/lessons.ts'
+import { brand, dedication, slogan } from '../src/brand.ts'
 import { allTargets, targetFor, resolveTarget, origin } from '../src/utils/sharing.ts'
 
 test('All public destinations are stable and return to the intended reading', () => {
@@ -11,6 +12,9 @@ test('All public destinations are stable and return to the intended reading', ()
     assert.equal(resolveTarget(target.path)?.entry.id, target.entry.id)
     assert.ok(target.entry.text.includes(target.quote.replace(/…$/, '')))
     assert.ok(target.explanation && target.quote && target.message.includes(target.quote))
+    assert.ok(target.message.startsWith(`לומד גמרא צעד אחר צעד ב״${brand}״ — ${slogan}\n`))
+    assert.ok(target.message.includes(dedication))
+    assert.ok(target.message.includes('נוסח הגמרא מתוך ספריא'))
     assert.equal(target.message.split('https://').length, 2)
     assert.ok(target.message.endsWith(origin + target.path))
     assert.match(target.path, /^\/s\/megillah\/(step|lesson|page|daf)\/[a-b0-9-]+\/$/)

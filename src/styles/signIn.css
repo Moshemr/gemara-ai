@@ -181,18 +181,19 @@
     font-size: 0.91rem;
   }
 }
-@media (max-width: 420px) {
-  .homeApp .top:has(.accountButton) .brand img {
-    display: none;
+@media (max-width: 450px) {
+  .homeApp .top:has(.accountButton) .brand {
+    gap: 5px;
   }
-  .app .top:has(.accountButton) .brandName {
-    font-size: min(6.6vw, 1.6rem);
+  .homeApp .top:has(.accountButton) .brand img {
+    width: 36px;
+    padding: 5px;
+  }
+  .homeApp .top:has(.accountButton) .brandName {
+    font-size: max(1.125rem, 5.3vw);
   }
 }
-@media (max-width: 365px) {
-  .app .top:has(.accountButton) .brand img {
-    display: none;
-  }
+@media (max-width: 380px) {
   .homeApp .top .accountButton span {
     display: none;
   }

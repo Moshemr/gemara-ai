@@ -69,7 +69,7 @@ export function MainNavigation({
   const brandLink = (
     <button
       className={'brand ' + (compact ? 'dashboardLogo' : 'dashBrand')}
-      aria-label={compact && profile ? 'האזור האישי' : 'דף הבית'}
+      aria-label={brand + (profile ? ' — האזור האישי' : ' — דף הבית')}
       onClick={backHome}
     >
       <img src="/learn/book.svg" alt="" />

@@ -9,6 +9,7 @@ import { getWorkerAssetsDir, getWorkerBundleDir } from '@cloudflare/build-output
 import { mockGoogle, migrate } from './google.mjs'
 import { parseBackup } from '../src/utils/backup.ts'
 import { storageKey } from '../src/utils/state.ts'
+import { brand } from '../src/brand.ts'
 
 const origin = 'https://study.example'
 const picture = 'https://lh3.googleusercontent.com/avatar'
@@ -68,6 +69,7 @@ const signIn = async (page, entry = button(page, 'התחברות')) => {
   await entry.click()
   const googleLink = page.getByRole('link', { name: 'המשך עם Google' })
   await googleLink.waitFor()
+  assert.ok(await page.getByRole('heading', { name: 'ברוכים הבאים ל' + brand, exact: true }).isVisible())
   await fits(page)
   await capture(page, 'login-' + page.viewportSize().width)
   await googleLink.click()
@@ -311,7 +313,7 @@ try {
   await phone.keyboard.press('Escape')
   await click(phone, 'יציאה ממצב לימוד')
   await desktop.locator('main.sitePage .notebookEntry').getByText('גרסה חדשה').waitFor()
-  await click(phone, 'האזור האישי')
+  await click(phone, brand + ' — האזור האישי')
   await click(desktop, 'חזרה')
   // Font size follows this account across devices, independent of the reader's normal size.
   await click(desktop, 'המשך לימוד')
@@ -353,7 +355,7 @@ try {
   await click(phone, 'מחיקה')
   await click(phone, 'אישור מחיקה')
   await desktop.locator('.personalNotes .noteItem').waitFor({ state: 'detached' })
-  await click(phone, 'האזור האישי')
+  await click(phone, brand + ' — האזור האישי')
 
   await click(desktop, 'הגדרות החשבון')
   await click(desktop, 'התנתקות')

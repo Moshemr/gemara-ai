@@ -22,6 +22,7 @@
     "check:unclear-pdf": "node tests/unclearPdf.mjs",
     "check:pwa": "node tests/pwa.mjs && node tests/pwaUpdate.mjs",
     "check:domain": "node tests/domain.mjs",
+    "check:brand": "node tests/brand.mjs",
     "check:havruta": "node tests/havruta.mjs",
     "preview:rooms": "node scripts/room-preview.mjs",
     "build:marketing": "node marketing/build.mjs && node marketing/pack.mjs",

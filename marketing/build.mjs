@@ -4,12 +4,13 @@ import { readFileSync as read, writeFileSync as write, mkdirSync } from 'node:fs
 import { join, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { allTargets } from '../src/utils/sharing.ts'
+import { brand, domain } from '../src/brand.ts'
 import { app, documents, metadata, render, website } from './content.mjs'
 import { chromium } from 'playwright-core'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
 const dir = join(root, 'dist')
-const base = read(join(root, 'index.html'), 'utf8')
+const base = read(join(root, 'index.html'), 'utf8').replace('<!--BRAND-->', brand)
 const layout = (id) =>
   base.replace('<!--META-->', () => metadata(id)).replace('<!--BODY-->', () => render(id))
 await build({
@@ -92,7 +93,6 @@ const pages = Object.entries(documents)
   .map(([id, [title, html]]) => `<template id="portable-${id}" data-title="${title}">${html}</template>`)
   .join('')
 const portable = home
-  .replace('<div class="entryInfo">', '<div class="entryInfo" hidden>')
   // The standalone offline file must not load the external accessibility widget.
   .replace(/<meta name="negishot"[^>]*>/g, '')
   .replace('class="sfBrand" href="/"', 'class="sfBrand" href="#top"')
@@ -133,8 +133,11 @@ try {
   await page.setContent(portable, { waitUntil: 'load' })
   await page.addStyleTag({
     content:
-      '.topbar,.actions,.trust,.entryInfo{display:none!important}.heroGrid{height:630px;padding:0}.hero .label{font-size:22px}.hero .lead{font-size:23px}.hero .showHome{width:246px}',
+      '.topbar,.actions,.trust{display:none!important}.heroGrid{height:630px;padding:0}.hero .label{font-size:22px}.hero .lead{font-size:23px}.hero .showHome{width:246px}.hero .mark{width:44px}',
   })
+  await page.locator('.hero .label').evaluate((label, address) => {
+    label.replaceChildren(document.querySelector('.identity .mark').cloneNode(true), address)
+  }, domain)
   await page.evaluate(async () => {
     await document.fonts.ready
     await document.querySelector('.showHome img').decode()

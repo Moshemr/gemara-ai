@@ -1,10 +1,10 @@
-import { brand, slogan, dedication } from '../src/brand.ts'
+import { brand, slogan, dedication, domain } from '../src/brand.ts'
 // Static pages so link preview crawlers get the same lesson as the reader, without running JS.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createCanvas, GlobalFonts, loadImage } from '@napi-rs/canvas'
 import QRCode from 'qrcode'
 import woff from 'wawoff2'
-import { allTargets, origin } from '../src/utils/sharing.ts'
+import { allTargets, origin, shareMetadata } from '../src/utils/sharing.ts'
 import { studyPath } from '../src/urls.ts'
 import { illustrations } from '../src/data/megillah/art.ts'
 import { dates } from '../src/data/megillah/calendar.ts'
@@ -131,7 +131,8 @@ function card(target) {
   ctx.drawImage(book, 1060, 16, 78, 70)
   text(brand, 1036, 34, 350, 48, { align: 'right', color: cream, font: 'FrankShare', weight: 750 })
   text(slogan, 1036, 80, 534, 29, { align: 'right', color: cream, weight: 450 })
-  text(target.pageTitle, 60, 54, 425, 36, { align: 'left', color: gold })
+  text(target.pageTitle, 60, 34, 425, 36, { align: 'left', color: gold })
+  text(domain, 60, 78, 425, 28, { align: 'left', color: cream, weight: 450 })
   illustration(target)
   box(0, 504, 1200, 6, gold)
   text(target.title, 600, 582, 1100, 74, { font: 'FrankShare', weight: 750 })
@@ -161,6 +162,7 @@ const escape = (s) =>
 const base = readFileSync('dist/learn/index.html', 'utf8')
   .replace(/<link rel="canonical"[^>]+>/, '')
   .replace(/<meta\s+name="description"[^>]+>/, '')
+  .replace(/<meta\s+property="og:[^>]+>/g, '')
 // A shared link goes straight into the reader. Start the route and its static
 // imports alongside the shell, without requesting them on a visit to home.
 const manifest = JSON.parse(readFileSync('dist/learn/.vite/manifest.json', 'utf8'))
@@ -181,26 +183,26 @@ for (const target of targets) {
   if (jpg.length > 300000) throw new Error('Image too large ' + path)
   writeFileSync('dist' + imagePath, jpg)
   const name = title + ' | ' + pageTitle
-  const description = slogan + ' · ' + subtitle + ' · ' + explanation
+  const { title: pageHeading, description } = shareMetadata(target)
   const properties = {
     'og:type': 'article',
     'og:locale': 'he_IL',
     'og:site_name': brand,
     'og:url': url,
-    'og:title': name,
+    'og:title': pageHeading,
     'og:description': description,
     'og:image': origin + imagePath,
     'og:image:type': 'image/jpeg',
     'og:image:width': '1200',
     'og:image:height': '1200',
-    'og:image:alt': title + ' · ' + quote + ' · ' + slogan + ' · ' + dedication,
+    'og:image:alt': [brand, slogan, domain, title, quote, dedication].join(' · '),
   }
   const tags = [
     ...Array.from(
       modules,
       (file) => '<link rel="modulepreload" crossorigin href="' + studyPath + file + '">',
     ),
-    '<title>' + escape(name) + ' · ' + brand + '</title>',
+    '<title>' + escape(pageHeading) + '</title>',
     '<link rel="canonical" href="' + url + '">',
     '<meta name="description" content="' + escape(description) + '">',
     ...Object.entries(properties).map(

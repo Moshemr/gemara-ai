@@ -1049,7 +1049,7 @@ function App() {
         דילוג לתוכן
       </a>
       <aside>
-        <Link className="logo" href="/admin">
+        <Link className="logo" href="/admin" aria-label={brand + ' — לוח בקרה'}>
           <img src="/learn/book.svg" alt="" />
           <span>
             {brand}

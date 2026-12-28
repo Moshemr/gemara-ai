@@ -1,5 +1,5 @@
 import { createElement as h, type ReactNode } from 'react'
-import { brand, dedication, slogan } from '../brand.ts'
+import { brand, dedication, domain, slogan } from '../brand.ts'
 import { origin, studyPath } from '../urls.ts'
 import { legalDate, legalPages, legalUpdated, sharingPermission, support } from '../siteInfo.ts'
 
@@ -27,7 +27,7 @@ export function SiteFooter({ marketing = false, room = false, children }: Props)
         { className: 'sfIdentity' },
         h(
           'a',
-          { ...target, className: 'sfBrand', href: base + '/' },
+          { ...target, className: 'sfBrand', href: base + '/', 'aria-label': brand + ' — דף הבית' },
           h(
             'svg',
             { viewBox: '0 0 64 64', width: 44, height: 44, 'aria-hidden': true, fill: 'currentColor' },
@@ -93,7 +93,7 @@ export function SiteFooter({ marketing = false, room = false, children }: Props)
         ' ',
         brand,
         ' · ',
-        h('bdi', null, 'ai-gemara.org'),
+        h('bdi', null, domain),
       ),
       h(
         'p',

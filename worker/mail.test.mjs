@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare'
 import { migrate } from '../tests/google.mjs'
+import { brand, dedication, domain, slogan } from '../src/brand.ts'
 import { mailAction, processMail, removeSubscriber } from './mail.ts'
 
 test('Consent is address-specific, Sender requires confirmation and reminders respect quiet days and opt-out', async (t) => {
@@ -72,6 +73,15 @@ test('Consent is address-specific, Sender requires confirmation and reminders re
   await processMail(env, sunday)
   await processMail(env, sunday)
   assert.equal(messages.length, 2)
+  assert.deepEqual(
+    messages.map((m) => m.subject),
+    [brand + ' · אישור הרשמה לעדכונים', brand + ' · תזכורת ללימוד'],
+  )
+  for (const message of messages) {
+    assert.deepEqual(message.from, { name: brand, email: 'support@ai-gemara.org' })
+    assert.equal(message.to, 'reader@example.org')
+    assert.ok(message.text.endsWith(`\n\n${brand} • ${slogan} • ${domain}\n${dedication}`))
+  }
   assert.equal(sender.length, 1)
   assert.deepEqual(JSON.parse(sender[0][2]), { email: 'reader@example.org', groups: ['weekly'] })
   const quit = messages[1].text.match(/stop\.([a-f0-9-]+)/)[1]
