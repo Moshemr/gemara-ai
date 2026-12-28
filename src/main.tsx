@@ -151,7 +151,6 @@ function App() {
   const [reading, setReading] = useState<{ id: string; visit: number }>()
   const [turn, selectTurn] = useState(0)
   const [sharing, share] = useState<{ scope: Scope; entry: Entry } | null>(null)
-  const [printing, showPrint] = useState(false)
   const [panel, setPanel] = useState<Panel | null>(
     routePanel() ?? (incoming?.scope === 'lesson' ? 'full' : incoming?.scope === 'daf' ? 'map' : null),
   )
@@ -159,7 +158,7 @@ function App() {
     () =>
       !incoming &&
       !location.hash.startsWith('#study') &&
-      location.hash !== '#/print' &&
+      routePanel() !== 'print' &&
       !invitation() &&
       !history.state?.study,
   )
@@ -234,13 +233,13 @@ function App() {
     setIncoming(undefined)
     window.scrollTo(0, 0)
   }
-  function open(value: Panel | null) {
-    if (value === panel && !inRoom && value && location.hash === pageHash(value)) {
+  function open(value: Panel | null, name = '') {
+    if (value === panel && !inRoom && value && location.hash === pageHash(value, name)) {
       window.scrollTo(0, 0)
       return
     }
     if (value === 'timeline') setEra(undefined)
-    if (value !== null && value !== 'note') writeRoute(pageHash(value), !home, state.current)
+    if (value !== null && value !== 'note') writeRoute(pageHash(value, name), !home, state.current)
     if (!value && routePanel()) {
       if (history.state?.fromSite) {
         history.back()
@@ -317,7 +316,7 @@ function App() {
       const view =
         !!shared ||
         location.hash === '#study' ||
-        location.hash === '#/print' ||
+        target === 'print' ||
         (!!target && !!snapshot?.study)
       setHome(!view)
       showLocalHome(!portable && (location.hash === '#personal' || !!(target && snapshot?.localHome)))
@@ -329,7 +328,6 @@ function App() {
       showFlow(false)
       showTopic(null)
       share(null)
-      showPrint(false)
       if (
         !target &&
         !enteringRoom &&
@@ -400,7 +398,7 @@ function App() {
   const entry = steps[pos],
     { lesson, unit, index, id } = entry
   const needsStudy =
-    visited || (!!panel && !['account', 'more', 'deepen'].includes(panel)) || printing || !!sharing
+    visited || (!!panel && !['account', 'more', 'deepen'].includes(panel)) || !!sharing
   const study = needsStudy ? use(studyTools()) : null
   const group = room !== null ? use(groupTools()) : null
   const guide = study?.guideFor(entry)
@@ -691,7 +689,7 @@ function App() {
         )}
         <Install
           completed={state.done.length}
-          safe={landing && !activity && !signing && !printing && !sharing}
+          safe={landing && !activity && !signing && !sharing}
         />
         {sign && (
           <sign.SignIn
@@ -804,7 +802,7 @@ function App() {
                   <ScrollText />
                   הסוגיה המלאה
                 </button>
-                <study.PrintButton open={() => showPrint(true)} />
+                <study.PrintButton open={() => open('print', 'lesson')} />
               </div>
             </div>
             <div className="stepRow" aria-live="polite">
@@ -826,7 +824,7 @@ function App() {
             </div>
             <div className="workspace" key={id + mode}>
               <study.Reader
-                visible={studyScreen && !panel && !printing && !sharing && !flow && topic === null}
+                visible={studyScreen && !panel && !sharing && !flow && topic === null}
                 key={reading?.visit}
                 initialTosafot={reading?.id}
                 goTosafot={goTosafot}
@@ -956,7 +954,6 @@ function App() {
           close={() => showFlow(false)}
         />
       )}
-      {study && printing && <study.Print entry={entry} close={() => showPrint(false)} />}
       {study && sharing && (
         <study.Share entry={sharing.entry} initial={sharing.scope} close={() => share(null)} />
       )}

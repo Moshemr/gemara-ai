@@ -30,7 +30,6 @@ export function PrintButton({ open }: { open: () => void }) {
     <button
       className="secondary printOpen"
       aria-label="הורדת דפי לימוד ב־PDF"
-      aria-haspopup="dialog"
       title="הורדת דפי לימוד ב־PDF"
       onClick={open}
     >

@@ -1,6 +1,7 @@
 import { ArrowRight, ChevronLeft, FileText, NotebookPen, Printer } from 'lucide-react'
 import type { Entry } from '../data/megillah/lessons.ts'
 import type { Change, Progress } from '../utils/state.ts'
+import { pageHash } from '../navigation.ts'
 import { Backup } from './Backup.tsx'
 import { notebookEntries, printNotebook } from './Notebook.tsx'
 import { Print } from './Print.tsx'
@@ -25,7 +26,13 @@ export function Tools({ entry, state, change, section, open }: Props) {
         </button>
       )}
       {section === 'print' ? (
-        <Print entry={entry} close={back} startCustom embedded />
+        <Print
+          key={location.hash}
+          entry={entry}
+          close={back}
+          startCustom={location.hash !== pageHash('print', 'lesson')}
+          embedded
+        />
       ) : (
         <>
           {section === 'tools' && (

@@ -148,9 +148,11 @@ try {
   assert.ok(print.y + print.height <= heading.y + 1, 'Print button overlaps title')
   assert.ok(await el('html').evaluate((root) => root.scrollWidth <= root.clientWidth + 1))
   await open.click()
-  const dialog = page.getByRole('dialog', { name: 'דפי לימוד להדפסה' })
-  await dialog.waitFor()
-  assert.ok(!(await dialog.textContent()).includes(note))
+  const printPage = el('main[data-page=print]')
+  await printPage.waitFor()
+  assert.equal(new URL(page.url()).hash, '#/print/lesson')
+  assert.equal(await el('dialog[open]').count(), 0)
+  assert.ok(!(await printPage.textContent()).includes(note))
   async function checkPreview(group, i) {
     const packet = printSheets(group.entries)
     const preview = await el('.printPreview img').evaluate(async (img) => {
@@ -158,7 +160,7 @@ try {
       return img.currentSrc
     })
     assert.equal(preview, new URL(packet[i].preview, url).href)
-    assert.ok(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1))
+    assert.ok(await printPage.evaluate((d) => d.scrollWidth <= d.clientWidth + 1))
     assert.deepEqual((await el('.printCount').textContent()).match(/\d+/g).map(Number), [
       i + 1,
       packet.length,
@@ -206,15 +208,15 @@ try {
     const bytes = readFileSync(await download.path())
     assert.ok(bytes.equals(readFileSync('dist' + group.path)), 'Unexpected file downloaded for ' + scope)
   }
-  await page.keyboard.press('Escape')
-  await dialog.waitFor({ state: 'hidden' })
+  await btn('חזרה').click()
+  await printPage.waitFor({ state: 'hidden' })
   assert.equal(await page.evaluate((k) => localStorage.getItem(k), key), before)
   assert.equal(page.url(), new URL(passage.path, url).href)
   await page.setViewportSize({ width: 1280, height: 840 })
   await open.click()
   await checkPreview(printFor('lesson', lesson), 0)
-  await page.keyboard.press('Escape')
-  await dialog.waitFor({ state: 'hidden' })
+  await btn('חזרה').click()
+  await printPage.waitFor({ state: 'hidden' })
 
   // On daf 5 this lesson starts on amud A and continues on B. Scope changes
   // must resolve against the current reading rather than the lesson's first step.
@@ -243,8 +245,8 @@ try {
       assert.equal(group.entries.at(-1).id, '5b.18')
     }
   }
-  await page.keyboard.press('Escape')
-  await dialog.waitFor({ state: 'hidden' })
+  await btn('חזרה').click()
+  await printPage.waitFor({ state: 'hidden' })
   assert.equal(await page.evaluate((k) => localStorage.getItem(k), key), before)
   // The standalone file must not request external assets until a preview is opened.
   const portable = await browser.newPage()

@@ -184,8 +184,8 @@ try {
   await preview(all)
   assert.equal(expected(all).length, 77)
   await download(all)
-  await page.keyboard.press('Escape')
-  await el('dialog[open]').waitFor({ state: 'hidden' })
+  await click('חזרה')
+  await el('main[data-page=print]').waitFor({ state: 'hidden' })
   assert.equal(await stored(), before)
 
   // The print link should work both from the reader and on first load.
@@ -261,7 +261,8 @@ try {
       )
       return [previewPath(entry), ...comments.map((item) => insertPath(kind, item))]
     })
-    assert.ok(await el('dialog[open]').evaluate((d) => d.scrollWidth <= d.clientWidth + 1))
+    assert.equal(await el('dialog[open]').count(), 0)
+    assert.ok(await el('main[data-page=print]').evaluate((d) => d.scrollWidth <= d.clientWidth + 1))
     for (const [i, path] of paths.entries()) {
       if (i) await click('העמוד הבא בתצוגה')
       assert.deepEqual((await el('.printCount').textContent()).match(/\d+/g).map(Number), [
@@ -309,8 +310,8 @@ try {
   await preview([16])
   assert.ok(await level.isHidden())
   assert.ok(await mode.isHidden())
-  await page.keyboard.press('Escape')
-  await el('dialog[open]').waitFor({ state: 'hidden' })
+  await click('חזרה')
+  await el('main[data-page=print]').waitFor({ state: 'hidden' })
   assert.equal(await stored(), before)
   assert.deepEqual(errors, [])
   console.log(

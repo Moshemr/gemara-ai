@@ -114,7 +114,7 @@ try {
   await mode.selectOption('summary')
   await el('.selectionConfirm').click()
   assert.equal(await el('.printCount').textContent(), 'עמוד 1 מתוך 90')
-  await close()
+  await backToStudy()
   assert.deepEqual(await stored(), before)
   assert.deepEqual(errors, [])
   console.log('Checked compact branding, both map counts, all 23 summaries, custom options and zoom')
