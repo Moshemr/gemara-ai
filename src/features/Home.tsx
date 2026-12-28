@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, useState, type ReactNode } from 'react'
 import {
   ArrowLeft,
   BookOpen,
@@ -6,7 +6,10 @@ import {
   LibraryBig,
   MessageCircleQuestion,
   Waypoints,
+  MonitorSmartphone,
+  X,
 } from 'lucide-react'
+import { GoogleMark } from '../components/GoogleMark.ts'
 import { brand, brandParts, slogan } from '../brand.ts'
 import { pageName, type Entry } from '../data/megillah/lessons.ts'
 import { completedDafim, totalDafim } from './TractateProgress.tsx'
@@ -117,10 +120,58 @@ export const Frontispiece = memo(function Frontispiece() {
   )
 })
 
+const hintKey = 'gemara.loginHint'
+
+export function GuestSync({ signIn }: { signIn?: () => void }) {
+  const [dismissed, hide] = useState(() => {
+    try {
+      // The old "yes" only meant the previous hint had been displayed.
+      return localStorage.getItem(hintKey) === 'dismissed'
+    } catch {
+      return false
+    }
+  })
+  if (dismissed) return null
+
+  function dismiss() {
+    hide(true)
+    try {
+      localStorage.setItem(hintKey, 'dismissed')
+    } catch {
+      // Keep the notice closed for this visit even if storage is unavailable.
+    }
+    document
+      .querySelector<HTMLButtonElement>('#home .continueStudy, #home .dashText button')
+      ?.focus({ preventScroll: true })
+  }
+
+  return (
+    <aside className="guestSync" aria-label="שמירה וסנכרון">
+      <MonitorSmartphone aria-hidden="true" />
+      <p>
+        ההתקדמות והמחברת נשמרות רק בדפדפן הזה.
+        {signIn && <span>התחברו לסנכרון בין מכשירים.</span>}
+      </p>
+      {signIn && (
+        <button type="button" className="guestLogin" onClick={signIn} aria-haspopup="dialog">
+          <GoogleMark />
+          <span>
+            התחברות עם <bdi>Google</bdi>
+          </span>
+        </button>
+      )}
+      <button type="button" className="guestClose" aria-label="סגירת הודעת הסנכרון" onClick={dismiss}>
+        <X aria-hidden="true" />
+      </button>
+    </aside>
+  )
+}
+
 export function Home({
   state,
   entry,
   started,
+  guestNotice,
   storageError,
   learn,
   open,
@@ -128,6 +179,7 @@ export function Home({
   state: Progress
   entry: Entry
   started: boolean
+  guestNotice: ReactNode
   storageError: boolean
   learn: () => void
   open: (panel: Panel) => void
@@ -190,6 +242,7 @@ export function Home({
           learn={learn}
         />
       </div>
+      {guestNotice}
       <section className="quickStudy" aria-labelledby="my-study">
         <div className="row">
           <h2 id="my-study">הלימוד שלי</h2>
@@ -226,14 +279,12 @@ export function ResumeCard({
   entry,
   started,
   learn,
-  personal = false,
   storageError = false,
 }: {
   state: Progress
   entry: Entry
   started: boolean
   learn: () => void
-  personal?: boolean
   storageError?: boolean
 }) {
   const count = completedDafim(state).length
@@ -270,16 +321,10 @@ export function ResumeCard({
       </div>
       <button className="continueStudy" onClick={learn}>
         <BookOpen />
-        {personal ? 'המשך מהמקום שעצרת' : started ? 'המשך לימוד' : 'התחילו ללמוד'}
+        {started ? 'המשך לימוד' : 'התחילו ללמוד'}
         <ArrowLeft />
       </button>
-      {!personal && (
-        <p className="localNotice">
-          {storageError
-            ? 'אין גישה לאחסון. שינויים יישמרו רק עד לרענון.'
-            : 'ההתקדמות נשמרת בדפדפן הזה בלבד'}
-        </p>
-      )}
+      {storageError && <p className="localNotice">אין גישה לאחסון. שינויים יישמרו רק עד לרענון.</p>}
     </section>
   )
 }

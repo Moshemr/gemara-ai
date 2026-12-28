@@ -20,7 +20,6 @@ import {
   Check,
   Menu,
   Maximize,
-  X,
   BookOpenText,
   Waypoints,
   CircleHelp,
@@ -59,7 +58,7 @@ import './room/recap.css'
 import './room/room.css'
 import { invitation, restore as restoreRoom } from './room/connection.ts'
 
-import { Home } from './features/Home.tsx'
+import { GuestSync, Home } from './features/Home.tsx'
 import { Install } from './features/Install.tsx'
 import { MainNavigation, SitePage, MorePage } from './components/SiteNavigation.tsx'
 import { isPage, migrateHash, pageHash, pageTitles, readPanel, type Page } from './navigation.ts'
@@ -146,18 +145,6 @@ function App() {
   const [signing, signIn] = useState(false)
 
   const [localHome, showLocalHome] = useState(!portable && location.hash === '#personal')
-  const [hint, showHint] = useState(false)
-  useEffect(() => {
-    if (!enabled || current || !state.done.length) return
-    try {
-      if (!localStorage.getItem('gemara.loginHint')) {
-        localStorage.setItem('gemara.loginHint', 'yes')
-        showHint(true)
-      }
-    } catch {
-      /* No persistent hint in private mode. */
-    }
-  }, [enabled, !!current, state.done.length])
   const [incoming, setIncoming] = useState(sharedEntry)
   const compact = useCompact()
   const [room, setRoom] = useState(initialRoom)
@@ -599,6 +586,9 @@ function App() {
     backHome: () => (localHome && !current ? guestView(false) : toHome()),
     signIn: enabled ? () => startTransition(() => signIn(true)) : undefined,
   }
+  const guestNotice = !current && !error && enabled !== undefined && (
+    <GuestSync signIn={navProps.signIn} />
+  )
   const focusButton = (
     <button className="focusEnter" aria-label="מצב לימוד" onClick={enterFocus}>
       <Maximize aria-hidden="true" />
@@ -771,22 +761,12 @@ function App() {
             {message || current?.personal.syncStatus}
           </p>
         )}
-        {landing && hint && (
-          <div className="syncNotice">
-            <button onClick={() => startTransition(() => signIn(true))}>
-              התחברו כדי שההתקדמות תישמר בכל מכשיר
-            </button>
-            <button aria-label="הסתרת הצעת התחברות" onClick={() => showHint(false)}>
-              <X />
-            </button>
-          </div>
-        )}
         {dashboard && (
           <StudyBoundary learn={learn}>
             {account ? (
               <account.Account
                 personal={current?.personal}
-
+                guestNotice={guestNotice}
                 storageError={error}
                 edit={() => open('account')}
                 state={state}
@@ -804,6 +784,7 @@ function App() {
         )}
         {landing && (
           <Home
+            guestNotice={guestNotice}
             storageError={error}
             state={state}
             entry={entry}

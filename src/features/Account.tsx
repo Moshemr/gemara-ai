@@ -1,4 +1,4 @@
-import { memo, useState } from 'react'
+import { memo, useState, type ReactNode } from 'react'
 import {
   ArrowLeft,
   BookOpen,
@@ -39,6 +39,7 @@ import { studyPace } from './pace.ts'
 
 type Props = {
   personal?: Personal
+  guestNotice: ReactNode
   storageError?: boolean
   state: Progress
   change: Change
@@ -493,6 +494,7 @@ export function Account(props: Props) {
     <>
       <main id="home" className="dashboardHome" tabIndex={-1}>
         <Resume {...props} />
+        {props.guestNotice}
         <div className="dashGrid">
           {personal ? <Pace personal={personal} edit={edit} /> : <GuestPace {...props} />}
           <Tractate {...props} />

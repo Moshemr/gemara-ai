@@ -16,7 +16,7 @@
 .scopeMarks .lucide {
   color: #846023;
 }
-.syncNotice button,
+.guestSync button,
 .scopeMarks button,
 .scopeMarks summary {
   min-height: 44px;
@@ -36,11 +36,84 @@
   gap: 8px;
   padding: 6px 12px;
 }
-.syncNotice button:first-child {
-  text-decoration: underline;
+.guestSync {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  background: #fffcf5;
+  border: 1px solid #dfd2b8;
+  color: var(--navy);
+  border-radius: 15px;
+  padding: 12px 18px 12px 6px;
+  margin-top: 16px;
+  font-size: 1rem;
+  line-height: 1.45;
 }
-.syncNotice button:last-child {
-  min-width: 44px;
+.homePage .guestSync {
+  width: min(1060px, 88%);
+  margin: 20px auto 0;
+}
+.guestSync > svg {
+  color: #896224;
+  width: 26px;
+  height: 26px;
+}
+.guestSync p {
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.guestSync p span {
+  display: block;
+  color: #485972;
+}
+.guestLogin {
+  background: white;
+  font-weight: 560;
+  border-radius: 12px;
+  border: 1px solid #b8a379;
+  padding: 7px 16px;
+}
+.guestLogin svg {
+  flex: none;
+}
+.guestClose {
+  width: 44px;
+  border-radius: 50%;
+  color: #485972;
+}
+.guestClose svg {
+  width: 20px;
+}
+.guestSync button:hover {
+  background: var(--cream-100);
+}
+.guestSync button:focus-visible {
+  outline-color: #185492;
+}
+@media (max-width: 790px) {
+  .homePage .guestSync {
+    width: min(92%, 525px);
+    margin: 2px auto 8px;
+  }
+  .guestSync {
+    grid-template-columns: 1fr auto;
+    gap: 9px 0;
+    padding: 12px 14px;
+    margin-top: 12px;
+  }
+  .guestSync > svg {
+    display: none;
+  }
+  .guestClose {
+    grid-area: 1 / 2;
+    align-self: start;
+    margin-block-start: -7px;
+    margin-inline-end: -9px;
+  }
+  .guestLogin {
+    grid-column: 1 / -1;
+  }
 }
 .scopeMarks {
   margin: 16px auto;
@@ -130,6 +203,7 @@
 @media print {
   .scopeMarks,
   .syncNotice,
+  .guestSync,
   .accountButton {
     display: none !important;
   }

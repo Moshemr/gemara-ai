@@ -64,8 +64,8 @@ const capture = async (page, name) => {
     await page.screenshot({ path: join(process.env.ACCOUNT_SCREENSHOTS, name + '.png') })
   }
 }
-const signIn = async (page) => {
-  await click(page, 'התחברות')
+const signIn = async (page, entry = button(page, 'התחברות')) => {
+  await entry.click()
   const googleLink = page.getByRole('link', { name: 'המשך עם Google' })
   await googleLink.waitFor()
   await fits(page)
@@ -81,7 +81,7 @@ async function fits(page) {
         [
           document.documentElement,
           ...document.querySelectorAll(
-            'dialog[open], main.sitePage, .accountPage, .mergeCard, .dashboardHome, .dashCard, dialog[open] .modalBody',
+            'dialog[open], main.sitePage, .guestSync, .accountPage, .mergeCard, .dashboardHome, .dashCard, dialog[open] .modalBody',
           ),
         ].every((e) => e.scrollWidth <= e.clientWidth + 1),
     ),
@@ -155,6 +155,8 @@ async function device(mobile) {
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/learn/')
   await button(page, 'התחברות').waitFor()
+  await button(page.locator('.guestSync'), 'התחברות עם Google').waitFor()
+  await fits(page)
   return { page, client }
 }
 
@@ -165,6 +167,7 @@ try {
   await phone.locator('.continueStudy').click()
   await phone.locator('.next').click()
   await phone.locator('.controls .markDone').click()
+  assert(await phone.locator('.guestSync').isHidden())
   await click(phone, 'הערה אישית')
   await phone.getByLabel('תוכן ההערה').fill('הערה מהטלפון')
   await phone.getByLabel('כותרת (לא חובה)').fill('כותרת פרטית')
@@ -207,6 +210,7 @@ try {
   await phone.getByText(/מוזג לחשבון/).waitFor()
   await ready(phone)
   await phone.getByText('שלום, לומד').waitFor()
+  assert(await phone.locator('.guestSync').isHidden())
   await checkPicture(phone, '.dashboardHeader')
   await fits(phone)
   await capture(phone, 'first-dashboard')
@@ -257,7 +261,7 @@ try {
     })
     observer.observe(document, { childList: true, subtree: true })
   })
-  await signIn(desktop)
+  await signIn(desktop, button(desktop.locator('.guestSync'), 'התחברות עם Google'))
   await ready(desktop)
   assert.equal(await desktop.locator('html').getAttribute('data-wrapped-status'), 'yes')
   await fits(desktop)
@@ -408,6 +412,14 @@ try {
     guest,
   })
   await shared.reload()
+  // Dismissal is local to the reminder. The notebook and header sign-in remain available.
+  const reminder = shared.locator('.guestSync')
+  await click(reminder, 'סגירת הודעת הסנכרון')
+  await reminder.waitFor({ state: 'hidden' })
+  await shared.reload()
+  await button(shared.locator('header'), 'התחברות').waitFor()
+  assert(await reminder.isHidden())
+  assert.deepEqual(await local(shared), guest)
   await signIn(shared)
   await button(shared, 'החלפת חשבון').waitFor()
   sharedClient.claims = { sub: 'student-2', email: 'two@example.org', name: 'דוד' }

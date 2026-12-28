@@ -7,7 +7,8 @@ const failed = 'הכניסה לא הושלמה. אפשר לנסות שוב או 
 export function useAccount(portable: boolean) {
   const [loading, wait] = useState(() => !portable && callback())
   const [current, set] = useState<AccountState>()
-  const [enabled, enable] = useState(false)
+  // Wait for the profile check before showing a local-only notice to a guest.
+  const [enabled, enable] = useState<boolean | undefined>(portable ? false : undefined)
   const [learningEnabled, track] = useState(false)
   const [message, report] = useState(() => {
     if (location.hash === '#account=expired') return 'החיבור לחשבון הסתיים. התחברו שוב להמשך הסנכרון.'
@@ -34,8 +35,8 @@ export function useAccount(portable: boolean) {
         if (!response.ok) throw new Error()
         const { enabled, profile, mailAvailable, learningEnabled } = await response.json()
         if (disposed) return
-        enable(!!enabled)
         if (!profile) {
+          enable(!!enabled && navigator.onLine)
           if (login) report(failed)
           else track(enabled === true && learningEnabled === true)
           return
@@ -48,9 +49,11 @@ export function useAccount(portable: boolean) {
         ])
         if (disposed || stop || signal.aborted) return
         stop = connect(profile, mailAvailable, set)
+        enable(!!enabled)
         track(learningEnabled === true && !!profile.csrf)
         report('')
       } catch {
+        if (!disposed) enable(false)
         if (login && !disposed)
           report('לא ניתן לפתוח את החשבון. בדקו את החיבור ואת האחסון בדפדפן ורעננו את הדף.')
       } finally {
@@ -81,11 +84,16 @@ export function useAccount(portable: boolean) {
           report(result)
         })
     } else void start()
+    function offline() {
+      if (!stop) enable(false)
+    }
     window.addEventListener('online', start)
+    window.addEventListener('offline', offline)
     return () => {
       disposed = true
       stop?.()
       window.removeEventListener('online', start)
+      window.removeEventListener('offline', offline)
     }
   }, [portable])
   return { current, enabled, message, loading, learningEnabled }
