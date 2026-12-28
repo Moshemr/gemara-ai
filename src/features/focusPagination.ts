@@ -60,8 +60,16 @@ function stats(parts: Unit[]) {
 // The temporary measurement state is removed synchronously before paint.
 export function measureReader(stage: HTMLElement, withArt: boolean, commentary: boolean): Layout {
   stage.dataset.measure = 'true'
+  delete stage.dataset.recall
   try {
     const layout = arrange(stage, withArt, commentary)
+    // Show the source beside the review question only if the two fit
+    // together, without adding a page or changing either type size.
+    if (layout.source.length === 1 && stage.querySelector('.focusRecall')) {
+      stage.dataset.recall = 'true'
+      if (height(stage.querySelector<HTMLElement>('.focusSheet')!) > stage.clientHeight - 2)
+        delete stage.dataset.recall
+    }
     // Reserve the tallest commentary page so the source stays put when
     // paging through a long commentary beneath it.
     const gloss = stage.querySelector<HTMLElement>('.focusGloss')

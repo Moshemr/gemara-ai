@@ -25,7 +25,7 @@ import {
 } from 'lucide-react'
 import { guideFor, turnKinds } from '../data/megillah/dialogue.ts'
 import { sourceParts, commentaryParts } from '../data/megillah/focusBreaks.ts'
-import { steps, pageName, type Entry } from '../data/megillah/lessons.ts'
+import { steps, pageName, plain, type Entry } from '../data/megillah/lessons.ts'
 import { lessonSummaries, dafPoints } from '../data/megillah/summaries.ts'
 import { tosafotFor, type Tosafot } from '../data/megillah/tosafot.ts'
 import type { Cursor } from '../room/protocol.ts'
@@ -282,6 +282,7 @@ function FocusedStep({
     function measure() {
       if (!live || !el.clientHeight) return
       const size = measureReader(el, reading && !folded, tab !== 0)
+      if (size.aside && room?.cursor.tab !== 'visual') expand(false)
       arrange((old) => (JSON.stringify(old) === JSON.stringify(size) ? old : size))
     }
     measure()
@@ -433,7 +434,12 @@ function FocusedStep({
           <CircleHelp aria-hidden="true" />
           שאלת חזרה
         </h2>,
-        <p className="focusQuestion">{entry.question}</p>,
+        <>
+          <div className="focusRecall" aria-label="מתוך המקור">
+            {state.vowels ? entry.text : plain(entry.text)}
+          </div>
+          <p className="focusQuestion">{entry.question}</p>
+        </>,
         ...(room
           ? [
               <button className="focusChip" onClick={() => openDraft(true)}>

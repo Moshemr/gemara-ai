@@ -41,6 +41,7 @@ async function readAll(width, height, zoom = 1, size = 2) {
   const results = await page.evaluate(async (size) => {
     const get = (selector) => document.querySelector(selector)
     const source = {}
+    const answers = new Set()
     const explanation = {}
     const fonts = {}
     const checkArt = innerWidth >= 1280 || innerWidth === 390
@@ -152,12 +153,22 @@ async function readAll(width, height, zoom = 1, size = 2) {
         }
         if (mobile) await artClick(get('.focusFold'))
       }
+      for (const node of document.querySelectorAll('.focusQuestion,.focusRecall'))
+        if (node.offsetHeight) capture(node, get('.focusPaper'), 'source')
+      const reveal = get('.focusQuizTools .focusChip')
+      if (reveal?.offsetHeight && reveal.textContent === 'גילוי התשובה') {
+        answers.add(step)
+        reveal.click()
+        await new Promise((resolve) => setTimeout(resolve, 0))
+        continue
+      }
       if (get('.focusQuiz h2')?.offsetHeight && get('.focusQuiz h2')?.innerText === 'סיכום הסוגיה')
         summaries++
       if (next.textContent === 'לשלב הבא') nextSteps++
       if (next.textContent === 'יציאה')
         return {
           source,
+          answers: answers.size,
           explanation,
           fonts,
           illustrations: checkArt ? illustrations : null,
@@ -191,6 +202,7 @@ async function readAll(width, height, zoom = 1, size = 2) {
     assert.equal(results.explanation[step.id].join(' '), step.title + ' ' + step.explanation, step.id)
   }
   assert.equal(results.nextSteps, steps.length - 1)
+  assert.equal(results.answers, steps.length)
   assert.equal(results.summaries, new Set(steps.map((s) => s.lesson)).size)
   if (zoom > 1) assert.equal(results.continued, true)
   console.log(
@@ -261,6 +273,7 @@ try {
     assert.ok(largest > normal, 'maximum size must enlarge the source')
   }
   await readAll(320, 568, 2)
+  await readAll(568, 320, 1, 3)
   await readAll(320, 480, 1, 3)
   await readAll(844, 390)
   await readAll(844, 390, 1, 3)

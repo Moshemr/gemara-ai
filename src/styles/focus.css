@@ -477,13 +477,31 @@ html.studyFocusing #root {
 }
 .focusQuiz {
   padding: calc(var(--pad) * 1.45);
-  width: min(1080px, 100%);
-  margin: auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
 }
 .focusQuiz h2 {
-  font-size: clamp(22px, 2.8vw, 32px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ochre);
+  font-size: clamp(22px, 2.15vw, 36px);
+}
+.focusRecall {
+  display: none;
+  color: var(--frame);
+  border-inline-start: 4px solid #cba765;
+  padding-inline-start: 0.65em;
+  margin-block-end: 0.6em;
+  font: 520 var(--source)/var(--line) var(--serif);
+}
+.focusStage[data-recall] .focusRecall {
+  display: block;
 }
 .focusQuiz [data-piece] {
+  flex-shrink: 0;
   padding-block: calc(var(--pad) * 0.3);
 }
 .focusQuiz p {
@@ -565,6 +583,18 @@ html.studyFocusing #root {
   background: #f5ead2;
 }
 @media (min-width: 876px) {
+  .focusQuizTools button {
+    font-size: clamp(17px, 2.2dvh, 23px);
+  }
+  .focusQuiz small {
+    font-size: clamp(16px, 1.9dvh, 21px);
+  }
+  .focusNav {
+    padding-inline: max(var(--safeX), (100vw - 1180px)/2);
+  }
+  .focusNav button {
+    min-height: 54px;
+  }
   .focusTools,
   .focusLayers,
   .focusNav {
