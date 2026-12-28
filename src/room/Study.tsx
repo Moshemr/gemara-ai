@@ -513,6 +513,7 @@ export function Study({
             finish()
           }
         }}
+        place={focus.place}
         exit={focus.exit}
         hint={focus.hint}
         dismissHint={focus.dismissHint}

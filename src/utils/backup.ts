@@ -3,6 +3,7 @@ import {
   isTosafot,
   isDaf,
   isNoteMeta,
+  isTextSize,
   modes,
   type NoteMeta,
   type Progress,
@@ -40,7 +41,7 @@ export function parseBackup(text: string): Progress {
   if (!object(file) || file.app !== app || file.version !== version || !object(file.data)) {
     throw new Error('Unsupported backup')
   }
-  const { current, saved, done, review, notes, size, vowels, explain, mode } = file.data
+  const { current, saved, done, review, notes, size, focusSize, vowels, explain, mode } = file.data
   const {
     unclear = [],
     tosafotUnclear = [],
@@ -50,8 +51,8 @@ export function parseBackup(text: string): Progress {
   } = file.data
   if (
     !isStep(current) ||
-    typeof size !== 'number' ||
-    ![0, 1, 2, 3].includes(size) ||
+    !isTextSize(size) ||
+    (focusSize !== undefined && !isTextSize(focusSize)) ||
     (mode !== undefined && !modes.includes(mode as Mode)) ||
     typeof vowels !== 'boolean' ||
     typeof explain !== 'boolean'
@@ -88,6 +89,7 @@ export function parseBackup(text: string): Progress {
       return [...new Set(manualDafim)]
     })(),
     ...(mode === undefined ? {} : { mode: mode as Mode }),
+    ...(focusSize === undefined ? {} : { focusSize }),
     size,
     vowels,
     explain,

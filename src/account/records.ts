@@ -11,7 +11,7 @@ const lists = [
   'tosafotStarred',
   'manualDafim',
 ] as const
-const scalars = ['current', 'size', 'vowels', 'explain', 'mode'] as const
+const scalars = ['current', 'size', 'focusSize', 'vowels', 'explain', 'mode'] as const
 const books = ['notes', 'tosafotNotes'] as const
 
 export const nameOf = ({ field, key }: Pick<Item, 'field' | 'key'>) => field + ':' + key

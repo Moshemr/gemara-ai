@@ -1,6 +1,7 @@
 export type Field =
   | 'current'
   | 'size'
+  | 'focusSize'
   | 'vowels'
   | 'explain'
   | 'mode'

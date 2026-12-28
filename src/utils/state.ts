@@ -3,7 +3,16 @@ import { steps } from '../data/megillah/lessons.ts'
 import { tosafot } from '../data/megillah/tosafot.ts'
 export const modes = ['guided', 'standard', 'independent'] as const
 export type Mode = (typeof modes)[number]
-export type Settings = { size: number; vowels: boolean; explain: boolean; mode?: Mode }
+export type FocusSize = 0 | 1 | 2 | 3
+export const isTextSize = (value: unknown): value is FocusSize =>
+  typeof value === 'number' && [0, 1, 2, 3].includes(value)
+export type Settings = {
+  size: number
+  focusSize?: FocusSize
+  vowels: boolean
+  explain: boolean
+  mode?: Mode
+}
 export type NoteMeta = { title: string; tags: string[]; pinned: boolean; updatedAt: number }
 export type Progress = Settings & {
   current: string
@@ -103,7 +112,8 @@ export function restoreProgress(value: unknown): Progress {
     tosafotDone: list(saved.tosafotDone, isTosafot),
     tosafotNotes: comments,
     manualDafim: Array.isArray(saved.manualDafim) ? [...new Set(saved.manualDafim.filter(isDaf))] : [],
-    size: typeof saved.size === 'number' && [0, 1, 2, 3].includes(saved.size) ? saved.size : 1,
+    size: isTextSize(saved.size) ? saved.size : initial.size,
+    ...(isTextSize(saved.focusSize) ? { focusSize: saved.focusSize } : {}),
     ...(modes.includes(saved.mode as Mode) ? { mode: saved.mode as Mode } : {}),
     vowels: saved.vowels !== false,
     explain: saved.explain !== false,

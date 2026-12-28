@@ -56,6 +56,9 @@ html.studyFocusing #root {
 }
 .focusReader {
   --frame: #102d4c;
+  --max-width: 1780px;
+  --side: max(var(--safeX), (100vw - min(94vw, var(--max-width))) / 2);
+  --scale: 1;
   --ochre: #805410;
   --stroke: #deceaf;
   --safeX: max(12px, env(safe-area-inset-right), env(safe-area-inset-left));
@@ -93,11 +96,12 @@ html.studyFocusing #root {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: calc(11px + env(safe-area-inset-top)) max(var(--safeX), (100vw - 1340px)/2) 14px;
+  padding: calc(11px + env(safe-area-inset-top)) var(--side) 14px;
   background: linear-gradient(114deg, #0a203a, #14385c);
   color: #fffef9;
 }
 .focusHeading {
+  flex: 1;
   min-width: 0;
 }
 .focusMeta {
@@ -143,6 +147,53 @@ html.studyFocusing #root {
 .focusExit:focus-visible {
   background: #ffffff20;
 }
+.focusSize {
+  display: flex;
+  align-items: center;
+  border: 1px solid #ffdf995e;
+  border-radius: 12px;
+  background: #071e3659;
+  color: #fff9e9;
+}
+.focusSize button {
+  gap: 2px;
+  font: 660 23px/1 var(--serif);
+}
+.focusSize button:hover:enabled {
+  background: #ffffff1c;
+}
+.focusSize .lucide {
+  color: #ffdd91;
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.5;
+}
+.focusHead button:focus-visible {
+  outline-color: #ffe0a1;
+}
+.focusSize [role='status'] {
+  display: flex;
+  gap: 3px;
+  align-items: end;
+}
+.focusSize i {
+  background: #ffffff4f;
+  width: 4px;
+  height: 7px;
+  border-radius: 2px;
+}
+.focusSize i:nth-of-type(2) {
+  height: 11px;
+}
+.focusSize i:nth-of-type(3) {
+  height: 15px;
+}
+.focusSize i:nth-of-type(4) {
+  height: 19px;
+}
+.focusSize i[data-on='true'] {
+  background: #ffcf76;
+}
 .focusHint {
   font-size: 15px;
   text-align: center;
@@ -159,15 +210,25 @@ html.studyFocusing #root {
   overflow: clip;
   white-space: nowrap;
 }
+.focusReader[data-size='0'] {
+  --scale: 0.78;
+}
+.focusReader[data-size='1'] {
+  --scale: 0.89;
+}
+.focusReader[data-size='3'] {
+  --scale: 1.16;
+}
 .focusStage {
   flex: 1;
-  --gap: 16px;
-  --pad: 22px;
-  --source: calc(1.875rem + var(--adjust, 0rem));
-  --gloss: calc(1.16rem + var(--adjust, 0rem) * 0.45);
-  --line: 1.55;
-  margin: clamp(8px, 2.6vh, 28px) auto;
-  width: min(1340px, 100% - 2 * var(--safeX));
+  --gap: clamp(12px, 2dvh, 24px);
+  --pad: clamp(16px, min(2vw, 2.7dvh), 36px);
+  --base: clamp(28px, calc(0.62rem + 2.96dvh), 54px);
+  --source: calc(var(--base) * var(--scale));
+  --gloss: calc(var(--source) * 0.72);
+  --line: 1.46;
+  margin: clamp(10px, 2.4dvh, 32px) auto;
+  width: calc(100% - 2 * var(--side));
   min-height: 0;
   position: relative;
   display: grid;
@@ -175,27 +236,54 @@ html.studyFocusing #root {
   grid-template-rows: minmax(0, 1fr);
   align-items: center;
   justify-items: center;
-  gap: clamp(12px, 2vw, 32px);
+  gap: clamp(12px, 1.6vw, 32px);
 }
-.size0 .focusStage {
-  --adjust: -0.25rem;
-}
-.size2 .focusStage {
-  --adjust: 0.25rem;
-}
-.size3 .focusStage {
-  --adjust: 0.48rem;
+.focusRuler {
+  position: absolute;
+  width: var(--source);
+  height: 0;
+  pointer-events: none;
 }
 .focusStage[data-aside='true'] {
-  grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
 }
 .focusSheet {
   display: grid;
-  width: min(100%, 820px);
+  width: 100%;
+  max-width: 1480px;
   gap: var(--gap);
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
+}
+/* Measure the two natural heights independently. Otherwise a long commentary
+   stretches the adjacent source in landscape and looks like an oversized turn. */
+.focusStage[data-measure] .focusSheet {
   align-items: start;
+}
+.focusStage:not([data-measure]) .focusSheet {
+  height: 100%;
+}
+.focusSheet[inert] {
+  visibility: hidden;
+}
+.focusPaper:not(.focusQuiz),
+.focusGloss {
+  display: flex;
+  flex-direction: column;
+}
+.focusPaper:not(.focusQuiz) > *,
+.focusGloss > * {
+  flex-shrink: 0;
+}
+.focusPaper .focusPiece,
+.focusGloss [role='tabpanel'] {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.focusStage[data-split='true'] .focusSheet {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .focusSheet[hidden],
 .focusSheet [hidden] {
@@ -207,7 +295,6 @@ html.studyFocusing #root {
 }
 .focusPaper,
 .focusGloss,
-.focusArt,
 .focusDraft {
   background: var(--paper);
   border: 1px solid var(--stroke);
@@ -249,7 +336,7 @@ html.studyFocusing #root {
   color: #674000;
 }
 .focusPiece {
-  padding-block: calc(var(--pad) * 0.35);
+  padding-block: calc(var(--pad) * 0.32);
 }
 .focusPiece > .source {
   font: 530 var(--source)/var(--line) var(--serif);
@@ -266,7 +353,7 @@ html.studyFocusing #root {
   gap: 12px;
   align-items: center;
   color: #5a431d;
-  font-size: 15px;
+  font-size: clamp(15px, 1.8dvh, 21px);
   line-height: 1.35;
   padding-inline-start: 12px;
   margin-bottom: 4px;
@@ -281,7 +368,7 @@ html.studyFocusing #root {
   opacity: 1;
 }
 .focusVoice span {
-  font-size: 14px;
+  font-size: 0.9em;
   padding: 1px 9px;
   border-radius: 6px;
   background: #efe6cf;
@@ -339,7 +426,7 @@ html.studyFocusing #root {
   min-height: calc(var(--note-space, 0px) + var(--pad) * 0.5 + 1px);
 }
 .focusLine {
-  line-height: 1.52;
+  line-height: 1.48;
   padding-block: calc(var(--pad) * 0.11);
   font-size: var(--gloss);
   color: #263e55;
@@ -371,34 +458,15 @@ html.studyFocusing #root {
   background: #fffaee;
   padding-inline: 6px;
 }
-.focusOpen,
-.focusFold {
+.focusReader .focusTools .focusOpenSmall {
   font-weight: 600;
   color: #704a0d;
-}
-.focusOpen {
-  justify-self: center;
-  padding: 0 18px;
+  padding-inline: 12px;
   border: 1px solid var(--stroke);
-  background: #fffdf8;
 }
-.focusOpenSmall,
-.focusStage[data-aside='true'] .focusOpen {
+.focusStage[data-aside='true'] .focusOpenSmall {
   display: none;
 }
-.focusArt {
-  grid-row: 1;
-  grid-column: 2;
-  align-self: center;
-  position: relative;
-  max-width: 590px;
-  height: 100%;
-  max-height: 790px;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  overflow: clip;
-}
-.focusArt[data-full='true'],
 .focusDraft {
   position: absolute;
   inset: 0;
@@ -407,44 +475,9 @@ html.studyFocusing #root {
   grid-column: 1/-1;
   grid-row: 1;
 }
-.focusSheet[inert] {
-  visibility: hidden;
-}
-.focusFold {
-  justify-content: start;
-  padding-inline: 16px;
-  border-bottom: 1px solid var(--stroke);
-  border-radius: 0;
-}
-.focusFold svg:last-child {
-  margin-inline-start: auto;
-}
-.focusScene {
-  min-height: 0;
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.focusScene .readVisual {
-  width: 100%;
-  flex: none;
-  transform-origin: center;
-}
-.focusScene .zoom {
-  display: none;
-}
-.focusScene .picture .art,
-.focusScene .fiveScene .dafArt {
-  max-height: 29dvh;
-}
-.focusScene .readVisual :where(button) {
-  min-height: 0;
-  min-width: 0;
-}
 .focusQuiz {
   padding: calc(var(--pad) * 1.45);
-  width: min(720px, 100%);
+  width: min(1080px, 100%);
   margin: auto;
 }
 .focusQuiz h2 {
@@ -524,7 +557,6 @@ html.studyFocusing #root {
   font-weight: 690;
 }
 .focusNav button:enabled:hover,
-.focusOpen:hover,
 .focusChip:hover {
   filter: brightness(0.96);
 }
@@ -532,38 +564,29 @@ html.studyFocusing #root {
 .focusReader .focusPager button:hover {
   background: #f5ead2;
 }
-.focusStage:is([data-compact='2'], [data-compact='3'], [data-compact='4']) {
-  --pad: 9px;
-  --gap: 7px;
-  --line: 1.4;
-}
-.focusStage:is([data-compact='3'], [data-compact='4']) {
-  --source: 1.25rem;
-  --gloss: 0.9375rem;
-}
-.focusStage:is([data-compact='3'], [data-compact='4']) .focusVoice {
-  margin-bottom: 1px;
-  font-size: 14px;
-}
-.focusStage:is([data-compact='3'], [data-compact='4']) .focusOpen {
-  display: none;
-}
-.focusStage:is([data-compact='3'], [data-compact='4']) .focusOpenSmall {
-  display: inline-flex;
-}
-.focusStage[data-split='true'] .focusSheet {
-  width: 100%;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (min-width: 876px) {
+  .focusTools,
+  .focusLayers,
+  .focusNav {
+    font-size: clamp(16px, 1.9dvh, 21px);
+  }
+  .focusHead h1 {
+    font-size: clamp(27px, 3.2dvh, 42px);
+  }
+  .focusMeta {
+    font-size: clamp(14px, 1.65dvh, 19px);
+  }
 }
 @media (max-width: 875px) {
-  .focusStage {
-    --source: calc(1.5rem + var(--adjust, 0rem));
-    --gloss: calc(1.0625rem + var(--adjust, 0rem) * 0.45);
-    --pad: 16px;
-    --gap: 10px;
+  .focusReader {
+    --side: var(--safeX);
   }
-  .focusStage:is([data-compact='3'], [data-compact='4']) {
-    --source: 1.125rem;
+  .focusStage {
+    --base: clamp(20px, min(0.55rem + 2.12dvh, 5vw + 1.5dvh), 32px);
+    --pad: clamp(9px, 2.7vw, 16px);
+    --gap: 10px;
+    --line: 1.4;
+    margin-block: 10px;
   }
   .focusNav {
     padding: 7px var(--safeX) calc(7px + env(safe-area-inset-bottom));
@@ -593,8 +616,43 @@ html.studyFocusing #root {
   .focusReader {
     --safeX: max(8px, env(safe-area-inset-right), env(safe-area-inset-left));
   }
+  .focusHead {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 3px 6px;
+  }
+  .focusHeading {
+    display: contents;
+  }
+  .focusMeta {
+    grid-column: 1/-1;
+    white-space: nowrap;
+    flex-wrap: nowrap;
+  }
   .focusHead h1 {
-    font-size: 21px;
+    font-size: 20px;
+    margin: 0;
+  }
+  .focusReader .focusHead button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .focusSize [role='status'] {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+  }
+  .focusSize button + span + button {
+    border-inline-start: 1px solid #ffdf995e;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+  .focusReader .focusTools .focusOpenSmall {
+    padding-inline: 4px;
+  }
+  .focusOpenSmall span {
+    display: none;
   }
   .focusExit span {
     display: none;
@@ -659,7 +717,7 @@ html.studyFocusing #root {
     white-space: nowrap;
   }
 }
-@media (max-height: 540px) {
+@media (max-height: 540px) and (min-width: 631px) {
   .focusReader .focusHead {
     padding-block: env(safe-area-inset-top) 4px;
   }
@@ -676,11 +734,12 @@ html.studyFocusing #root {
   .focusStage {
     margin-block: 4px;
   }
-  .focusStage .focusOpen {
-    display: none;
+  .focusStage {
+    --base: clamp(21px, calc(0.48rem + 3.8dvh), 26px);
+    --line: 1.32;
   }
-  .focusStage .focusOpenSmall {
-    display: inline-flex;
+  .focusSize [role='status'] {
+    gap: 2px;
   }
   .focusReader .focusNav {
     padding-block: 3px calc(3px + env(safe-area-inset-bottom));
@@ -740,46 +799,16 @@ html.studyFocusing #root {
 .focusReader .focusVoice button {
   min-width: 0;
 }
-.focusReader .focusScene button {
-  min-width: 0;
-}
+
 .focusStage:not([data-measure])
   .focusPiece:not([hidden])
   + .focusPiece[data-continue='true']
   .focusVoice {
   display: none;
 }
-.focusStage[data-compact='4'] .focusSheet {
-  --pad: 3px;
-  --gap: 4px;
-}
-.focusStage[data-compact='4'] .focusVoice {
-  padding-inline-start: 3px;
-}
-.focusStage[data-compact='4'] .focusPiece > .source {
-  padding-inline-start: 3px;
-  line-height: 1.23;
-}
-
-.focusStage[data-compact='4'] .focusQuiz {
-  padding-inline: 12px;
-}
 @media (max-width: 420px) {
   .focusStage {
-    width: calc(100% - 4px);
-  }
-  .focusStage:not([data-compact='4']) .focusSheet {
-    width: calc(100% - 12px);
-  }
-  .focusStage[data-compact='4'] .focusPaper:not(.focusQuiz) {
-    padding: 0;
-    border-radius: 8px;
-  }
-  .focusStage[data-compact='4'] .focusPiece > .source {
-    border: 0;
-    padding: 0;
-    line-height: 1.17;
-    letter-spacing: -0.01em;
+    --pad: 9px;
   }
   .focusNav button:not(.focusNext) {
     padding-inline: 1px;
@@ -797,29 +826,29 @@ html.studyFocusing #root {
   }
 }
 
-.focusStage[data-measure] .focusArt {
-  display: none;
+@media (max-height: 635px) and (max-width: 630px) {
+  .focusStage {
+    --base: clamp(19px, min(0.48rem + 2.4dvh, 5vw + 1.5dvh), 26px);
+  }
 }
-.focusStage[data-compact='4'] .focusTools {
-  padding-inline: 4px;
-}
-.focusStage[data-compact='4'] .focusPiece {
-  padding-block: 0;
-}
-.focusStage[data-compact='4'] .focusVoice {
-  margin: 0;
-}
-.focusStage[data-compact='4'] .focusVoice span {
-  line-height: 1.2;
-}
-.focusStage[data-compact='4'] .focusVoice button {
-  line-height: 1.2;
-}
-.focusStage[data-compact='4'] .focusGloss [role='tabpanel'] {
-  padding-inline: 4px;
-}
-.focusStage[data-compact='4'] .focusGloss .focusLine {
-  line-height: 1.24;
+@media (max-height: 635px) {
+  .focusStage {
+    --line: 1.3;
+    --pad: 6px;
+    --gap: 6px;
+  }
+  .focusPiece {
+    padding-block: 1px;
+  }
+  .focusVoice {
+    margin-bottom: 1px;
+  }
+  .focusReader .focusHead h1 {
+    font-size: 18px;
+  }
+  .focusQuiz {
+    padding: 6px;
+  }
 }
 .focusReader .focusNav button:not(.focusNext) {
   flex-shrink: 0;

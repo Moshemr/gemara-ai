@@ -99,6 +99,23 @@ test('Local recovery keeps valid entries and separates step and comment identifi
 test('A full notebook round trips between origins', () => {
   assert.deepEqual(parseBackup(exportProgress(copy)), copy)
 })
+test('Focus text size is independent and survives reset, v1 backup and legacy imports', () => {
+  const legacy = parseBackup(exportProgress(copy))
+  assert.equal(legacy.focusSize, undefined)
+  for (const focusSize of [0, 1, 2, 3] as const) {
+    const data = { ...copy, focusSize }
+    assert.deepEqual(restoreProgress(data), data)
+    assert.deepEqual(parseBackup(exportProgress(data)), data)
+    assert.equal(resetProgress(data).focusSize, focusSize)
+    assert.deepEqual(mergeBackup(data, legacy).data, data)
+    assert.deepEqual(mergeBackup(legacy, data).data, data)
+  }
+  for (const focusSize of [-1, 1.5, 4, '2', false, null]) {
+    const invalid = { ...copy, focusSize }
+    assert.deepEqual(restoreProgress(invalid), copy)
+    assert.throws(() => parseBackup(exportProgress(invalid as Progress)))
+  }
+})
 test('New modes round trip and old notebooks still open without a mode', () => {
   for (const mode of ['guided', 'standard', 'independent'] as const) {
     const data = { ...copy, mode }

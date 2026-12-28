@@ -10,6 +10,7 @@ const guest: Progress = {
   ...initial,
   current: '4b.1',
   size: 2,
+  focusSize: 0,
   vowels: false,
   explain: false,
   mode: 'guided',
@@ -53,10 +54,11 @@ test('record projection preserves all backup fields and never dates a completion
   assert.deepEqual(progress(records, undo).tosafotNotes, guest.tosafotNotes)
 })
 
-test('preview keeps account position and deletions, UTF-8 batches fit the API limit', () => {
-  const account = changed(guest, { ...guest, current: '5a.1', notes: {} }, 1)
+test('preview keeps account position, focus size and deletions, UTF-8 batches fit the API limit', () => {
+  const account = changed(guest, { ...guest, current: '5a.1', focusSize: 3, notes: {} }, 1)
   const result = progress(preview(account, changed(initial, guest, 100, true)))
   assert.equal(result.current, '5a.1')
+  assert.equal(result.focusSize, 3)
   assert.deepEqual(result.notes, {})
   assert.deepEqual(result.saved, guest.saved)
   const big = changed(

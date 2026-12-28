@@ -288,6 +288,8 @@ try {
   await phone.keyboard.press('Escape')
   // An edit made in focus uses the same synced notebook, including its metadata.
   await click(phone, 'מצב לימוד')
+  await click(phone, 'הגדלת טקסט')
+  assert.ok(await button(phone, 'הגדלת טקסט').isDisabled())
   await click(phone, 'הערה אישית')
   await phone.locator('.focusNote textarea').waitFor()
   assert.equal(await body.inputValue(), 'הערה מהטלפון')
@@ -298,6 +300,12 @@ try {
   await desktop.locator('main.sitePage .notebookEntry').getByText('גרסה חדשה').waitFor()
   await click(phone, 'האזור האישי')
   await click(desktop, 'חזרה')
+  // Font size follows this account across devices, independent of the reader's normal size.
+  await click(desktop, 'המשך לימוד')
+  await click(desktop, 'מצב לימוד')
+  assert.ok(await button(desktop, 'הגדלת טקסט').isDisabled())
+  await click(desktop, 'יציאה ממצב לימוד')
+  await click(desktop, 'האזור האישי')
   await click(desktop, 'הגדרות החשבון')
   await fits(desktop)
   assert.equal(await desktop.getByLabel('יעד שבועי').inputValue(), 'daf')
@@ -309,6 +317,8 @@ try {
   const saved = JSON.parse(await readFile(await download.path(), 'utf8'))
   assert.ok(!saved.csrf)
   assert.equal(saved.avatarUrl, picture)
+  assert.ok(saved.items.some((i) => i.field === 'focusSize' && i.value === 3))
+  assert.ok(!saved.items.some((i) => i.field === 'size'))
   const notes = saved.items.filter((i) => i.field === 'notes')
   assert.equal(notes.length, 1)
   assert.deepEqual(notes[0].value, {
