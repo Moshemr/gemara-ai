@@ -41,6 +41,7 @@ function validItem(item: unknown): item is Item {
     case 'current':
       return key === '' && typeof value === 'string' && Object.hasOwn(turnCounts, value)
     case 'size':
+    case 'focusSize':
       return key === '' && typeof value === 'number' && [0, 1, 2, 3].includes(value)
     case 'explain':
     case 'vowels':

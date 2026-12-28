@@ -73,6 +73,7 @@ import { useAccount } from './account/useAccount.ts'
 import './styles/footer.css'
 import './styles/pages.css'
 import './styles/focus.css'
+import './styles/focusArt.css'
 import './styles/focusNote.css'
 import { useStudyFocus } from './features/useStudyFocus.ts'
 import { StudyFooter } from './components/StudyFooter.tsx'
@@ -805,6 +806,7 @@ function App() {
               if (isStep(target)) change({ current: target })
               else focus.exit()
             }}
+            place={focus.place}
             exit={focus.exit}
             hint={focus.hint}
             dismissHint={focus.dismissHint}

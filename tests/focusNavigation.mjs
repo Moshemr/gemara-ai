@@ -25,6 +25,47 @@ async function check(mobile) {
   const button = (name) => page.getByRole('button', { name, exact: true })
   const state = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), storageKey)
   const current = () => el('.focusReader').getAttribute('data-step')
+  const level = () => el('.focusReader').getAttribute('data-size')
+  const bigger = button('הגדלת טקסט')
+  const smaller = button('הקטנת טקסט')
+  async function checkSizes() {
+    assert.equal(await level(), '2')
+    await smaller.click()
+    await smaller.click()
+    const sizes = []
+    for (let n = 0; n < 4; n++) {
+      if (n) await bigger.click()
+      assert.equal(await level(), String(n))
+      assert.equal(await smaller.isDisabled(), n === 0)
+      assert.equal(await bigger.isDisabled(), n === 3)
+      sizes.push(
+        await page.evaluate(() =>
+          ['.focusPiece .source', '.focusLine'].map((selector) =>
+            parseFloat(getComputedStyle(document.querySelector(selector)).fontSize),
+          ),
+        ),
+      )
+    }
+    const ratio = sizes[0][0] / sizes[0][1]
+    for (let n = 1; n < sizes.length; n++) {
+      const [source, explanation] = sizes[n]
+      assert.ok(source > sizes[n - 1][0] && explanation > sizes[n - 1][1])
+      assert.ok(Math.abs(source / explanation - ratio) < 0.001, 'source-to-explanation ratio changed')
+    }
+    assert.equal((await state()).focusSize, 3)
+    await smaller.click()
+    if (!mobile) {
+      const paper = el('.focusPaper')
+      const shown = await paper.boundingBox()
+      await button('סגירת ההמחשה').click()
+      await el('.focusArt').waitFor({ state: 'hidden' })
+      const folded = await paper.boundingBox()
+      assert.ok(folded.width > shown.width, 'folded illustration left a narrow column')
+      assert.ok(Math.abs(folded.x + folded.width / 2 - page.viewportSize().width / 2) < 1)
+      await button('פתיחת המחשה').click()
+      await el('.focusArt').waitFor()
+    }
+  }
   async function enter() {
     const before = page.url()
     await button('מצב לימוד').click()
@@ -72,6 +113,7 @@ async function check(mobile) {
     assert.equal(await current(), '4a.1')
     await device.detach()
   }
+  await checkSizes()
   await el('#focusTab3').click()
   await page.keyboard.press('Escape')
   await returned()
@@ -110,6 +152,7 @@ async function check(mobile) {
   assert.equal(await el('.tosafotCard[data-open=true]').getAttribute('data-comment'), '4a.5.3')
   await enter()
   assert.equal(await el('.focusTosafot select').inputValue(), '4a.5.3')
+  await smaller.click()
   await advance()
   assert.equal(page.url(), link)
   await page.reload()
@@ -117,6 +160,7 @@ async function check(mobile) {
   assert.equal(await el('.focusReader').count(), 0)
   await enter()
   assert.equal(await current(), '4a.5-2')
+  assert.equal(await level(), '1')
   assert.deepEqual(errors, [])
   await page.close()
 }

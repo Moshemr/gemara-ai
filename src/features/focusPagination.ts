@@ -27,7 +27,6 @@ export type Layout = {
   source: number[]
   notes: number[]
   separate: boolean
-  compact: number
   aside: boolean
   split: boolean
 }
@@ -36,7 +35,6 @@ export const initialLayout: Layout = {
   source: [0],
   notes: [0],
   separate: false,
-  compact: 0,
   aside: false,
   split: false,
 }
@@ -80,56 +78,56 @@ export function measureReader(stage: HTMLElement, withArt: boolean, commentary: 
   }
 }
 
+export function canDock(stage: HTMLElement) {
+  return stage.clientWidth >= 875 && stage.clientHeight >= 432
+}
+
 function arrange(stage: HTMLElement, withArt: boolean, commentary: boolean): Layout {
   const sheet = stage.querySelector<HTMLElement>('.focusSheet')!
   const paper = sheet.querySelector<HTMLElement>('.focusPaper')!
   const gloss = sheet.querySelector<HTMLElement>('.focusGloss')
   const available = stage.clientHeight - 2
-  const landscape = stage.clientWidth >= 540 && stage.clientHeight < 410
-  for (const compact of [0, 1, 2, 3, 4]) {
-    const aside = withArt && compact === 0 && stage.clientWidth >= 875 && available >= 432
-    if (!aside && compact === 0) continue
-    const split = landscape && !!gloss
-    stage.dataset.compact = String(compact)
-    stage.dataset.aside = String(aside)
-    stage.dataset.split = String(split)
-    const src = units(paper),
-      notes = gloss ? units(gloss) : []
-    const a = stats(src),
-      b = stats(notes)
-    const total = height(sheet)
-    const room = available - total + a.total + b.total
-    const left = gloss ? available - height(gloss) + b.total : 0
-    const right = available - height(paper) + a.total
-    const layout = { compact, aside, split, separate: false }
-    // Keep original font sizing for optional, long commentary. Avoid
-    // collapsing the illustration just to show every commentary page.
+  // Geometry depends only on the viewport and the learner's illustration
+  // preference. Long passages can change page boundaries but never the type.
+  const aside = withArt && canDock(stage)
+  const split = !!gloss && stage.clientWidth >= 540 && stage.clientHeight < 410
+  stage.dataset.aside = String(aside)
+  stage.dataset.split = String(split)
+  const src = units(paper)
+  const a = stats(src)
+  const right = available - height(paper) + a.total
+  if (!gloss) return { ...initialLayout, source: pageStarts(src, right) }
+  const notes = units(gloss)
+  const b = stats(notes)
+  const left = available - height(gloss) + b.total
+  const layout = { aside, split, separate: false }
+  if (split && right >= a.max && left >= b.max)
+    return { ...layout, source: pageStarts(src, right), notes: pageStarts(notes, left) }
+
+  const room = available - height(sheet) + a.total + b.total
+  if (!split && room >= a.max + b.max) {
+    // Prefer a whole source above a paged commentary. For the main explanation,
+    // keep both readable by reserving space for the largest single sentence.
     const desired = commentary ? Math.max(b.max, Math.min(148, b.total)) : b.total
-    if (split ? right >= a.total && left >= desired : room >= a.total + desired)
-      return { ...layout, source: [0], notes: pageStarts(notes, split ? left : room - a.total) }
-    if (compact < 3) continue
-    if (split && right >= a.max && left >= b.max)
-      return { ...layout, source: pageStarts(src, right), notes: pageStarts(notes, left) }
-    if (!split && room >= a.max + b.max) {
-      const sourceRoom = Math.min(room - b.max, Math.max(a.max, room * 0.6, room - b.total))
-      const source = pageStarts(src, sourceRoom)
-      const largest = Math.max(...source.map((start, i) => stats(src.slice(start, source[i + 1])).total))
-      return { ...layout, source, notes: pageStarts(notes, room - largest) }
-    }
-    // Very short windows or text zoom: give source and commentary their
-    // own screens before asking for an exception within a marked speech.
-    if (compact === 4) {
-      stage.dataset.split = 'false'
-      const all = units(paper),
-        extra = gloss ? units(gloss) : []
-      return {
-        ...layout,
-        split: false,
-        separate: !!gloss,
-        source: pageStarts(all, available - height(paper) + stats(all).total),
-        notes: pageStarts(extra, gloss ? available - height(gloss) + stats(extra).total : 0),
-      }
-    }
+    const budget =
+      room >= a.total + desired
+        ? a.total
+        : Math.min(room - b.max, Math.max(a.max, room * 0.6, room - b.total))
+    const source = pageStarts(src, budget)
+    const largest = Math.max(...source.map((start, i) => stats(src.slice(start, source[i + 1])).total))
+    return { ...layout, source, notes: pageStarts(notes, room - largest) }
   }
-  return initialLayout
+
+  // On short screens each side gets the entire width and height. Re-measure
+  // after changing columns to keep the original, reviewed turns intact.
+  stage.dataset.split = 'false'
+  const all = split ? units(paper) : src
+  const extra = split ? units(gloss) : notes
+  return {
+    aside,
+    split: false,
+    separate: true,
+    source: pageStarts(all, available - height(paper) + stats(all).total),
+    notes: pageStarts(extra, available - height(gloss) + stats(extra).total),
+  }
 }

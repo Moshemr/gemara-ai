@@ -11,6 +11,18 @@ function used(key: string) {
   }
 }
 
+// Use original reading units, never page numbers or private text. These
+// anchors only live for the current reader, independently for each room.
+export type FocusPlace = {
+  scope: string
+  step: string
+  turn: number
+  anchor: number
+  detail: boolean
+  layer: string
+  anchors: Record<string, number>
+}
+
 type Visit = {
   scope: string
   step: string
@@ -39,6 +51,7 @@ function restoreReader(snapshot: Record<string, unknown>) {
 export function useStudyFocus(scope: string, step: string, turn: number, room = false) {
   const key = scope + '.focus.used'
   const kind = room ? 'room' : 'personal'
+  const place = useRef<FocusPlace | null>(null)
   const visit = useRef<Visit | null>(null)
   const returning = useRef<Visit | null>(null)
   const [active, show] = useState(false)
@@ -188,5 +201,13 @@ export function useStudyFocus(scope: string, step: string, turn: number, room = 
     if (visit.current && visit.current.scope !== scope) exit()
   }, [scope])
 
-  return { active, enter, exit, hint, dismissHint, offer }
+  useLayoutEffect(() => {
+    if (
+      !active &&
+      place.current &&
+      (place.current.scope !== scope || place.current.step !== step || place.current.turn !== turn)
+    )
+      place.current = null
+  }, [active, scope, step, turn])
+  return { active, enter, exit, hint, dismissHint, offer, place }
 }

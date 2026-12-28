@@ -14,7 +14,8 @@ async function open(width, height, zoom, path = appURL + '#study') {
   const page = await browser.newPage({
     viewport: { width, height },
     reducedMotion: 'reduce',
-    hasTouch: true,
+    hasTouch: width < 900,
+    isMobile: width < 900,
   })
   page.setDefaultTimeout(8000)
   page.on('pageerror', (error) => errors.push(error.message))
@@ -34,72 +35,174 @@ async function open(width, height, zoom, path = appURL + '#study') {
   return page
 }
 
-async function readAll(width, height, zoom) {
+async function readAll(width, height, zoom = 1, size = 2) {
   const page = await open(width, height, zoom)
-  const results = await page.evaluate(async () => {
+  if (size === 3) await page.getByRole('button', { name: 'הגדלת טקסט', exact: true }).click()
+  const results = await page.evaluate(async (size) => {
     const get = (selector) => document.querySelector(selector)
     const source = {}
+    const explanation = {}
+    const fonts = {}
+    const checkArt = innerWidth >= 1280 || innerWidth === 390
+    const illustrations = []
+    // Allow React to commit, then let the illustration measure its card.
+    const artClick = async (button) => {
+      button.click()
+      await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)))
+    }
     let continued = false
     let summaries = 0
     let nextSteps = 0
-    for (let i = 0; i < 700; i++) {
-      const { step, part } = get('.focusReader').dataset
+    for (let i = 0; i < 2000; i++) {
+      const { step, part, size: level } = get('.focusReader').dataset
       const check = (ok, detail) => {
         if (!ok)
           throw new Error(
-            innerWidth + '×' + innerHeight + ' step ' + step + ' part ' + part + ' ' + detail,
+            `${innerWidth}×${innerHeight} size ${level} step ${step} part ${part} ${detail}`,
           )
       }
+      check(Number(level) === size, 'size changed on navigation')
       const stage = get('.focusStage').getBoundingClientRect()
       const sheet = get('.focusSheet').getBoundingClientRect()
-      check(sheet.height <= stage.height + 1, 'vertical overflow ' + sheet.height + ' > ' + stage.height)
+      const fits = (inner, outer) =>
+        inner.top >= outer.top - 1 &&
+        inner.bottom <= outer.bottom + 1 &&
+        inner.left >= outer.left - 1 &&
+        inner.right <= outer.right + 1
+      check(fits(sheet, stage), 'sheet outside stage (' + sheet.height + ' vs ' + stage.height + ')')
+      check(get('.focusHead').getBoundingClientRect().bottom <= stage.top + 1, 'header overlap')
+      check(get('.focusNav').getBoundingClientRect().top >= stage.bottom - 1, 'navigation overlap')
       check(document.scrollingElement.scrollHeight <= innerHeight + 1, 'document overflow')
+      check(document.scrollingElement.scrollWidth <= innerWidth + 1, 'document too wide')
       for (const el of document.querySelectorAll(
-        '.focusReader,.focusHead,.focusStage,.focusSheet,.focusPaper,.focusPiece,.focusGloss,.focusLine,.focusLayers,.focusNav,.focusNav button',
+        '.focusReader,.focusHead,.focusHeading,.focusStage,.focusSheet,.focusPaper,.focusPiece,.focusGloss,.focusLine,.focusLayers,.focusNav,.focusNav button',
       )) {
-        if (el.offsetHeight)
-          check(el.scrollWidth <= el.clientWidth + 2, 'horizontal overflow ' + el.className)
+        if (!el.offsetHeight) continue
+        check(el.scrollWidth <= el.clientWidth + 2, 'horizontal overflow ' + el.className)
+        check(el.scrollHeight <= el.clientHeight + 2, 'vertical overflow ' + el.className)
       }
       check(document.querySelectorAll('.focusNext').length === 1, 'expected a single primary button')
       const next = get('.focusNext')
-      if (Number(part) > 1)
-        check(get('.focusCount')?.textContent.startsWith('חלק ' + part + ' מתוך '), 'missing count')
+      const count = get('.focusCount')
+      if (Number(part) > 1 || count) {
+        check(
+          count?.offsetHeight && count.textContent.startsWith('חלק ' + part + ' מתוך '),
+          'missing count',
+        )
+        const total = Number(count.textContent.split(' ').at(-1))
+        check(total > 1 && Number(part) <= total, 'invalid count')
+      }
+      // Checking scrollHeight alone misses clipped rows in a fixed or overflow-hidden card.
+      const capture = (node, card, kind) => {
+        const font = getComputedStyle(node).fontSize
+        fonts[kind] ??= font
+        check(font === fonts[kind], kind + ' changed size from ' + fonts[kind] + ' to ' + font)
+        const range = document.createRange()
+        range.selectNodeContents(node)
+        const ink = range.getBoundingClientRect()
+        check(
+          ink.height > 0 && fits(ink, card.getBoundingClientRect()) && fits(ink, stage),
+          'clipped ' + kind,
+        )
+      }
       const visible = [...document.querySelectorAll('.focusPiece')].filter((node) => node.offsetHeight)
       if (visible.length) {
         const pieces = (source[step] ??= [])
-        for (const piece of visible)
-          pieces[Number(piece.dataset.piece)] = piece.querySelector('.source').textContent
+        for (const piece of visible) {
+          const text = piece.querySelector('.source')
+          capture(text, get('.focusPaper'), 'source')
+          pieces[Number(piece.dataset.piece)] = text.textContent
+        }
         if (visible[0].dataset.continue === 'true') {
           check(visible[0].querySelector('.focusContinues')?.offsetHeight, 'unmarked continuation')
           continued = true
         }
         check(next.textContent === 'המשך', 'incorrect within-step CTA')
       }
+      for (const line of document.querySelectorAll('.focusLine')) {
+        if (!line.offsetHeight) continue
+        capture(line, get('.focusGloss'), 'explanation')
+        const lines = (explanation[step] ??= [])
+        lines[Number(line.dataset.piece)] = line.textContent
+      }
+      if (checkArt && visible.length && part === '1') {
+        const mobile = innerWidth === 390
+        if (mobile) await artClick(get('.focusOpenSmall'))
+        illustrations.push(step)
+        for (let panelNumber = 1; ; panelNumber++) {
+          check(panelNumber <= 20, 'illustration pager stalled')
+          const art = get('.focusArt')
+          check(
+            art?.offsetHeight && fits(art.getBoundingClientRect(), stage),
+            'missing or clipped illustration',
+          )
+          const panel = art.getBoundingClientRect()
+          const photo = get('.focusArt .picture .art, .focusArt .fiveScene .dafArt')
+          const fold = get('.focusFold').getBoundingClientRect()
+          if (photo?.offsetHeight) {
+            const picture = photo.getBoundingClientRect()
+            check(Math.abs(picture.width - panel.width) <= 3, 'illustration width')
+            check(Math.abs(picture.top - fold.bottom) <= 2, 'gap above illustration')
+          }
+          const visual = get('.focusScene .readVisual').getBoundingClientRect()
+          check(Math.abs(visual.bottom - panel.bottom) <= 2, 'gap below illustration')
+          const advance = get('.focusArtParts button:last-child')
+          if (!advance || advance.disabled) break
+          await artClick(advance)
+        }
+        if (mobile) await artClick(get('.focusFold'))
+      }
       if (get('.focusQuiz h2')?.offsetHeight && get('.focusQuiz h2')?.innerText === 'סיכום הסוגיה')
         summaries++
       if (next.textContent === 'לשלב הבא') nextSteps++
       if (next.textContent === 'יציאה')
-        return { source, continued, summaries, nextSteps, screens: i + 1 }
+        return {
+          source,
+          explanation,
+          fonts,
+          illustrations: checkArt ? illustrations : null,
+          continued,
+          summaries,
+          nextSteps,
+          screens: i + 1,
+        }
       next.click()
       await new Promise((resolve) => setTimeout(resolve, 0))
     }
     throw new Error('Reader did not reach the end of the tractate')
-  })
-  assert.deepEqual(
-    Object.keys(results.source),
-    steps.map((step) => step.id),
-  )
-  for (const step of steps)
+  }, size)
+  assert.equal(steps.length, 74)
+  if (results.illustrations)
+    assert.deepEqual(
+      results.illustrations,
+      steps.map((step) => step.id),
+    )
+  for (const texts of [results.source, results.explanation])
+    assert.deepEqual(
+      Object.keys(texts),
+      steps.map((step) => step.id),
+    )
+  for (const step of steps) {
     assert.equal(
       results.source[step.id].join(' '),
       [step.before, step.text, step.after].filter(Boolean).join(' '),
       step.id,
     )
+    assert.equal(results.explanation[step.id].join(' '), step.title + ' ' + step.explanation, step.id)
+  }
   assert.equal(results.nextSteps, steps.length - 1)
   assert.equal(results.summaries, new Set(steps.map((s) => s.lesson)).size)
   if (zoom > 1) assert.equal(results.continued, true)
-  console.log('Focus layout', width, height, zoom, results.screens, 'screens with complete source text')
+  console.log(
+    'Focus layout',
+    width,
+    height,
+    { zoom, size, ...results.fonts },
+    results.screens,
+    'screens with complete source and explanation',
+  )
   await page.close()
+  return parseFloat(results.fonts.source)
 }
 
 async function commentary() {
@@ -107,9 +210,7 @@ async function commentary() {
   const el = (selector) => page.locator(selector)
   const paper = el('.focusPaper')
   const gloss = el('.focusGloss')
-  const art = el('.focusOpen')
   assert.ok((await paper.boundingBox()).y < (await gloss.boundingBox()).y)
-  if (await art.isVisible()) assert.ok((await gloss.boundingBox()).y < (await art.boundingBox()).y)
   await el('[aria-label="פתיחת המחשה"]:visible').click()
   await el('.focusArt[data-full="true"]').waitFor()
   await el('.focusFold').click()
@@ -145,9 +246,17 @@ async function commentary() {
 }
 
 try {
+  for (const [width, height] of [
+    [390, 844],
+    [1920, 1080],
+  ]) {
+    const normal = await readAll(width, height)
+    const largest = await readAll(width, height, 1, 3)
+    assert.ok(largest > normal, 'maximum size must enlarge the source')
+  }
   await readAll(320, 568, 2)
-  await readAll(844, 390, 1)
-  await readAll(1280, 850, 1)
+  await readAll(844, 390)
+  await readAll(1280, 850)
   await commentary()
   assert.deepEqual(errors, [])
   console.log('Long Tosafot, mobile illustration and rotation passed')

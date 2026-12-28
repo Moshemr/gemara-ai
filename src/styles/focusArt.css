@@ -1,0 +1,162 @@
+.focusArtFrame {
+  grid-row: 1;
+  grid-column: 2;
+  place-self: stretch;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  container: focusArt / size;
+}
+.focusArtFrame[data-full='true'] {
+  position: absolute;
+  grid-column: 1/-1;
+  inset: 0;
+  z-index: 2;
+}
+.focusStage[data-measure] .focusArtFrame {
+  display: none;
+}
+.focusArt {
+  width: 100%;
+  min-width: 0;
+  background: var(--paper);
+  border: 1px solid var(--stroke);
+  border-radius: 18px;
+  overflow: clip;
+  box-shadow:
+    0 5px 20px #452b0608,
+    0 2px 4px #452b0605;
+}
+.focusArt[data-full='true'] {
+  max-width: 720px;
+}
+.focusArtHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline-start: 16px;
+  font-weight: 600;
+  color: #704a0d;
+  border-bottom: 1px solid var(--stroke);
+}
+.focusArtHead .focusFold {
+  margin-inline-start: auto;
+}
+.focusScene .zoom {
+  display: none;
+}
+.focusScene .picture:has(.art) {
+  width: 100%;
+  aspect-ratio: 1.5;
+}
+.focusScene .picture .art {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+/* scenes.webp holds a 2 × 2 grid. Keep the correct tile centered when short. */
+.focusScene .picture :is(.art.esther, .art.study) {
+  background-position-y: calc(50% + 33.53cqi);
+}
+.focusScene .picture :is(.art.scroll, .art.village) {
+  background-position-y: calc(50% - 33.53cqi);
+}
+.focusScene .picture:has(.art),
+.focusScene .fiveScene .dafArt {
+  max-height: var(--photo-limit, none);
+}
+.focusScene .areaMap {
+  aspect-ratio: 500 / 314;
+}
+.focusScene .readVisual .visualPlayback button:last-child {
+  min-width: 44px;
+}
+.focusScene .readVisual button {
+  min-width: 0;
+}
+.focusScene .readVisual .visualPlayback button:first-child {
+  min-width: 108px;
+}
+.focusScene .fiveScene {
+  --inset: clamp(12px, 4cqi, 24px);
+  padding: 0 var(--inset) var(--inset);
+}
+.focusScene .fiveScene .dafArt {
+  width: calc(100% + 2 * var(--inset));
+  margin-inline: calc(-1 * var(--inset));
+  border: 0;
+  border-radius: 0;
+}
+
+.focusScene .dates:has(details[open]) > :not(h3, details) {
+  display: none;
+}
+@container focusArt (height < 700px) {
+  .focusScene .readVisual :is(.wallDetails, .dates, .nightDay, .visualStory) {
+    padding: 10px;
+  }
+  .focusScene .fiveScene {
+    --inset: 10px;
+  }
+  .focusScene .fiveScene h3 {
+    margin: 8px 0;
+  }
+  .focusScene .readVisual :is(.rule, .detail, .fiveAnswer) {
+    margin-top: 8px;
+    padding: 6px 10px;
+  }
+  .focusScene .readVisual :is(.visualFrames, .visualPlayback, .fivePeople, .visualContrast, details) {
+    margin-top: 8px;
+  }
+  .focusScene .dates h3,
+  .focusScene .wallDetails .row {
+    margin-bottom: 6px;
+  }
+  .focusScene .readVisual .visualLanes {
+    min-height: 38px;
+  }
+  .focusScene .readVisual :is(td, th) {
+    padding: 4px 2px;
+  }
+}
+.focusArtParts {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  color: var(--navy);
+  font-size: 14px;
+}
+.focusArtParts button {
+  min-width: 44px;
+}
+.focusArtParts + .focusFold {
+  margin-inline-start: 0;
+}
+.focusScene :is(.wallDetails, .nightDay, .visualStory):not(:has(> :not([data-offpage]))),
+.focusScene [data-offpage] {
+  display: none !important;
+}
+@container focusArt (width < 345px) {
+  .focusArtHead {
+    padding-inline-start: 10px;
+    gap: 4px;
+  }
+  .focusArtHead:has(.focusArtParts) > svg {
+    display: none;
+  }
+}
+@container focusArt (height < 350px) {
+  .focusScene .readVisual .visualLanes {
+    min-height: 33px;
+  }
+  .focusScene .readVisual .dates table small {
+    display: inline;
+    margin-inline-start: 4px;
+  }
+  .focusScene .readVisual .dates details > .muted {
+    margin-top: 2px;
+  }
+  .focusScene .picture .areaMap {
+    max-height: calc(100cqh - 84px);
+  }
+}

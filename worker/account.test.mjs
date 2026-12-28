@@ -146,6 +146,7 @@ test('D1 accepts a full notebook above SQL parameter limits and rejects malforme
     ]),
     ...Object.keys(parentSteps).map((key) => item('tosafotNotes', key, note('תוספות'))),
     ...Array.from({ length: 31 }, (_, i) => item('manualDafim', String(i + 2))),
+    item('focusSize', '', 0),
   ]
   const profile = await json('a', 'POST', 'merge', { items })
   assert.equal(profile.items.length, items.length)
@@ -156,6 +157,8 @@ test('D1 accepts a full notebook above SQL parameter limits and rejects malforme
     item('tosafotDone', '4a.1'),
     item('notes', '4b.2', note(' ')),
     item('size', '', 7),
+    item('focusSize', '', 4),
+    item('focusSize', '4a.1', 2),
     item('current', '', '99a.1'),
     item('review', '4b.2', true, Date.now() + 600000),
     { ...next, id: 'invalid' },

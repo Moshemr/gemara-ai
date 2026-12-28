@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import {
   ArrowLeft,
@@ -12,6 +12,8 @@ import {
   Image,
   MessageCircleQuestion,
   Minimize2,
+  Minus,
+  Plus,
   RotateCcw,
   Square,
   SquarePen,
@@ -27,12 +29,13 @@ import { steps, pageName, type Entry } from '../data/megillah/lessons.ts'
 import { lessonSummaries, dafPoints } from '../data/megillah/summaries.ts'
 import { tosafotFor, type Tosafot } from '../data/megillah/tosafot.ts'
 import type { Cursor } from '../room/protocol.ts'
-import { toggle, type Change, type Progress } from '../utils/state.ts'
+import { toggle, type Change, type FocusSize, type Progress } from '../utils/state.ts'
 import { DictionaryText } from './Passage.tsx'
+import type { FocusPlace } from './useStudyFocus.ts'
 import { FocusNote } from './FocusNote.tsx'
 import { useSourceAudio } from './Reader.tsx'
-import { Visuals } from './Visuals.tsx'
-import { initialLayout, measureReader, pageOf } from './focusPagination.ts'
+import { Art } from './FocusArt.tsx'
+import { canDock, initialLayout, measureReader, pageOf } from './focusPagination.ts'
 
 type RoomControls = {
   cursor: Cursor
@@ -52,6 +55,7 @@ type Props = {
   state: Progress
   change: Change
   active: number
+  place: RefObject<FocusPlace | null>
   select: (i: number) => void
   go: (id: string) => void
   exit: () => void
@@ -104,47 +108,6 @@ function paragraphs(entry: Entry, tab: number, t?: Tosafot): Line[] {
   return body(entry.explanation, entry.title)
 }
 
-function Art({
-  entry,
-  turn,
-  close,
-  full,
-}: {
-  entry: Entry
-  turn: number
-  close: () => void
-  full: boolean
-}) {
-  const slot = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const el = slot.current!
-    const scene = el.firstElementChild as HTMLElement
-    function fit() {
-      // Preserve the proportions and interactivity of the original diagram.
-      const ratio = Math.min(1, (el.clientHeight - 2) / Math.max(1, scene.offsetHeight))
-      scene.style.transform = 'scale(' + ratio + ')'
-    }
-    const observer = new ResizeObserver(fit)
-    observer.observe(el)
-    observer.observe(scene)
-    fit()
-    if (full) el.parentElement?.querySelector('button')?.focus({ preventScroll: true })
-    return () => observer.disconnect()
-  }, [full])
-  return (
-    <aside className="focusArt" data-full={full}>
-      <button className="focusFold" onClick={close} aria-label="סגירת ההמחשה">
-        <Image aria-hidden="true" />
-        המחשה
-        <X aria-hidden="true" />
-      </button>
-      <div ref={slot} className="focusScene">
-        <Visuals compact={false} entry={entry} turnIndex={turn} />
-      </div>
-    </aside>
-  )
-}
-
 export function FocusReader(props: Props) {
   return createPortal(<FocusedStep key={props.scope + '/' + props.entry.id} {...props} />, document.body)
 }
@@ -154,6 +117,7 @@ function FocusedStep({
   state,
   change,
   active,
+  place,
   select,
   go,
   exit,
@@ -168,6 +132,11 @@ function FocusedStep({
   room,
 }: Props) {
   const { id, lesson, index } = entry
+  const size = state.focusSize ?? 2
+  function resize(delta: -1 | 1) {
+    const next = size + delta
+    if (next >= 0 && next <= 3) change({ focusSize: next as FocusSize })
+  }
   const pos = steps.findIndex((s) => s.id === id)
   const next = steps[pos + 1]
   const last = index === lesson.steps.length - 1
@@ -192,7 +161,11 @@ function FocusedStep({
   const tab = available.includes(chosen) ? chosen : 0
   const key = tab === 2 ? comment.id : String(tab)
   const lines = useMemo(() => paragraphs(entry, tab, comment), [entry, tab, comment])
-  const [anchors, setAnchors] = useState<Record<string, number>>({})
+  const [resume] = useState(() => {
+    const saved = place.current
+    return saved?.step === id && saved.scope === scope && saved.turn === active ? saved : null
+  })
+  const [anchors, setAnchors] = useState<Record<string, number>>(resume?.anchors ?? {})
   const noteAnchor = anchors[key] ?? 0
   function showLine(i: number, k = key) {
     setAnchors((prev) => ({ ...prev, [k]: i }))
@@ -229,13 +202,18 @@ function FocusedStep({
   }
   const audio = useSourceAudio(entry, !room)
   const speech = room ? room.audio : audio
-  const [anchor, locate] = useState(() =>
-    Math.max(
-      0,
-      parts.findIndex((t) => t.turn === active),
-    ),
+  const [anchor, locate] = useState(
+    () =>
+      resume?.anchor ??
+      Math.max(
+        0,
+        parts.findIndex((t) => t.turn === active),
+      ),
   )
-  const [detail, showDetail] = useState(false)
+  const [detail, showDetail] = useState(resume?.layer === key && resume.detail)
+  useLayoutEffect(() => {
+    if (reading) place.current = { scope, step: id, turn: active, anchor, detail, layer: key, anchors }
+  }, [reading, place, scope, id, active, anchor, detail, key, anchors])
   const [layout, arrange] = useState(initialLayout)
   const stage = useRef<HTMLDivElement>(null)
   const touch = useRef<{ x: number; y: number; gloss: boolean } | null>(null)
@@ -309,6 +287,8 @@ function FocusedStep({
     measure()
     const resize = new ResizeObserver(measure)
     resize.observe(el)
+    // Text-only zoom can change the type without resizing the viewport.
+    resize.observe(el.querySelector('.focusRuler')!)
     document.fonts.ready.then(measure)
     document.fonts.addEventListener('loadingdone', measure)
     window.visualViewport?.addEventListener('resize', measure)
@@ -326,7 +306,7 @@ function FocusedStep({
     summary,
     folded,
     reading,
-    state.size,
+    size,
     state.vowels,
     speech?.error,
     room?.locked,
@@ -408,7 +388,7 @@ function FocusedStep({
   }
   function openArt() {
     setFolded(false)
-    expand(true)
+    expand(!stage.current || !canDock(stage.current))
   }
 
   const pageTitle = summary ? 'סיכום הסוגיה' : reading ? lesson.title : 'שאלת חזרה'
@@ -485,7 +465,8 @@ function FocusedStep({
       ]
   return (
     <main
-      className={'focusReader size' + state.size + (room ? ' roomFocusStage' : '')}
+      className={'focusReader' + (room ? ' roomFocusStage' : '')}
+      data-size={size}
       data-step={id}
       data-part={current + 1}
       dir="rtl"
@@ -546,6 +527,30 @@ function FocusedStep({
             {lesson.title}
           </h1>
         </div>
+        <div className="focusSize" role="group" aria-label="גודל טקסט">
+          <button
+            aria-label="הקטנת טקסט"
+            title="הקטנת טקסט"
+            disabled={size === 0}
+            onClick={() => resize(-1)}
+          >
+            א<Minus aria-hidden="true" />
+          </button>
+          <span role="status" aria-live="polite" aria-atomic="true">
+            <span className="focusAnnounce">גודל טקסט {size + 1} מתוך 4</span>
+            {[0, 1, 2, 3].map((n) => (
+              <i key={n} data-on={n <= size} aria-hidden="true" />
+            ))}
+          </span>
+          <button
+            aria-label="הגדלת טקסט"
+            title="הגדלת טקסט"
+            disabled={size === 3}
+            onClick={() => resize(1)}
+          >
+            א<Plus aria-hidden="true" />
+          </button>
+        </div>
         <button className="focusExit" onClick={exit} aria-label="יציאה ממצב לימוד">
           <Minimize2 aria-hidden="true" />
           <span>יציאה</span>
@@ -565,10 +570,11 @@ function FocusedStep({
       <div
         className="focusStage"
         ref={stage}
-        data-compact={layout.compact}
         data-split={layout.split}
+        data-separate={separate}
         data-aside={layout.aside}
       >
+        <span className="focusRuler" aria-hidden="true" />
         <div className="focusSheet" inert={visual || draftOpen}>
           <section
             className={'focusPaper' + (!reading ? ' focusQuiz' : '')}
@@ -609,8 +615,14 @@ function FocusedStep({
                       </button>
                     </>
                   )}
-                  <button className="focusOpenSmall" aria-label="פתיחת המחשה" onClick={openArt}>
-                    <Image />
+                  <button
+                    className="focusOpenSmall"
+                    aria-label="פתיחת המחשה"
+                    onClick={openArt}
+                    aria-expanded={visual}
+                  >
+                    <Image aria-hidden="true" />
+                    <span>המחשה</span>
                   </button>
                 </div>
                 {speech?.error && <div role="status">{speech.error}</div>}
@@ -765,18 +777,6 @@ function FocusedStep({
                 ))}
               </div>
             </section>
-          )}
-          {reading && (
-            <button
-              className="focusOpen"
-              onClick={openArt}
-              aria-label="פתיחת המחשה"
-              aria-expanded={visual || layout.aside}
-            >
-              <Image aria-hidden="true" />
-              המחשה
-              <ChevronLeft aria-hidden="true" />
-            </button>
           )}
         </div>
         {reading && (layout.aside || visual) && (
