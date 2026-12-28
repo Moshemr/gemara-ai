@@ -16,6 +16,10 @@ try {
   const el = (sel) => page.locator(sel)
   const btn = (name) => page.getByRole('button', { name, exact: true })
   const close = () => page.keyboard.press('Escape')
+  const backToStudy = async () => {
+    await btn('חזרה').click()
+    await el('.reader').waitFor()
+  }
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('gemara-haya.megillah.v1')))
   await page.goto(url)
   await page.locator('.continueStudy').click()
@@ -35,13 +39,12 @@ try {
   }
   await page.setViewportSize({ width: 320, height: 760 })
   const map = async (count) => {
-    await btn('תפריט').click()
-    await btn('מפת המסכת').click()
+    await btn('מפה').click()
     await el('.studyTotals').waitFor()
     assert.deepEqual(await el('.studyTotals b').allTextContents(), ['0 מתוך 74', count + ' מתוך 20'])
     await btn('דף ה׳').click()
     assert.equal(await el('.studyTotals b').last().textContent(), count + ' מתוך 20')
-    await close()
+    await backToStudy()
   }
   await map(0)
   await btn('תוספות').click()
@@ -74,10 +77,10 @@ try {
         summary.open,
       ])
     }
-    assert.ok(await el('dialog').evaluate((d) => d.scrollWidth <= d.clientWidth + 1))
+    assert.ok(await el('main.sitePage').evaluate((d) => d.scrollWidth <= d.clientWidth + 1))
     await btn('חזרה לתוצאות').click()
   }
-  await close()
+  await backToStudy()
   assert.deepEqual(await stored(), before)
   await el('.printOpen').click()
   await el('.printCustom').click()

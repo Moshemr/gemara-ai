@@ -32,89 +32,12 @@
 .tractateProgress small {
   opacity: 0.85;
 }
-.sideDrawer {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-}
-.sideDrawer .drawerBackdrop {
-  position: absolute;
-  inset: 0;
-  background: #07142699;
-}
-.sideDrawer aside {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(340px, 88vw);
-  overflow: auto;
-  background: linear-gradient(180deg, #0e2547, #0a1b34);
-  color: #f7ecd2;
-  padding: 18px;
-  box-shadow: -8px 0 32px #0008;
-}
-.sideDrawer aside h2 {
-  font-family: 'Frank Ruhl Libre Variable', serif;
-  font-size: 30px;
-  margin: 4px 0 2px;
-}
-.sideDrawer .drawerSlogan {
-  color: #e8c877;
-  margin: 0 0 14px;
-}
-.sideDrawer nav {
-  display: grid;
-  gap: 6px;
-  margin-top: 14px;
-}
-.sideDrawer nav button {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  min-height: 48px;
-  padding: 10px 12px;
-  border: 0;
-  border-radius: 12px;
-  background: #ffffff12;
-  color: inherit;
-  font: inherit;
-  font-size: 17px;
-  cursor: pointer;
-  text-align: right;
-}
-.sideDrawer nav button:hover {
-  background: #ffffff24;
-}
-.sideDrawer .drawerGroup {
-  color: #e8c877;
-  font-weight: 700;
-  margin: 14px 4px 2px;
-}
-.sideDrawer .drawerClose {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  background: none;
-  border: 0;
-  color: inherit;
-  cursor: pointer;
-  min-width: 44px;
-  min-height: 44px;
-}
 @media (prefers-reduced-motion: reduce) {
   .tpBar i {
     transition: none;
   }
 }
 
-.sideDrawer nav button svg {
-  width: 21px;
-  height: 21px;
-  flex: none;
-  color: #e8c877;
-  stroke-width: 1.8;
-}
 .tpTitle {
   display: inline-flex;
   gap: 8px;
@@ -423,20 +346,6 @@
   }
 }
 
-dialog[aria-label='ציר הזמן'],
-dialog[aria-label='ציר הזמן'] .modalShell,
-dialog[aria-label='ציר הזמן'] .modalHeader {
-  color: #fffdf6;
-  background: #0b1f3a;
-  border-color: #c9a24b4d;
-}
-dialog[aria-label='ציר הזמן'] .modalHeader {
-  color: #e8cf8f;
-}
-dialog[aria-label='ציר הזמן'] .modalBody {
-  background: #0b1f3a;
-  padding-inline: clamp(16px, 5vw, 40px);
-}
 .eraTimeline {
   max-width: 630px;
   margin: 0 auto;

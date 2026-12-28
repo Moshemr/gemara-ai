@@ -97,7 +97,7 @@ async function check(width) {
   })
   const key = 'gemara-haya.megillah.v1'
   const state = () => page.evaluate((k) => localStorage.getItem(k), key)
-  const dialog = page.locator('dialog[open]')
+  const review = page.locator('main.sitePage')
   const packet = page.locator('dialog[open]:has(.unclearPacket)')
   const related = packet.locator('.includeRelated input[type=checkbox]')
   const button = (name, root = page) => root.getByRole('button', { name, exact: true })
@@ -120,9 +120,9 @@ async function check(width) {
     // Review now has its own URL. Start each independent case in the reader.
     await page.evaluate(() => history.replaceState(null, '', '/learn/#study'))
     await page.reload()
-    if (mobile) await button('תפריט').click()
-    await button('חזרה על הלימוד', page.locator('nav')).click()
-    await button('לא הבנתי', dialog).click()
+    if (mobile) await button('עוד').click()
+    await button('חזרה על הלימוד', mobile ? review : page.locator('.dashboardSide')).click()
+    await button('לא הבנתי', review).click()
   }
   async function verify(expected) {
     for (const [index, id] of expected.entries()) {
@@ -174,14 +174,14 @@ async function check(width) {
   assert.equal(await page.locator('.brandName').textContent(), brand)
   assert.equal(await page.locator('.brand small').textContent(), slogan)
   await openList()
-  await dialog.locator('.unclearEmpty').waitFor()
+  await review.locator('.unclearEmpty').waitFor()
   assert.equal(await page.locator('.unclearPrint').count(), 0)
   for (const group of cases) {
     await openList(group.unclear, group.tosafotUnclear)
     assert.deepEqual(await ids(), group.exact)
     const before = await state()
     assert.equal(JSON.parse(before).notes['4a.5-1'], secret)
-    await dialog.locator('.unclearPrint').click()
+    await review.locator('.unclearPrint').click()
     assert.equal(await related.isChecked(), false)
     await verify(group.exact)
     await related.check()
@@ -192,7 +192,7 @@ async function check(width) {
     }
     await page.keyboard.press('Escape')
     await packet.waitFor({ state: 'hidden' })
-    await dialog.locator('.unclearList').waitFor()
+    await review.locator('.unclearList').waitFor()
     assert.deepEqual(await ids(), group.exact)
     assert.equal(await state(), before)
   }

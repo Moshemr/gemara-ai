@@ -1,0 +1,463 @@
+/* A single document scroll container keeps focus, reader anchors and history in sync. */
+.pageShell {
+  --rail: 0px;
+  --nav-space: var(--dock);
+  --session-space: 0px;
+  --dash-border: #dfd2b8;
+  --dash-accent: #805a18;
+  --dash-muted: #546175;
+  --dash-light: #fffdf7;
+}
+.pageContent {
+  margin-inline-start: var(--rail);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.pageShell .dashboardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 4%;
+  margin: 0;
+  width: 100%;
+  min-height: 64px;
+  background: #091e36;
+  color: var(--paper);
+  border-bottom: 2px solid #ce9c43;
+}
+.pageShell .dashboardLogo {
+  text-align: start;
+  letter-spacing: 0;
+}
+.pageShell .dashboardLogo img {
+  width: 37px;
+  background: none;
+  outline: none;
+  padding: 0;
+  border-radius: 0;
+}
+.pageShell .dashboardLogo small {
+  display: none;
+}
+.pageShell .dashboardHeader button svg {
+  color: #fffaf0;
+  background: none;
+  border: none;
+  padding: 9px;
+}
+.dashboardHeader .dashProfile {
+  gap: 2px;
+}
+.dashboardHeader .dashProfile svg {
+  width: 34px;
+  padding-inline: 5px;
+}
+.readerUtilities {
+  display: flex;
+  justify-content: end;
+  gap: 20px;
+}
+.readerUtilities button {
+  min-height: 44px;
+  color: #634917;
+  font-size: 0.95rem;
+}
+.sitePage {
+  width: min(93%, 1100px);
+  margin-inline: auto;
+  padding-block: clamp(16px, 3vw, 36px) 36px;
+  color: var(--ink);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  font-size: var(--body);
+}
+.sitePage:focus {
+  outline: none;
+}
+.siteHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid #caa258;
+  padding-bottom: 14px;
+  margin-bottom: clamp(14px, 2vw, 24px);
+}
+.siteHeading h1 {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  font-size: clamp(1.8rem, 4vw, 2.9rem);
+  letter-spacing: -0.02em;
+}
+.siteHeading h1 svg {
+  color: #a46d18;
+  width: 1em;
+  height: 1em;
+  flex: none;
+  stroke-width: 1.6;
+}
+.backPage {
+  min-height: 44px;
+  gap: 5px;
+  font-size: 1rem;
+  color: #785419;
+  flex: none;
+  font-weight: 550;
+}
+.sitePageBody :is(button, summary) {
+  min-height: 44px;
+}
+.sitePageBody p {
+  line-height: 1.65;
+}
+.sitePage:not([data-page='notes'], [data-page='concepts'], [data-page='map']) {
+  max-width: 840px;
+}
+.sitePage[data-page='timeline'] .sitePageBody {
+  background: var(--navy);
+  border-radius: 18px;
+  padding: 12px clamp(14px, 4%, 36px);
+}
+.sitePage[data-page='map'] .sitePageBody {
+  max-width: 930px;
+  margin: auto;
+}
+.availableRange {
+  margin: 12px 0;
+  font-weight: 550;
+}
+.sitePage .studyTotals {
+  margin: 14px 0;
+}
+.sitePage[data-page='settings'] .sitePageBody,
+.sitePage .personalSettings,
+.sitePage .credits {
+  background: #fffdf9;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(14px, 3vw, 28px);
+}
+.sitePage .credits p,
+.sitePage .personalSettings p,
+.sitePage .modeBox p {
+  margin-block: 10px;
+}
+.sitePage .displayLink {
+  margin-bottom: 12px;
+}
+.morePage nav {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+.morePage nav button {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #fffefa;
+  min-height: 56px;
+  gap: 12px;
+  padding: 8px 14px;
+  justify-content: flex-start;
+  text-align: start;
+}
+.morePage nav button .lucide {
+  color: #91621a;
+}
+.morePage nav button .lucide-chevron-left {
+  margin-inline-start: auto;
+}
+.activeRoomBar,
+.activeRoomBar > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.activeRoomBar {
+  position: fixed;
+  inset: auto 0 var(--nav-space);
+  height: var(--session-space);
+  z-index: 8;
+  justify-content: space-between;
+  padding: 5px 4%;
+  font-size: 1rem;
+  background: var(--navy);
+  color: white;
+  border-bottom: 2px solid #c39746;
+}
+.activeRoomBar > div {
+  line-height: 1.15;
+}
+.activeRoomBar > div svg {
+  color: #e8bd69;
+}
+.activeRoomBar span {
+  font-size: 0.88rem;
+  color: #f6ebd9;
+}
+.activeRoomBar button {
+  border-radius: 10px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 14px;
+  font-weight: 650;
+  color: var(--navy);
+  background: #eac16b;
+}
+.activeRoomBar button .lucide {
+  width: 18px;
+}
+.glossaryHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.glossaryHead .conceptSearch,
+.glossaryHead select {
+  border: 1px solid #c8b68f;
+  background: #fff;
+  border-radius: 11px;
+  padding-inline: 12px;
+  margin: 0;
+}
+.glossaryHead select {
+  font: inherit;
+  font-size: 1rem;
+  min-height: 50px;
+  color: inherit;
+  max-width: 100%;
+}
+.glossaryHead .conceptSearch {
+  flex: 1 1 180px;
+}
+.glossaryList,
+.glossaryDetail {
+  background: #fffdf8;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 8px 14px;
+  min-width: 0;
+}
+.glossary .conceptRow {
+  padding: 10px;
+  font-weight: 550;
+}
+.glossary .conceptRow[aria-expanded='true'] {
+  background: #f9ebc8;
+  border-radius: 9px;
+  color: #503708;
+}
+.glossary .conceptCard {
+  padding: 12px 0 16px;
+  line-height: 1.7;
+}
+.glossary .conceptCard h3 {
+  margin: 0 0 18px;
+  font-size: clamp(27px, 2.6vw, 40px);
+}
+.glossary .conceptContext {
+  margin-top: 20px;
+}
+.glossary .copyConcept {
+  float: left;
+  font-size: 1rem;
+}
+.glossaryInline h3,
+.glossaryDetail {
+  display: none;
+}
+.explanationLabel {
+  color: #805910;
+}
+@media (min-width: 791px) {
+  .pageShell {
+    --nav-space: 0px;
+  }
+  .pageShell:not(.landing) {
+    --rail: clamp(206px, 19.3vw, 280px);
+  }
+  .dashboardSide {
+    z-index: 9;
+    padding-block: clamp(12px, 2vh, 22px);
+    background: #0a203a;
+  }
+  .dashboardSide .dashBrand {
+    flex: none;
+    flex-direction: column;
+    gap: 0;
+    white-space: normal;
+  }
+  .dashboardSide .dashBrand img {
+    width: clamp(38px, 5.5vh, 58px);
+    margin: 0 0 4px;
+  }
+  .dashboardSide .dashBrand span {
+    margin: 0;
+  }
+  .dashboardSide .dashBrand small {
+    display: block;
+    font:
+      400 0.8rem/1.4 'Heebo Variable',
+      sans-serif;
+    letter-spacing: 0;
+    margin-top: 4px;
+    color: #f4e8d0;
+  }
+  .dashboardSide nav {
+    margin-top: clamp(10px, 2vh, 18px);
+    padding-block: 10px;
+  }
+  .dashboardSide nav button {
+    min-height: clamp(44px, 5.4vh, 54px);
+    padding-inline: 12px;
+  }
+  .dashboardSide nav button + button {
+    margin-top: 2px;
+  }
+  .railShortcuts {
+    display: flex;
+    justify-content: space-evenly;
+    margin-top: auto;
+  }
+  .railShortcuts button {
+    border-radius: 9px;
+  }
+  .dashboardSide .dashProfile {
+    margin-top: 10px;
+    padding-top: 12px;
+  }
+  .dashboardSide :focus-visible,
+  .activeRoomBar :focus-visible {
+    outline-color: #ffe2a3;
+  }
+  .activeRoomBar {
+    position: sticky;
+    inset: 0 0 auto;
+    height: auto;
+    min-height: 60px;
+  }
+  html:has(.withRoom) {
+    scroll-padding-top: 70px;
+  }
+  .morePage nav {
+    grid-template-columns: 1fr 1fr;
+  }
+  .glossaryContent {
+    display: grid;
+    grid-template-columns: minmax(225px, 34%) minmax(0, 1fr);
+    gap: 18px;
+  }
+  .glossaryList {
+    overflow: auto;
+    max-height: clamp(390px, 57vh, 780px);
+    overscroll-behavior: contain;
+  }
+  .glossary .conceptRow[data-current='true'] {
+    background: #f9ebc8;
+    border-radius: 9px;
+    border-inline-start: 4px solid #ae791f;
+  }
+  .glossaryInline {
+    display: none;
+  }
+  .glossaryDetail {
+    display: block;
+    padding: clamp(16px, 2vw, 30px);
+    align-self: start;
+  }
+  .glossaryDetail .conceptCard {
+    padding: 0;
+  }
+  .glossary .conceptCard > p {
+    font-size: 1.16em;
+  }
+  .pageContent #study {
+    width: min(95%, 1160px);
+  }
+  .pageContent #study .workspace {
+    gap: clamp(12px, 1.6vw, 24px);
+  }
+}
+@media (min-width: 791px) and (max-width: 1200px) {
+  .pageContent .siteFooter .sfGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pageContent #study .intro {
+    flex-wrap: wrap;
+  }
+  .pageContent #study .introLinks {
+    flex-wrap: wrap;
+  }
+  .pageContent #study .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pageContent #study .visual {
+    width: 100%;
+    max-width: 600px;
+    justify-self: center;
+  }
+  .pageContent #study .controls {
+    flex-wrap: wrap;
+  }
+  .glossary .copyConcept {
+    float: none;
+  }
+}
+@media (max-width: 790px) {
+  .pageShell.withRoom {
+    --session-space: 56px;
+    padding-bottom: calc(var(--dock) + var(--session-space));
+  }
+  .pageShell.withRoom #study .controls {
+    position: static;
+    flex-wrap: wrap;
+  }
+  html:has(.withRoom) {
+    scroll-padding-bottom: calc(var(--dock) + 64px);
+  }
+  .pageShell .bottomNav button[aria-current] {
+    border-radius: 12px;
+    background: #fae8bb;
+  }
+  .pageShell .bottomNav button[aria-current]::after {
+    display: none;
+  }
+  .pageShell .bottomNav button[aria-current] svg {
+    color: inherit;
+  }
+  .siteHeading h1 {
+    font-size: clamp(1.6rem, 7vw, 2.2rem);
+  }
+  .siteHeading {
+    padding-bottom: 8px;
+  }
+  .activeRoomBar > div {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1px 7px;
+  }
+  .activeRoomBar > div svg {
+    grid-row: 1/3;
+  }
+  .activeRoomBar span {
+    font-size: 0.77rem;
+  }
+  .activeRoomBar button {
+    padding-inline: 9px;
+    gap: 2px;
+    flex: none;
+  }
+  .glossary .copyConcept {
+    font-size: 0.9rem;
+  }
+  .glossary .conceptScope button {
+    font-size: clamp(0.83rem, 3.7vw, 1rem);
+  }
+  .sitePage .availableDaf {
+    grid-template-columns: 1fr;
+  }
+}

@@ -9,6 +9,11 @@ const executablePath =
   process.env.CHROMIUM_PATH ?? (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined)
 const browser = await chromium.launch({ executablePath })
 const button = (page, name) => page.getByRole('button', { name, exact: true })
+async function tools(page) {
+  if (page.viewportSize().width <= 790) await button(page, 'עוד').click()
+  await button(page, 'כלים').click()
+  await page.locator('main.sitePage .backup').waitFor()
+}
 async function readState(page) {
   return page.evaluate(() => JSON.parse(localStorage.getItem('gemara-haya.megillah.v1')))
 }
@@ -47,8 +52,13 @@ try {
   if (supportsFlags) await button(source, 'לא הבנתי').click()
   await button(source, 'הגדרות תצוגה').click()
   await source.getByRole('switch').first().click()
-  await button(source, 'סגירה').click()
-  await button(source, 'המחברת שלי').click()
+  if (from !== to && (await source.locator('dialog[open]').count())) {
+    await button(source, 'סגירה').click()
+    await button(source, 'המחברת שלי').click()
+  } else {
+    await button(source, 'חזרה').click()
+    await tools(source)
+  }
   const [download] = await Promise.all([
     source.waitForEvent('download'),
     button(source, 'ייצוא גיבוי').click(),
@@ -80,8 +90,7 @@ try {
   await button(target, 'לא הבנתי').click()
   await annotateTosafot(target, 'תוספות מהטלפון', false, !supportsFlags)
   const before = await readState(target)
-  await button(target, 'תפריט').click()
-  await button(target, 'המחברת שלי').click()
+  await tools(target)
   const input = target.locator('input[type=file]')
   await input.setInputFiles({ ...file, buffer: Buffer.from('{}') })
   await target.getByText(/לא ניתן לקרוא/).waitFor()
@@ -96,11 +105,16 @@ try {
     assert.ok(summary.includes('הערה אחת לתוספות'))
     assert.ok(summary.includes((supportsFlags ? 3 : 2) + ' סימונים ״לא הבנתי״'))
     assert.ok(summary.includes(legacy ? '0 פירושי תוספות שנלמדו' : 'פירוש תוספות אחד שנלמד'))
-    assert.ok(await target.locator('.modalBody').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
+    assert.ok(
+      await target.locator('main.sitePage').evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    )
     await button(target, 'אישור ומיזוג').click()
     await target.getByText(/הייבוא הושלם/).waitFor()
   }
-  await button(target, 'סגירה').click()
+  await button(target, 'חזרה').click()
+  await target.waitForURL('**/#/more')
+  await button(target, 'חזרה').click()
+  await target.waitForSelector('.reader')
   await target.reload()
   await target.waitForSelector('.reader')
   const result = await readState(target)
@@ -115,8 +129,7 @@ try {
     tosafotNotes: { [comment]: note },
   }
   assert.deepEqual(result, expected)
-  await button(target, 'תפריט').click()
-  await button(target, 'המחברת שלי').click()
+  await button(target, 'מחברת').click()
   const filters = target.getByRole('group', { name: 'סינון המחברת' })
   await button(filters, 'סימניות').click()
   assert.equal(await target.locator('.tosafotNoteItem').count(), 0)
@@ -126,6 +139,7 @@ try {
   assert.equal(await target.locator('.noteItem').count(), 1)
   assert.equal(await target.locator('.tosafotNoteItem span').textContent(), note)
   await target.locator('.tosafotNoteItem').click()
+  await target.locator('.notebookSource').click()
   const card = target.locator(`.tosafotPanel [data-comment="${comment}"]`)
   assert.equal(await card.locator('.tosafotSaved').textContent(), note)
   assert.equal(await card.locator('.tosafotDone').getAttribute('aria-pressed'), String(!legacy))
@@ -133,8 +147,31 @@ try {
   assert.equal((await readState(target)).current, '4a.1')
   console.log('Verified notebook transfer:', from, '->', to)
 
-  // Reset the transferred progress, keeping private notes and review markers.
+  // A title alone is still a draft. Navigating away should also flush a body
+  // entered immediately before switching pages, without pressing Save.
   await target.locator('.next').click()
+  await button(target, 'מחברת').click()
+  await button(target, 'הערה חדשה').click()
+  const title = target.locator('.notebookPage .noteTitle input')
+  const body = target.locator('.notebookPage .noteEditor textarea')
+  const visitMap = async () => {
+    await button(target, 'מפה').click()
+    await target.locator('main.sitePage .dafCell').first().waitFor()
+    await target.goBack()
+    await title.waitFor()
+  }
+  await title.fill('כותרת לפני כתיבה')
+  await visitMap()
+  assert.equal(await title.inputValue(), 'כותרת לפני כתיבה')
+  await body.fill('הערה במעבר למפה')
+  await visitMap()
+  await target.reload()
+  assert.equal(await title.inputValue(), 'כותרת לפני כתיבה')
+  assert.equal(await body.inputValue(), 'הערה במעבר למפה')
+  assert.equal((await readState(target)).notes['4a.2'], 'הערה במעבר למפה')
+  await target.locator('.notebookSource').click()
+
+  // Reset the transferred progress, keeping private notes and review markers.
   await target.locator('.markDone').click()
   await target.evaluate(() => {
     localStorage.setItem('gemara.install.after', '123')
@@ -144,8 +181,7 @@ try {
   await peer.goto(to)
   await peer.locator('.continueStudy').waitFor()
   const prior = await readState(target)
-  await button(target, 'תפריט').click()
-  await button(target, 'גיבוי ושחזור').click()
+  await tools(target)
   const reset = button(target, 'איפוס התקדמות')
   const confirm = button(target, 'אישור איפוס')
   await reset.click()
@@ -165,7 +201,7 @@ try {
     ]),
     [null, '123', 'untouched'],
   )
-  await button(target, 'סגירה').click()
+  await button(target, 'חזרה').click()
   await target.reload()
   await button(target, 'התחילו ללמוד').waitFor()
   await target.goBack()
@@ -177,8 +213,7 @@ try {
   await peer.close()
   await target.evaluate(() => localStorage.setItem('gemara-haya.megillah.v1', '{'))
   await target.reload()
-  await button(target, 'תפריט').click()
-  await button(target, 'גיבוי ושחזור').click()
+  await tools(target)
   await reset.click()
   await confirm.click()
   await target.getByText(/האיפוס לא בוצע/).waitFor()

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
@@ -232,19 +232,57 @@ function customHeading(entries: Entry[]) {
   return 'דפי לימוד לבחירתי'
 }
 
+function PrintStage({
+  embedded,
+  title,
+  close,
+  children,
+}: {
+  embedded?: boolean
+  title: string
+  close: () => void
+  children: ReactNode
+}) {
+  if (!embedded)
+    return (
+      <Modal title={title} close={close}>
+        {children}
+      </Modal>
+    )
+  return (
+    <section className="printStage" aria-label={title}>
+      {children}
+    </section>
+  )
+}
+
 export function Print({
   entry,
   close,
   startCustom = false,
+  embedded = false,
 }: {
   entry: Entry
   close: () => void
   startCustom?: boolean
+  embedded?: boolean
 }) {
   const portable = document.documentElement.hasAttribute('data-portable')
   const [scope, select] = useState<Scope | 'custom'>('lesson')
   const [index, show] = useState(0)
   const [editing, edit] = useState(startCustom && !portable)
+  const previous = useRef(editing)
+  useEffect(() => {
+    if (embedded && previous.current !== editing) {
+      const first =
+        document.querySelector<HTMLButtonElement>(
+          '.printStage .shareScopes button[aria-pressed=true]',
+        ) ?? document.querySelector<HTMLButtonElement>('.printStage .printCustom')
+      first?.focus()
+      first?.scrollIntoView({ block: 'nearest' })
+    }
+    previous.current = editing
+  }, [editing, embedded])
   const [chosen, choose] = useState<Entry[]>([])
   const [tab, setTab] = useState<PrintTab>(0)
   const custom = scope === 'custom'
@@ -258,8 +296,9 @@ export function Print({
   const sheets = useMemo(() => printSheets(entries, include, mode), [entries, include, mode])
   if (editing)
     return (
-      <Modal key="selection" title="בחירה אישית להדפסה" close={close}>
+      <PrintStage embedded={embedded} key="selection" title="בחירה אישית להדפסה" close={close}>
         <PrintSelection
+          cancelLabel={embedded && !chosen.length ? 'לפי שלב או דף' : undefined}
           initial={chosen}
           initialTab={tab}
           initialOptions={options}
@@ -273,7 +312,7 @@ export function Print({
             edit(false)
           }}
         />
-      </Modal>
+      </PrintStage>
     )
   const first = entries[0],
     last = entries.at(-1)!
@@ -302,6 +341,7 @@ export function Print({
       index={index}
       show={show}
       close={close}
+      embedded={embedded}
       dialogTitle="דפי לימוד להדפסה"
       filename={filename}
       path={custom || include !== 'none' ? undefined : path}
@@ -445,6 +485,7 @@ export function UnclearPrint({
 }
 
 function PacketPreview({
+  embedded,
   dialogTitle,
   sheets,
   index,
@@ -454,6 +495,7 @@ function PacketPreview({
   path,
   children,
 }: {
+  embedded?: boolean
   dialogTitle: string
   sheets: PrintSheet[]
   index: number
@@ -476,7 +518,7 @@ function PacketPreview({
 
   return (
     <>
-      <Modal key="preview" title={dialogTitle} close={close}>
+      <PrintStage embedded={embedded} key="preview" title={dialogTitle} close={close}>
         <div className="printDialog">
           {children}
           <div className="printPreview">
@@ -519,7 +561,7 @@ function PacketPreview({
             <small className="printOnline">התצוגה וההורדה מהאתר דורשות חיבור לאינטרנט.</small>
           )}
         </div>
-      </Modal>
+      </PrintStage>
       {enlarged && (
         <EnlargedPage
           src={preview}

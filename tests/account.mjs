@@ -81,7 +81,7 @@ async function fits(page) {
         [
           document.documentElement,
           ...document.querySelectorAll(
-            'dialog[open], .accountPage, .mergeCard, .dashboardHome, .dashCard, dialog[open] .modalBody',
+            'dialog[open], main.sitePage, .accountPage, .mergeCard, .dashboardHome, .dashCard, dialog[open] .modalBody',
           ),
         ].every((e) => e.scrollWidth <= e.clientWidth + 1),
     ),
@@ -273,14 +273,14 @@ try {
   await desktop.getByText(/באתר דפים ד׳–ה׳/).waitFor()
   await click(desktop, 'לכל ההערות')
   await desktop.getByLabel('חיפוש בהערות').fill('שאלות')
-  await desktop.locator('dialog .notebookEntry').getByText('הערה מהטלפון').waitFor()
+  await desktop.locator('main.sitePage .notebookEntry').getByText('הערה מהטלפון').waitFor()
   await click(phone, 'הגדרות החשבון')
   const [recovery] = await Promise.all([
     phone.waitForEvent('download'),
     click(phone, 'הגיבוי שלפני המיזוג'),
   ])
   assert.deepEqual(parseBackup(await readFile(await recovery.path(), 'utf8')), guest)
-  await click(phone, 'סגירה')
+  await click(phone, 'חזרה')
   await click(phone, 'המשך לימוד')
   await click(phone, 'הערה אישית')
   const body = phone.getByLabel('תוכן ההערה')
@@ -288,9 +288,9 @@ try {
   await body.fill('גרסה חדשה')
   await phone.locator('.noteEditor [role=status]').filter({ hasText: /נשמר/ }).waitFor()
   await phone.keyboard.press('Escape')
-  await desktop.locator('dialog .notebookEntry').getByText('גרסה חדשה').waitFor()
+  await desktop.locator('main.sitePage .notebookEntry').getByText('גרסה חדשה').waitFor()
   await click(phone, 'האזור האישי')
-  await click(desktop, 'סגירה')
+  await click(desktop, 'חזרה')
   await click(desktop, 'הגדרות החשבון')
   await fits(desktop)
   assert.equal(await desktop.getByLabel('יעד שבועי').inputValue(), 'daf')
@@ -314,6 +314,9 @@ try {
   assert.ok(saved.items.some((i) => i.field === 'done' && i.key === '4a.2'))
   console.log('Second device, cross-device autosave, search, pace, export and revision history passed')
 
+  // Return to the desktop dashboard so the removal is observed in both sessions.
+  await click(desktop, 'חזרה')
+  await desktop.locator('.personalNotes .noteItem').waitFor()
   // No save click is required, but removing a note requires confirmation.
   await phone.locator('.personalNotes .noteItem').click()
   await click(phone, 'הערה אישית')
@@ -322,6 +325,7 @@ try {
   await desktop.locator('.personalNotes .noteItem').waitFor({ state: 'detached' })
   await click(phone, 'האזור האישי')
 
+  await click(desktop, 'הגדרות החשבון')
   await click(desktop, 'התנתקות')
   await click(desktop, 'התנתק ונקה נתונים מהמכשיר')
   await button(desktop, 'התחברות').waitFor()

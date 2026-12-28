@@ -59,6 +59,7 @@ export async function enter(
     referrerPolicy: 'no-referrer',
   })
   const data = await response.json().catch(() => null)
+  signal.throwIfAborted()
   if (!response.ok || !/^[a-f0-9]{32}$/.test(data?.room) || !/^[a-f0-9]{64}$/.test(data?.token))
     throw new Error(data?.message || 'החדר אינו זמין כרגע. נסו שוב בעוד רגע.')
   const session: Session = {
@@ -68,16 +69,26 @@ export async function enter(
     expires: Date.now() + 6 * 3600000,
   }
   remember(session)
-  history.replaceState(null, '', '#havruta=' + data.room)
+  history.replaceState(history.state, '', '#havruta=' + data.room)
   return session
 }
 
 type Status = 'connecting' | 'waiting' | 'online' | 'retry' | 'closed'
-export function useRoom(session: Session) {
+export function useRoom(session: Session, inRoom: boolean) {
   const [room, setRoom] = useState<Room>()
   const [status, setStatus] = useState<Status>('connecting')
   const [message, notify] = useState('')
   const visited = useRef(new Set(session.attended))
+  // Continue receiving room state while browsing. Only record the step
+  // actually displayed here, including the one reached on return.
+  useEffect(() => {
+    if (!inRoom || !room || status !== 'online') return
+    if (!room.ended) {
+      visited.current.add(room.cursor.step)
+      if (room.cursor.tosafot) visited.current.add(room.cursor.tosafot)
+    }
+    remember({ ...session, attended: [...visited.current], expires: room.expires })
+  }, [room, session, inRoom, status])
   const current = useRef<WebSocket | null>(null)
   const send: Send = useCallback((cmd) => {
     const socket = current.current
@@ -125,13 +136,7 @@ export function useRoom(session: Session) {
           retries = 0
         } else if (event.type === 'state') {
           retries = 0
-          const next = event.room
-          if (!next.ended) {
-            visited.current.add(next.cursor.step)
-            if (next.cursor.tosafot) visited.current.add(next.cursor.tosafot)
-          }
-          remember({ ...session, attended: [...visited.current], expires: next.expires })
-          setRoom(next)
+          setRoom(event.room)
           setStatus('online')
         }
       }

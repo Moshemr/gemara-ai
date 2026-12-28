@@ -128,12 +128,14 @@ export function PrintSelection({
   initialTab,
   initialOptions,
   cancel,
+  cancelLabel = 'ביטול',
   confirm,
 }: {
   initial: Entry[]
   initialTab: PrintTab
   initialOptions: PrintOptions
   cancel: () => void
+  cancelLabel?: string
   confirm: (entries: Entry[], tab: PrintTab, options: PrintOptions) => void
 }) {
   const [options, configure] = useState(initialOptions)
@@ -229,7 +231,7 @@ export function PrintSelection({
       <TosafotOptions entries={checked} options={options} onChange={configure} selecting />
       <div className="selectionFooter">
         <button className="secondary" onClick={cancel}>
-          ביטול
+          {cancelLabel}
         </button>
         <button
           className="primary selectionConfirm"

@@ -192,4 +192,5 @@ export function useProgress() {
 export type Change = {
   (patch: Partial<Progress>, action?: 'reset' | 'import'): boolean
   account?: boolean
+  owner?: Change
 }

@@ -1,7 +1,6 @@
 import { memo, useState } from 'react'
 import {
   ArrowLeft,
-  ArrowRight,
   BookOpen,
   Bookmark,
   CalendarCheck,
@@ -11,32 +10,25 @@ import {
   CircleHelp,
   Cloud,
   CloudCheck,
-  Ellipsis,
-  House,
   Layers,
-  LibraryBig,
-  Map as MapIcon,
   MessageCircleQuestion,
   NotebookPen,
   NotebookText,
-  RotateCcw,
   Search,
-  Settings,
   Star,
   Target,
-  UsersRound,
   MonitorSmartphone,
   type LucideIcon,
 } from 'lucide-react'
-import { brand, slogan } from '../brand.ts'
+
 import type { Personal } from '../account/personal.ts'
 import { Modal } from '../components/ui.tsx'
-import { ProfileAvatar } from '../components/ProfileAvatar.tsx'
+
 import { pageName, steps, pages, folios, type Entry } from '../data/megillah/lessons.ts'
 import { dafNumber } from '../data/megillah/folio.ts'
 import { tosafot } from '../data/megillah/tosafot.ts'
 import type { Progress, Change } from '../utils/state.ts'
-import { AccountSettings } from './AccountSettings.tsx'
+export { AccountSettings } from './AccountSettings.tsx'
 import { Ornament } from './AccountArt.tsx'
 import { Frontispiece } from './Home.tsx'
 import { notebookEntries } from './Notebook.tsx'
@@ -44,11 +36,9 @@ import type { Panel } from './Panels.tsx'
 import { summaries, DafSummary, LessonSummary } from './Summary.tsx'
 import { completedDafim, dafim, totalDafim } from './TractateProgress.tsx'
 import { studyPace } from './pace.ts'
-import '../styles/account-home.css'
 
 type Props = {
   personal?: Personal
-  guestHome: () => void
   storageError?: boolean
   state: Progress
   change: Change
@@ -57,76 +47,7 @@ type Props = {
   open: (panel: Panel) => void
   go: (id: string) => void
   goTosafot: (id: string) => void
-  havruta: () => void
-  more: () => void
-  settings: boolean
   edit: (open: boolean) => void
-}
-
-function Sidebar({
-  personal,
-  learn,
-  open,
-  havruta,
-  edit,
-  deepen,
-  more,
-  guestHome,
-}: Props & { deepen: () => void }) {
-  const name = personal?.profile.settings.displayName || 'לומד'
-  const links: [LucideIcon, string, () => void][] = [
-    [
-      House,
-      personal ? 'האזור האישי' : 'הלימוד שלי',
-      () => {
-        document.getElementById('home')?.focus()
-        window.scrollTo(0, 0)
-      },
-    ],
-    [BookOpen, 'לימוד', learn],
-    [MapIcon, 'מפת המסכת', () => open('map')],
-    [UsersRound, 'חברותא', havruta],
-    [NotebookPen, 'המחברת שלי', () => open('notes')],
-    [RotateCcw, 'חזרה על הלימוד', () => open('review')],
-    [Layers, 'תוספות וסיכומים', deepen],
-    [LibraryBig, 'מושגי יסוד', () => open('concepts')],
-    [Ellipsis, 'עוד', more],
-  ]
-  return (
-    <aside className="dashboardSide">
-      <div className="dashBrand">
-        <img src="/learn/book.svg" alt="" />
-        <b>{brand}</b>
-        <span>{slogan}</span>
-      </div>
-      <nav aria-label="ניווט באזור האישי">
-        {links.map(([Icon, title, action], index) => (
-          <button key={title} onClick={action} aria-current={index === 0 ? 'page' : undefined}>
-            <Icon aria-hidden="true" />
-            {title}
-          </button>
-        ))}
-      </nav>
-      <div className="dashSpacer">
-        <Ornament className="dashSideArt" />
-      </div>
-      {personal ? (
-        <button className="dashProfile" aria-label="הגדרות החשבון" onClick={() => edit(true)}>
-          <ProfileAvatar profile={personal.profile} />
-          <div>
-            <bdi>{name}</bdi>
-            <small>הגדרות החשבון</small>
-          </div>
-          <Settings aria-hidden="true" />
-        </button>
-      ) : (
-        <button className="dashProfile dashBack" onClick={guestHome}>
-          <ArrowRight aria-hidden="true" />
-          חזרה לדף הבית
-        </button>
-      )}
-    </aside>
-  )
 }
 
 const Book = memo(function Book() {
@@ -506,7 +427,12 @@ function ReviewCard({ personal, state, open, go, goTosafot }: Props) {
   )
 }
 
-function Deepen({ state, entry, goTosafot, go, close }: Props & { close: () => void }) {
+export function Deepen({
+  state,
+  entry,
+  goTosafot,
+  go,
+}: Pick<Props, 'state' | 'entry' | 'goTosafot' | 'go'>) {
   const [summary, show] = useState<(typeof summaries)[number]>()
   const studied = steps.filter(
     (s) => s === entry || state.done.includes(s.id) || state.manualDafim.includes(parseInt(s.ref)),
@@ -518,56 +444,53 @@ function Deepen({ state, entry, goTosafot, go, close }: Props & { close: () => v
     (t) => state.tosafotDone.includes(t.id) || state.tosafotStarred?.includes(t.id),
   )
   return (
-    <Modal title="תוספות וסיכומים" close={close}>
-      <div className="dashDeepen">
-        <details>
-          <summary>
-            תוספות · {state.tosafotDone.length} נלמדו · {state.tosafotStarred?.length ?? 0} בכוכב
-          </summary>
-          {!comments.length && <p>פירושים שתסמנו בכוכב או כ״למדתי״ יופיעו כאן.</p>}
-          {comments.map((t) => (
-            <button key={t.id} className="listRow" onClick={() => goTosafot(t.id)}>
-              {state.tosafotStarred?.includes(t.id) && <Star aria-label="מסומן בכוכב" />}
-              <span>
-                <small>דף {pageName(t.stepId)}</small>
-                {t.title}
-              </span>
-              {state.tosafotDone.includes(t.id) && <CircleCheck aria-label="נלמד" />}
-            </button>
-          ))}
-        </details>
-        <details>
-          <summary>סיכומי סוגיה ודף ({topics.length})</summary>
-          {topics.map((s) => (
-            <button key={s.lesson?.steps[0].id ?? s.daf} className="listRow" onClick={() => show(s)}>
-              <span>
-                {s.lesson && <small>{s.caption}</small>}
-                {s.title}
-              </span>
-              <ChevronLeft aria-hidden="true" />
-            </button>
-          ))}
-        </details>
-        {summary && (
-          <Modal title={summary.title} close={() => show(undefined)}>
-            {summary.lesson ? (
-              <LessonSummary lesson={summary.lesson} />
-            ) : (
-              <DafSummary daf={summary.daf} go={go} />
-            )}
-          </Modal>
-        )}
-      </div>
-    </Modal>
+    <div className="dashDeepen">
+      <details>
+        <summary>
+          תוספות · {state.tosafotDone.length} נלמדו · {state.tosafotStarred?.length ?? 0} בכוכב
+        </summary>
+        {!comments.length && <p>פירושים שתסמנו בכוכב או כ״למדתי״ יופיעו כאן.</p>}
+        {comments.map((t) => (
+          <button key={t.id} className="listRow" onClick={() => goTosafot(t.id)}>
+            {state.tosafotStarred?.includes(t.id) && <Star aria-label="מסומן בכוכב" />}
+            <span>
+              <small>דף {pageName(t.stepId)}</small>
+              {t.title}
+            </span>
+            {state.tosafotDone.includes(t.id) && <CircleCheck aria-label="נלמד" />}
+          </button>
+        ))}
+      </details>
+      <details>
+        <summary>סיכומי סוגיה ודף ({topics.length})</summary>
+        {topics.map((s) => (
+          <button key={s.lesson?.steps[0].id ?? s.daf} className="listRow" onClick={() => show(s)}>
+            <span>
+              {s.lesson && <small>{s.caption}</small>}
+              {s.title}
+            </span>
+            <ChevronLeft aria-hidden="true" />
+          </button>
+        ))}
+      </details>
+      {summary && (
+        <Modal title={summary.title} close={() => show(undefined)}>
+          {summary.lesson ? (
+            <LessonSummary lesson={summary.lesson} />
+          ) : (
+            <DafSummary daf={summary.daf} go={go} />
+          )}
+        </Modal>
+      )}
+    </div>
   )
 }
 
 export function Account(props: Props) {
-  const { personal, settings, edit } = props
-  const [deepening, deepen] = useState(false)
+  const { personal, edit } = props
+
   return (
     <>
-      <Sidebar {...props} deepen={() => deepen(true)} />
       <main id="home" className="dashboardHome" tabIndex={-1}>
         <Resume {...props} />
         <div className="dashGrid">
@@ -576,14 +499,12 @@ export function Account(props: Props) {
           <Notes {...props} />
           <ReviewCard {...props} />
         </div>
-        <button className="dashMore" onClick={() => deepen(true)}>
+        <button className="dashMore" onClick={() => props.open('deepen')}>
           <Layers aria-hidden="true" />
           תוספות וסיכומים
           <ChevronLeft aria-hidden="true" />
         </button>
       </main>
-      {deepening && <Deepen {...props} close={() => deepen(false)} />}
-      {personal && settings && <AccountSettings personal={personal} close={() => edit(false)} />}
     </>
   )
 }

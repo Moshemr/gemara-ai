@@ -11,3 +11,290 @@
   margin-bottom: 4px;
   border-radius: 5px;
 }
+
+/* In-page notebook. The writing surface also anchors annotations to the source. */
+.notebookPage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(16px, 2vw, 32px);
+  align-items: start;
+}
+.notebookPage :is(.newNote, .notebookSearch, .notebookTabs) {
+  width: 100%;
+  margin: 0 0 12px;
+}
+.notebookPage .newNote {
+  border-color: var(--navy);
+}
+.notebookPage .notebookSearch {
+  padding-block: 9px;
+  min-height: 46px;
+}
+.notebookPage .notebookTabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px;
+  border-bottom: 1px solid var(--line);
+}
+.notebookTabs button {
+  min-height: 44px;
+  border-bottom: 3px solid transparent;
+  padding: 3px;
+  font-weight: 500;
+}
+.notebookTabs button[aria-pressed='true'] {
+  font-weight: 700;
+  border-bottom-color: var(--gold);
+}
+.notebookPage .notebookFilters {
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.notebookPage .notebookEntry {
+  border-radius: 9px;
+  padding: 8px;
+  align-items: start;
+  gap: 6px;
+}
+.notebookPage .noteItem span {
+  -webkit-line-clamp: 1;
+  font-size: 0.94rem;
+  color: var(--muted);
+}
+.notebookPage .noteItem small {
+  margin-block: 2px;
+}
+.notebookPage .notebookReview {
+  margin-block: 14px 6px;
+  padding: 10px;
+  gap: 6px;
+  border-radius: 10px;
+}
+.notebookPage .notebookList > .textButton,
+.notebookPage .backToNotes {
+  min-height: 44px;
+}
+.notebookPage .notebookDetail .noteEditor,
+.notebookBlank {
+  padding: clamp(12px, 1.8vw, 28px);
+  border-radius: 12px;
+  border: 1px solid #d8bd85;
+  background: white;
+  overflow-wrap: anywhere;
+}
+.notebookPage .notebookDetail .noteEditor {
+  padding-top: 8px;
+}
+.notebookSourceRow,
+.notebookPrivacy,
+.notebookPrivacy small {
+  display: flex;
+  align-items: center;
+}
+.notebookSourceRow {
+  border-bottom: 1px solid var(--line);
+  padding-block: 6px;
+}
+.notebookPage .notebookSourceRow .icon {
+  min-width: 44px;
+  padding: 0;
+}
+.notebookSourceRow .notebookSource {
+  text-align: start;
+  justify-content: flex-start;
+  margin-inline-end: auto;
+  font-size: 0.97rem;
+  gap: 5px;
+}
+.notebookPage .noteEditor .noteTitle input {
+  padding-inline: 0;
+  border: 0;
+  font: 700 clamp(1.65rem, 2.5vw, 2.25rem) var(--serif);
+}
+.notebookPage .noteEditor .noteTitle input:focus-visible {
+  outline: 2px solid var(--gold);
+}
+.notebookPage .noteEditor textarea {
+  display: block;
+  background: repeating-linear-gradient(
+    white 0,
+    white calc(2.1em - 1px),
+    #ccd5de calc(2.1em - 1px),
+    #ccd5de 2.1em
+  );
+  border: none;
+  border-radius: 0;
+  border-block-start: 1px solid var(--gold-500);
+  padding: 0 0 0.1em;
+  font:
+    400 clamp(1.1rem, 1.5vw, 1.4rem)/2.1 'Heebo Variable',
+    Arial,
+    sans-serif;
+  min-height: min(42svh, 560px);
+}
+.notebookPrivacy {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding-top: 16px;
+  gap: 8px;
+}
+.notebookPrivacy small {
+  gap: 6px;
+}
+.notebookPrivacy .lucide {
+  width: 18px;
+}
+.notebookBlank {
+  display: grid;
+  text-align: center;
+  justify-items: center;
+  gap: 14px;
+  padding-block: 52px;
+}
+.notebookBlank > .lucide {
+  width: 52px;
+  height: 52px;
+  color: var(--gold);
+}
+.notebookPage .noteEditor label {
+  overflow-wrap: anywhere;
+}
+.notebookPage :is(.newNote, .notebookSearch) .lucide {
+  color: var(--gold);
+}
+@media (min-width: 791px) {
+  .notebookPage {
+    grid-template-columns: minmax(242px, 32%) minmax(0, 1fr);
+  }
+  .notebookPage .notebookEntry[data-selected='true'] {
+    background: #fff5df;
+    box-shadow: inset 0 0 0 1px var(--gold-500);
+  }
+  .notebookPage .backToNotes {
+    display: none;
+  }
+}
+@media (min-width: 791px) and (min-height: 825px) {
+  .notebookDetail:not(:has([aria-expanded='true'])) {
+    position: sticky;
+    top: 76px;
+  }
+}
+@media (max-width: 790px) {
+  .sitePage:has(.notebookPage[data-editing='true']) .backPage,
+  .notebookPage[data-editing='true'] .notebookList,
+  .notebookPage[data-editing='false'] .notebookDetail {
+    display: none;
+  }
+}
+@media (max-width: 360px), (min-width: 791px) and (max-width: 930px) {
+  .notebookSourceRow .notebookSource,
+  .notebookTabs button {
+    font-size: 0.88rem;
+  }
+  .notebookSource .lucide:last-child {
+    display: none;
+  }
+}
+
+/* Tools also use this stylesheet in the portable, single-file build. */
+.toolsPage {
+  max-width: 760px;
+  margin-inline: auto;
+}
+.toolsPage[data-section='tools'] {
+  max-width: none;
+  display: grid;
+  align-items: start;
+  gap: 28px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.toolsPage section h2 {
+  min-height: 46px;
+  margin: 0 0 10px;
+}
+.toolsPage .backup h2 button {
+  flex: none;
+  justify-content: flex-start;
+  padding: 2px 0;
+  min-height: 44px;
+  font-size: inherit;
+  font-family: inherit;
+}
+.toolsPage .backup {
+  border: none;
+  padding: 0;
+}
+.toolsPage .toolRows {
+  margin-block: 10px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.toolsPage .toolRows button {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 60px;
+  text-align: start;
+  padding: 12px;
+  font-size: 1.05rem;
+  gap: 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.toolsPage .toolRows button + button {
+  border-top: 1px solid var(--line);
+}
+.toolsPage .toolRows button:first-of-type {
+  border-start-start-radius: 12px;
+  border-start-end-radius: 12px;
+}
+.toolsPage .toolRows button:last-of-type {
+  border-end-start-radius: 12px;
+  border-end-end-radius: 12px;
+}
+.toolRows .lucide:first-child,
+.toolsPage .backupWarning .lucide,
+.toolsPage .backup h2 .lucide {
+  color: var(--gold);
+}
+.toolsPage .backupWarning {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.toolRows .lucide:last-child {
+  margin-inline-start: auto;
+}
+.toolsPage .resetProgress .actions button {
+  white-space: normal;
+}
+.toolsPage .textButton {
+  min-height: 44px;
+}
+.toolsPage .printStage {
+  margin-block: 8px;
+}
+.toolsPage .printSelection {
+  max-height: none;
+}
+.toolsPage .selectionList {
+  max-height: clamp(155px, calc(100svh - 530px), 540px);
+}
+.toolsPage .selectionFooter {
+  grid-template-columns: minmax(0, auto) minmax(0, 1.2fr);
+}
+.toolsPage .selectionFooter button {
+  white-space: normal;
+}
+@media (min-width: 1024px) {
+  .toolsPage[data-section='tools'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (hover: hover) {
+  .toolRows button:not(:disabled):hover {
+    background-color: #fffbf1;
+  }
+}

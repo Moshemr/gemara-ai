@@ -133,7 +133,7 @@ async function check(width) {
 
   await btn('חיפוש בדפים').click()
   await page.getByRole('searchbox').fill('תוספות')
-  const results = page.locator('dialog .tosafotResult')
+  const results = page.locator('main.sitePage .tosafotResult')
   assert.deepEqual(
     await results.locator('b').allTextContents(),
     tosafot.map((item) => item.title),

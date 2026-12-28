@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import {
   ArrowRight,
@@ -33,9 +33,15 @@ import { enter, restore, useRoom, forget } from './connection.ts'
 import type { Room, Send, Person } from './protocol.ts'
 import { Study, PlacePicker } from './Study.tsx'
 import { Recap } from './Recap.tsx'
+import { HostExit } from './HostExit.tsx'
 
 type Props = {
   id: string
+  visible: boolean
+  displayName?: string
+  onActivity: (
+    value: { id: string; count: number; status: string; pending: number; ended: boolean } | null,
+  ) => void
   entry: Entry
   state: Progress
   change: Change
@@ -52,15 +58,20 @@ export function Havruta(props: Props) {
   const [code, setCode] = useState('')
   const [start, choose] = useState(props.entry)
   const [picker, showPicker] = useState(false)
-  const [name, type] = useState('')
+  const [name, type] = useState(() => props.displayName?.slice(0, 28) ?? '')
   const [error, notice] = useState('')
   const [busy, wait] = useState(false)
   const controller = useRef<AbortController | null>(null)
   const invited = !!id || byCode
   const ready = !!name.trim() && !busy && (!byCode || /^\d{8}$/.test(code))
+  useLayoutEffect(() => {
+    if (!props.visible && !session) {
+      controller.current?.abort()
+      wait(false)
+      showPicker(false)
+    }
+  }, [props.visible, session])
   useEffect(() => {
-    window.scrollTo(0, 0)
-    document.title = 'חברותא | ' + brand
     const update = () => {
       setConnected(navigator.onLine)
       notice('')
@@ -78,15 +89,17 @@ export function Havruta(props: Props) {
     if (!ready) return
     wait(true)
     notice('')
-    controller.current = new AbortController()
+    const { signal } = (controller.current = new AbortController())
     try {
-      join(await enter(id, start.id, name.trim(), controller.current.signal, byCode ? code : undefined))
+      join(await enter(id, start.id, name.trim(), signal, byCode ? code : undefined))
     } catch (e) {
+      if (signal.aborted) return
       notice(e instanceof TypeError ? 'אין חיבור לחדר. בדקו את הרשת ונסו שוב.' : (e as Error).message)
       wait(false)
     }
   }
   if (session) return <Meeting {...props} session={session} />
+  if (!props.visible) return null
   if (!connected)
     return (
       <Gateway title="חברותא ללא חיבור" exit={props.exit}>
@@ -104,7 +117,7 @@ export function Havruta(props: Props) {
       </Gateway>
     )
   return (
-    <Gateway title={invited ? 'הצטרפות לחברותא' : 'חברותא חדשה'} exit={props.exit}>
+    <Gateway title={invited ? 'הצטרפות לחברותא' : 'חברותא חדשה'} exit={props.exit} lobby>
       {!id && (
         <div className="hvJoinMode" role="group" aria-label="דרך הכניסה לחברותא">
           {['חדר חדש', 'הצטרפות בקוד'].map((label, i) => (
@@ -125,23 +138,26 @@ export function Havruta(props: Props) {
       {invited ? (
         <p>המנחה יאשר את הכניסה שלכם לחדר.</p>
       ) : (
-        <button
-          id="hv-step"
-          className="hvStart"
-          disabled={busy}
-          aria-haspopup="dialog"
-          onClick={() => showPicker(true)}
-        >
-          <BookOpen />
-          <span>
-            <small>בחירת שלב פתיחה · {pageName(start.ref)}</small>
-            <strong>{start.lesson.title}</strong>
-            <small>
-              שלב {start.index + 1} · {start.title}
-            </small>
-          </span>
-          <ChevronLeft />
-        </button>
+        <div className="hvStartField">
+          <span>שלב הפתיחה</span>
+          <button
+            id="hv-step"
+            className="hvStart"
+            disabled={busy}
+            aria-haspopup="dialog"
+            onClick={() => showPicker(true)}
+          >
+            <BookOpen />
+            <span>
+              <small>מגילה · {pageName(start.ref)}</small>
+              <strong>{start.lesson.title}</strong>
+              <small>
+                שלב {start.index + 1} · {start.title}
+              </small>
+            </span>
+            <ChevronLeft />
+          </button>
+        </div>
       )}
       {picker && (
         <PlacePicker
@@ -187,40 +203,117 @@ export function Havruta(props: Props) {
           <ChevronLeft />
         </button>
       </form>
+      <p className="hvFine hvMobileTitle">
+        <UsersRound />
+        עד 12 לומדים
+      </p>
       <p className="hvFine">
         <ShieldCheck />
-        {invited
-          ? 'השם יוצג לחברי החדר. המחברת והתשובות יישארו פרטיות.'
-          : 'עד 12 לומדים. אחרי יצירת החדר תוכלו להזמין חברים ולאשר את כניסתם.'}
+        {invited ? 'השם יוצג לחברי החדר. המחברת והתשובות יישארו פרטיות.' : 'הכניסה לחדר באישור המנחה'}
       </p>
     </Gateway>
   )
 }
+function LobbyGuide() {
+  return (
+    <aside className="hvGuide" aria-label="איך לומדים בחברותא">
+      <svg
+        viewBox="0 0 320 174"
+        fill="none"
+        stroke="currentColor"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        aria-hidden="true"
+      >
+        {[-56, -28, 0, 28, 56].map((angle) => (
+          <path
+            key={angle}
+            d="M160 16V38"
+            stroke="#bb8023"
+            strokeWidth="2"
+            transform={`rotate(${angle} 160 74)`}
+          />
+        ))}
+        {[false, true].map((flip) => (
+          <g key={String(flip)} transform={flip ? 'translate(320) scale(-1 1)' : undefined}>
+            <path d="M7 143H58M28 148H97M73 154H158M117 160H160" stroke="#bf8c3e" />
+            <path d="M8 78L116 51L159 125L64 151L39 147Z" fill="#142f49" strokeWidth="2" />
+            <path d="M12 72L127 60L157 121L58 147L43 143Z" fill="#efcb85" />
+            <path d="M18 83L47 140L57 143L150 119" />
+            <path
+              d="M56 138Q33 104 16 64Q64 59 85 81Q98 59 130 53L155 114Q126 117 107 136Q90 125 56 138Z"
+              fill="var(--paper)"
+              strokeWidth="1.6"
+            />
+            <path d="M85 81L107 136M79 84L99 127" stroke="#bc852f" />
+            {Array.from({ length: 11 }, (_, i) => (
+              <g key={i} transform={`translate(${i * 2.1} ${i * 5.1})`}>
+                <path d="M28 73Q53 70 74 81M95 81Q107 69 125 65" strokeWidth=".9" />
+                <path d="M41 74Q52 74 73 83M96 83Q106 75 119 70" strokeWidth=".5" />
+              </g>
+            ))}
+          </g>
+        ))}
+      </svg>
+      <p>
+        <UsersRound />
+        עד 12 לומדים
+      </p>
+      <p>
+        <Link2 />
+        הזמנה בקישור או בקוד
+      </p>
+      <p>
+        <LockKeyhole />
+        המחברת נשארת פרטית
+      </p>
+    </aside>
+  )
+}
+
 function Gateway({
   title,
   exit,
+  lobby = false,
   children,
 }: {
   title: string
   exit: () => void
+  lobby?: boolean
   children: React.ReactNode
 }) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  useLayoutEffect(() => {
+    document.title = title + ' | ' + brand
+  }, [title])
+  useLayoutEffect(() => {
+    heading.current?.focus({ preventScroll: true })
+  }, [])
   return (
     <>
-      <main className="hvGateway">
-        <div className="hvIdentity">
-          <img src="/learn/book.svg" alt="" />
-          {brand}
+      <main className="hvGateway" tabIndex={-1}>
+        <h1 ref={heading} tabIndex={-1}>
+          <UsersRound aria-hidden="true" />
+          {lobby ? (
+            <>
+              <span className="hvDesktopTitle">חברותא</span>
+              <span className="hvMobileTitle">{title}</span>
+            </>
+          ) : (
+            title
+          )}
+        </h1>
+        <div className="hvColumns">
+          <section className="hvForm">
+            {lobby && <h2>{title}</h2>}
+            {children}
+            <button className="textButton hvBack" onClick={exit}>
+              <ArrowRight />
+              חזרה ללימוד האישי
+            </button>
+          </section>
+          {lobby && <LobbyGuide />}
         </div>
-        <section className="card hvForm">
-          <UsersRound className="hvSeal" />
-          <h1>{title}</h1>
-          {children}
-          <button className="textButton hvBack" onClick={exit}>
-            <ArrowRight />
-            חזרה ללימוד האישי
-          </button>
-        </section>
         <p className="hvPrivacy">
           בחדר יוצג השם שתבחרו. פרטי המפגש נשמרים בשרת למשך שש שעות לכל היותר.{' '}
           <a href={origin + '/privacy/#rooms'} target="_blank" rel="noreferrer">
@@ -233,35 +326,77 @@ function Gateway({
   )
 }
 
-type Panel = 'invite' | 'manage' | 'exit' | 'end' | null
+type Panel = 'invite' | 'manage' | 'exit' | 'handover' | 'end' | null
 
-function Meeting({ session, exit, compact, state, change }: Props & { session: Session }) {
-  const { room, status, message, send, attended } = useRoom(session)
+function Meeting({
+  session,
+  exit,
+  compact,
+  state,
+  change,
+  visible,
+  onActivity,
+}: Props & { session: Session }) {
   const [panel, show] = useState<Panel>(null)
+  const showingStudy = visible && panel !== 'handover'
+  const { room, status, message, send, attended } = useRoom(session, showingStudy)
   const [missed, setMissed] = useState<string[]>([])
   const first = useRef(true)
   const online = status === 'online'
   const host = room && room.host === room.me
   const ended = room?.ended
+  const closed = status === 'closed'
+  const present = room?.members.filter((m) => m.online).length ?? 0
+  const pendingCount = room?.pending.length ?? 0
+  const label = closed
+    ? 'החיבור הסתיים'
+    : ended
+      ? 'סיכום המפגש'
+      : online
+        ? 'חברותא פעילה'
+        : status === 'waiting'
+          ? 'ממתינים לאישור'
+          : 'מתחברים לחברותא'
+  useLayoutEffect(() => {
+    onActivity({
+      id: session.room,
+      count: present,
+      status: label,
+      pending: pendingCount,
+      ended: closed || !!ended,
+    })
+  }, [session.room, present, label, pendingCount, closed, ended, onActivity])
+  useLayoutEffect(() => () => onActivity(null), [onActivity])
+
+  const content = useRef<HTMLElement>(null)
+  const joined = !!room && !closed
+  useLayoutEffect(() => {
+    if (!joined || !showingStudy) return
+    document.title = (ended ? 'סיכום המפגש' : 'חברותא') + ' | ' + brand
+    content.current?.focus({ preventScroll: true })
+    if (ended) window.scrollTo(0, 0)
+  }, [joined, showingStudy, ended])
   useEffect(() => {
     if (!room) return
-    if (first.current && host && !ended && room.members.length === 1) show('invite')
+    if (visible && first.current && host && !ended && room.members.length === 1) show('invite')
     if (first.current && !host && !ended) {
       const seen = new Set([...session.attended, room.cursor.step, room.cursor.tosafot])
       setMissed([...room.steps, ...room.tosafot].filter((id) => !seen.has(id)))
     }
     first.current = false
-  }, [room, host, ended, session])
-  useEffect(() => {
-    if (ended || !host) show(null)
-    if (ended) window.scrollTo(0, 0)
-  }, [ended, host])
+  }, [room, host, ended, session, visible])
+  useLayoutEffect(() => {
+    if (ended || !visible || closed) show(null)
+    else if (panel === 'exit' && host) show('handover')
+    else if (!host && (panel === 'invite' || panel === 'end')) show(null)
+  }, [ended, host, panel, visible, closed])
   function leave() {
     if (status !== 'closed') send({ type: 'leave' })
     forget(session.room)
     exit()
   }
-  if (status === 'closed')
+  if (!visible && (!room || closed)) return null
+  if (closed)
     return (
       <Gateway title="החיבור לחדר הסתיים" exit={exit}>
         <p role="alert">{message}</p>
@@ -287,7 +422,6 @@ function Meeting({ session, exit, compact, state, change }: Props & { session: S
       </Gateway>
     )
   const leader = room.members.find((m) => m.id === room.host)
-  const present = room.members.filter((m) => m.online).length
   const pending = room.pending[0]
   const request = host && pending && online && (
     <Request person={pending} send={send} total={room.pending.length} />
@@ -295,152 +429,168 @@ function Meeting({ session, exit, compact, state, change }: Props & { session: S
   const close = () => show(null)
   const invite = location.origin + studyPath + '#havruta=' + session.room
   return (
-    <div className={'app hvApp size' + state.size} data-mode="guided">
-      <header>
-        <div className="wrap hvHeader">
-          <div className="hvIdentity">
-            <img alt="" src="/learn/book.svg" />
-            <div>
-              חברותא
-              <small>
-                {ended ? 'סיכום המפגש' : host ? 'בהנחייתי' : 'בהנחיית ' + (leader?.name ?? '')}
-              </small>
+    <>
+      {visible && panel === 'handover' && !ended && (
+        <HostExit
+          room={room}
+          send={send}
+          online={online}
+          message={message}
+          leave={leave}
+          close={close}
+          end={() => show('end')}
+        />
+      )}
+      <div className={'app hvApp size' + state.size} data-mode="guided" hidden={!showingStudy}>
+        <header>
+          <div className="wrap hvHeader">
+            <div className="hvIdentity">
+              <img alt="" src="/learn/book.svg" />
+              <div>
+                חברותא
+                <small>
+                  {ended ? 'סיכום המפגש' : host ? 'בהנחייתי' : 'בהנחיית ' + (leader?.name ?? '')}
+                </small>
+              </div>
             </div>
+            {!ended && (
+              <>
+                <button aria-label="משתתפים וניהול החדר" onClick={() => show('manage')}>
+                  <UsersRound />
+                  {present}
+                  <span> בחדר</span>
+                  {room.locked && <LockKeyhole />}
+                </button>
+                {host && (
+                  <button
+                    className="hvInvitation"
+                    onClick={() => show('invite')}
+                    aria-label="הזמנת חברים"
+                  >
+                    <Share2 />
+                    <span>הזמנה</span>
+                  </button>
+                )}
+                {host && (
+                  <button onClick={() => show('end')} aria-label="סיום השיעור">
+                    סיום
+                  </button>
+                )}
+              </>
+            )}
+            <button
+              className="hvExit"
+              onClick={() => (ended ? leave() : show(host ? 'handover' : 'exit'))}
+              aria-label="יציאה מהחדר"
+            >
+              <LogOut />
+            </button>
           </div>
-          {!ended && (
+        </header>
+        <main className="wrap" ref={content} tabIndex={-1}>
+          {!online && (
+            <div className="hvWarning" role="status">
+              <WifiOff />
+              החיבור נותק. מנסים להתחבר מחדש…
+            </div>
+          )}
+          {online && !ended && !leader?.online && (
+            <p className="hvWarning" role="status">
+              המנחה התנתק. אם לא יחזור תוך 10 שניות, ההנחיה תעבור למחליף.
+            </p>
+          )}
+          {message && (
+            <p className="hvWarning" role="alert">
+              {message}
+            </p>
+          )}
+          {ended ? (
+            <Recap room={room} change={change} state={state} leave={leave} attended={attended} />
+          ) : (
             <>
-              <button aria-label="משתתפים וניהול החדר" onClick={() => show('manage')}>
-                <UsersRound />
-                {present}
-                <span> בחדר</span>
-                {room.locked && <LockKeyhole />}
-              </button>
-              {host && (
-                <button className="hvInvitation" onClick={() => show('invite')} aria-label="הזמנת חברים">
-                  <Share2 />
-                  <span>הזמנה</span>
-                </button>
+              {!panel && request}
+              {missed.length > 0 && (
+                <details className="hvMissed">
+                  <summary>מה למדנו עד שהצטרפתם? ({missed.length})</summary>
+                  <ul>
+                    {steps
+                      .filter((s) => missed.includes(s.id))
+                      .map((s) => (
+                        <li key={s.id}>
+                          <b>
+                            מגילה {pageName(s.ref)} · {s.title}
+                          </b>
+                          <p>{s.explanation}</p>
+                        </li>
+                      ))}
+                    {tosafot
+                      .filter((t) => missed.includes(t.id))
+                      .map((t) => (
+                        <li key={t.id}>
+                          <b>תוספות · {t.title}</b>
+                          <p>{t.summary}</p>
+                        </li>
+                      ))}
+                  </ul>
+                </details>
               )}
-              {host && (
-                <button onClick={() => show('end')} aria-label="סיום השיעור">
-                  סיום
-                </button>
-              )}
+              <Study
+                room={room}
+                visible={showingStudy}
+                send={send}
+                compact={compact}
+                online={online}
+                state={state}
+                finish={() => show('end')}
+              />
             </>
           )}
-          <button
-            className="hvExit"
-            onClick={() => (ended ? leave() : show('exit'))}
-            aria-label="יציאה מהחדר"
-          >
-            <LogOut />
-          </button>
-        </div>
-      </header>
-      <main className="wrap">
-        {!online && (
-          <div className="hvWarning" role="status">
-            <WifiOff />
-            החיבור נותק. מנסים להתחבר מחדש…
-          </div>
+        </main>
+        <StudyFooter passage={steps.find((s) => s.id === room.cursor.step)?.ref} />
+        {visible && panel === 'invite' && host && !ended && (
+          <Modal title="הזמנת חברים" close={close}>
+            <Invite url={invite} locked={room.locked} code={room.code} close={close}>
+              {request}
+            </Invite>
+          </Modal>
         )}
-        {online && !ended && !leader?.online && (
-          <p className="hvWarning" role="status">
-            המנחה התנתק. אם לא יחזור תוך 10 שניות, ההנחיה תעבור למחליף.
-          </p>
+        {visible && panel === 'manage' && !ended && (
+          <Modal title="משתתפים בחדר" close={close}>
+            <People room={room} online={online} send={send} show={show} />
+          </Modal>
         )}
-        {message && (
-          <p className="hvWarning" role="alert">
-            {message}
-          </p>
-        )}
-        {ended ? (
-          <Recap room={room} change={change} state={state} leave={leave} attended={attended} />
-        ) : (
-          <>
-            {!panel && request}
-            {missed.length > 0 && (
-              <details className="hvMissed">
-                <summary>מה למדנו עד שהצטרפתם? ({missed.length})</summary>
-                <ul>
-                  {steps
-                    .filter((s) => missed.includes(s.id))
-                    .map((s) => (
-                      <li key={s.id}>
-                        <b>
-                          מגילה {pageName(s.ref)} · {s.title}
-                        </b>
-                        <p>{s.explanation}</p>
-                      </li>
-                    ))}
-                  {tosafot
-                    .filter((t) => missed.includes(t.id))
-                    .map((t) => (
-                      <li key={t.id}>
-                        <b>תוספות · {t.title}</b>
-                        <p>{t.summary}</p>
-                      </li>
-                    ))}
-                </ul>
-              </details>
-            )}
-            <Study
-              room={room}
-              send={send}
-              compact={compact}
-              online={online}
-              state={state}
-              finish={() => show('end')}
-            />
-          </>
-        )}
-      </main>
-      <StudyFooter passage={steps.find((s) => s.id === room.cursor.step)?.ref} />
-      {panel === 'invite' && host && !ended && (
-        <Modal title="הזמנת חברים" close={close}>
-          <Invite url={invite} locked={room.locked} code={room.code} close={close}>
-            {request}
-          </Invite>
-        </Modal>
-      )}
-      {panel === 'manage' && !ended && (
-        <Modal title="משתתפים בחדר" close={close}>
-          <People room={room} online={online} send={send} show={show} />
-        </Modal>
-      )}
-      {(panel === 'exit' || (panel === 'end' && host)) && !ended && (
-        <Modal title={panel === 'end' ? 'סיום השיעור' : 'יציאה מהחדר'} close={close}>
-          <p>
-            {panel === 'end'
-              ? 'הלימוד יסתיים לכולם. הסיכום, שמירת ההתקדמות והורדת ה־PDF יהיו זמינים עד 15 דקות.'
-              : host
-                ? 'ההנחיה תעבור למחליף או למשתתף המחובר הוותיק ביותר. אם אין משתתפים נוספים החדר ייסגר.'
+        {visible && ((panel === 'exit' && !host) || (panel === 'end' && host)) && !ended && (
+          <Modal title={panel === 'end' ? 'סיום השיעור' : 'יציאה מהחדר'} close={close}>
+            <p>
+              {panel === 'end'
+                ? 'הלימוד יסתיים לכולם. הסיכום, שמירת ההתקדמות והורדת ה־PDF יהיו זמינים עד 15 דקות.'
                 : 'לחזרה לחדר תצטרכו לבקש אישור מחדש. מקום הלימוד האישי שלכם נשמר.'}
-          </p>
-          <div className="actions hvConfirm">
-            <button className="secondary" onClick={close}>
-              ביטול
-            </button>
-            {panel === 'end' ? (
-              <button
-                disabled={!online}
-                className="primary"
-                onClick={() => {
-                  send({ type: 'end' })
-                  close()
-                }}
-              >
-                סיום והצגת סיכום
+            </p>
+            <div className="actions hvConfirm">
+              <button className="secondary" onClick={close}>
+                ביטול
               </button>
-            ) : (
-              <button className="primary" onClick={leave}>
-                יציאה
-              </button>
-            )}
-          </div>
-        </Modal>
-      )}
-    </div>
+              {panel === 'end' ? (
+                <button
+                  disabled={!online}
+                  className="primary"
+                  onClick={() => {
+                    send({ type: 'end' })
+                    close()
+                  }}
+                >
+                  סיום והצגת סיכום
+                </button>
+              ) : (
+                <button className="primary" onClick={leave}>
+                  יציאה
+                </button>
+              )}
+            </div>
+          </Modal>
+        )}
+      </div>
+    </>
   )
 }
 

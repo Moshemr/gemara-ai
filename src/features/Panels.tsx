@@ -4,7 +4,9 @@ import { ShareButton } from './Share.tsx'
 import { type Scope } from '../utils/sharing.ts'
 import { NoteEditor } from './NoteEditor.tsx'
 import { Notebook } from './Notebook.tsx'
-import { Backup } from './Backup.tsx'
+import { Tools } from './Tools.tsx'
+import { isPage, type Panel } from '../navigation.ts'
+export type { Panel } from '../navigation.ts'
 import { Review } from './Review.tsx'
 import { UnclearPrint } from './Print.tsx'
 import { label } from '../utils/labels.ts'
@@ -39,22 +41,11 @@ import { DafMarking, Timeline, usePanelTarget, followPanel } from './Helpers.tsx
 import { Concepts } from './Concepts.tsx'
 
 const headings = {
-  map: 'מפת המסכת',
-  notes: 'המחברת שלי',
-  backup: 'גיבוי ושחזור',
-  review: 'חזרה על הלימוד',
-  unclear: 'חזרה על הלימוד',
   note: 'הערה אישית',
   full: 'הסוגיה המלאה',
-  settings: 'הגדרות תצוגה',
-  search: 'חיפוש בדפים ד׳–ה׳',
-  sources: 'מקורות וקרדיטים',
   finish: 'סיום הדף',
   page: 'בחירת עמוד',
-  concepts: 'מושגי יסוד',
-  timeline: 'ציר הזמן',
 }
-export type Panel = keyof typeof headings
 type Props = {
   panel: Panel
   share: (scope: Scope, target?: Entry) => void
@@ -229,8 +220,8 @@ function Find({ go, goTosafot }: Pick<Props, 'go' | 'goTosafot'>) {
             <button
               key={item.title}
               className="listRow summaryResult"
-              onClick={(e) => {
-                e.currentTarget.closest('dialog')?.scrollTo(0, 0)
+              onClick={() => {
+                window.scrollTo(0, 0)
                 select(item)
               }}
             >
@@ -306,17 +297,15 @@ export function Panels({
   if (panel === 'review' || panel === 'unclear')
     return (
       <>
-        <Modal title={headings.review} close={close}>
-          <Review
-            initialUnclear={panel === 'unclear'}
-            currentSteps={currentSteps}
-            state={state}
-            go={go}
-            goTosafot={goTosafot}
-            change={change}
-            printList={() => setPrintingList(true)}
-          />
-        </Modal>
+        <Review
+          initialUnclear={panel === 'unclear'}
+          currentSteps={currentSteps}
+          state={state}
+          go={go}
+          goTosafot={goTosafot}
+          change={change}
+          printList={() => setPrintingList(true)}
+        />
         {printingList && (
           <UnclearPrint
             unclear={state.unclear}
@@ -326,16 +315,17 @@ export function Panels({
         )}
       </>
     )
-  return (
-    <Modal
-      key={panel}
-      title={panel === 'finish' ? 'סיום ' + dafTitle : headings[panel]}
-      close={close}
-      wide={panel === 'full'}
-    >
+  if (panel === 'tools' || panel === 'backup' || panel === 'print')
+    return <Tools state={state} entry={entry} change={change} section={panel} open={open} />
+  const body = (
+    <>
       {panel === 'map' && (
         <>
           <TractateProgress state={state} />
+          <p className="availableRange">
+            הספירה כוללת סימון ידני · זמינים באתר כעת דפים {dafNumber(Number(folios[0]))}–
+            {dafNumber(Number(folios.at(-1)))}
+          </p>
           <div className="studyTotals">
             <span>
               גמרא{' '}
@@ -476,7 +466,7 @@ export function Panels({
           <LessonSummary lesson={entry.lesson} />
         </>
       )}
-      {panel === 'backup' && <Backup state={state} change={change} />}
+
       {panel === 'notes' && (
         <Notebook
           error={error}
@@ -484,7 +474,7 @@ export function Panels({
           state={state}
           go={go}
           change={change}
-          write={() => open('note')}
+          entry={entry}
           review={() => open('unclear')}
         />
       )}
@@ -595,6 +585,17 @@ export function Panels({
           <DafSummary daf={daf} go={go} />
         </>
       )}
+    </>
+  )
+  if (isPage(panel)) return body
+  return (
+    <Modal
+      key={panel}
+      title={panel === 'finish' ? 'סיום ' + dafTitle : headings[panel]}
+      close={close}
+      wide={panel === 'full'}
+    >
+      {body}
     </Modal>
   )
 }

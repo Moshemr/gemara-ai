@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Download, RotateCcw, Upload } from 'lucide-react'
+import { ChevronLeft, Download, Layers, LockKeyhole, RotateCcw, Upload } from 'lucide-react'
 import { exportProgress, parseBackup, mergeBackup } from '../utils/backup.ts'
 import type { Progress, Change } from '../utils/state.ts'
 import { steps } from '../data/megillah/lessons.ts'
@@ -8,7 +8,7 @@ import { brand } from '../brand.ts'
 
 const count = (n: number, singular: string, plural: string) => (n === 1 ? singular : n + ' ' + plural)
 
-export function Backup({ state, change }: { state: Progress; change: Change }) {
+export function Backup({ state, change, more }: { state: Progress; change: Change; more?: () => void }) {
   const input = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState<Progress | null>(null)
   const [message, notify] = useState('')
@@ -46,7 +46,7 @@ export function Backup({ state, change }: { state: Progress; change: Change }) {
       return
     }
     setPending(null)
-    notify('הייבוא הושלם. אפשר לסגור את המחברת ולהמשיך מהמקום שנשמר בגיבוי.')
+    notify('הייבוא הושלם. אפשר להמשיך מהמקום שנשמר בגיבוי.')
   }
   function finishReset(apply: boolean) {
     confirm(false)
@@ -59,25 +59,30 @@ export function Backup({ state, change }: { state: Progress; change: Change }) {
     )
   }
   return (
-    <section className="backup" aria-label="גיבוי והעברה">
-      <h3>גיבוי והעברה</h3>
-      <p className="muted">
-        {change.account ? 'הייבוא ימוזג עם המחברת בחשבון.' : 'המחברת נשמרת בדפדפן הזה בלבד.'} אפשר לשמור
-        עותק ולעבור איתו למכשיר אחר. הקובץ קריא וכולל את ההתקדמות, הסימונים וההערות האישיות בגמרא
-        ובתוספות.
-      </p>
-      <div className="actions">
-        <button className="secondary" onClick={download}>
+    <section className="backup" aria-label="גיבוי ושחזור">
+      {more ? (
+        <h2>
+          <button onClick={more}>
+            <Layers aria-hidden="true" /> גיבוי ושחזור <ChevronLeft aria-hidden="true" />
+          </button>
+        </h2>
+      ) : (
+        <p className="muted">
+          {change.account ? 'הייבוא ימוזג עם המחברת בחשבון.' : 'המחברת נשמרת בדפדפן הזה בלבד.'} אפשר
+          לשמור עותק ולעבור איתו למכשיר אחר. הקובץ קריא וכולל את ההתקדמות, הסימונים וההערות האישיות בגמרא
+          ובתוספות.
+        </p>
+      )}
+      <div className="toolRows">
+        <button onClick={download}>
           <Download />
           ייצוא גיבוי
+          <ChevronLeft aria-hidden="true" />
         </button>
-        <button
-          className="secondary"
-          disabled={busy || confirming}
-          onClick={() => input.current?.click()}
-        >
+        <button disabled={busy || confirming} onClick={() => input.current?.click()}>
           <Upload />
           ייבוא גיבוי
+          <ChevronLeft aria-hidden="true" />
         </button>
         <input
           hidden
@@ -91,6 +96,12 @@ export function Backup({ state, change }: { state: Progress; change: Change }) {
           }}
         />
       </div>
+      {more && (
+        <p className="muted backupWarning">
+          <LockKeyhole aria-hidden="true" />
+          קובץ הגיבוי מכיל מידע אישי.
+        </p>
+      )}
       {pending && merge && (
         <div className="importSummary">
           <strong>אחרי המיזוג</strong>

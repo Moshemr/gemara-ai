@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom'
 import { brand, dedication, slogan } from '../brand.ts'
+import { pageHash } from '../navigation.ts'
 import { followPanel } from './Helpers.tsx'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -8,6 +9,8 @@ import {
   BookOpenText,
   ChevronLeft,
   Languages,
+  Link2,
+  ChevronDown,
   Printer,
   Scale,
   ScrollText,
@@ -93,6 +96,7 @@ export function Concepts({
 }: Props) {
   const [scope, setScope] = useState(central ? 4 : 0)
   const [print, preview] = useState(false)
+  const [kind, setKind] = useState('הכול')
   const [query, search] = useState('')
   const [local, choose] = useState(() => initial && (topicFor(entry, initial)?.name ?? initial))
   const selected = central ? initial : local
@@ -106,6 +110,12 @@ export function Concepts({
     const box = book.current
     if (!box) return
     if (selected) {
+      if (central) {
+        const selectedRow = box.querySelector<HTMLButtonElement>('[aria-expanded="true"]')
+        selectedRow?.focus({ preventScroll: true })
+        selectedRow?.scrollIntoView({ block: 'nearest' })
+        return
+      }
       const dialog = box.closest('dialog')
       if (dialog) dialog.scrollTop = 0
       box.closest('.modalBody')?.scrollTo(0, 0)
@@ -158,7 +168,7 @@ export function Concepts({
   const visible: Topic[] = []
   const samples = new Map<string, Occurrence>()
   for (const occurrences of index.values()) {
-    const sample = occurrences.find(filter)
+    const sample = occurrences.find((o) => filter(o) && (kind === 'הכול' || o.topic.category === kind))
     if (sample && normalize(sample.topic.name + ' ' + sample.topic.definition).includes(key)) {
       visible.push(sample.topic)
       samples.set(sample.topic.name, sample)
@@ -166,12 +176,101 @@ export function Concepts({
   }
   visible.sort((a, b) => a.name.localeCompare(b.name, 'he'))
 
-  return (
-    <Modal sheet={!central} title={central ? 'מושגי יסוד' : 'מושגי הדף'} close={close}>
-      <div className="conceptBook" ref={book}>
+  if (central) {
+    const name = selected && samples.has(selected) ? selected : visible[0]?.name
+    const item = (target: string) => {
+      const matches = index.get(target)?.filter(filter)
+      return matches?.length ? (
+        <TopicCard
+          key={target}
+          occurrences={matches}
+          current={entry.id}
+          onJump={jump}
+          back={() => select('')}
+          onTimeline={onTimeline}
+          central
+        />
+      ) : null
+    }
+    return (
+      <div className="conceptBook glossary" ref={book}>
         {print ? (
           <ConceptPrint entry={entry} index={index} visible={samples} back={() => preview(false)} />
-        ) : active?.length ? (
+        ) : (
+          <>
+            <div className="glossaryHead">
+              <label className="conceptSearch">
+                <Search aria-hidden="true" />
+                <input
+                  type="search"
+                  aria-label="חיפוש במושגים"
+                  placeholder="חיפוש מושג או חכם"
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                />
+              </label>
+              <select
+                aria-label="טווח המושגים"
+                value={scope}
+                onChange={(e) => setScope(Number(e.target.value))}
+              >
+                {[4, 2, 1, 3].map((i) => (
+                  <option key={i} value={i}>
+                    {scopes[i]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="conceptScope" role="group" aria-label="סוג המושג">
+              {['הכול', 'מושגים', 'חכמים', 'ביטויים'].map((k) => (
+                <button key={k} aria-pressed={k === kind} onClick={() => setKind(k)}>
+                  {k}
+                </button>
+              ))}
+            </div>
+            <div className="conceptTools">
+              <small role="status">{visible.length} תוצאות</small>
+              <button className="textButton" onClick={() => preview(true)}>
+                <Printer aria-hidden="true" />
+                הדפסת מושגים
+              </button>
+            </div>
+            {visible.length ? (
+              <div className="glossaryContent">
+                <div className="glossaryList">
+                  {visible.map((t) => (
+                    <div key={t.name}>
+                      <button
+                        className="conceptRow"
+                        aria-expanded={selected === t.name}
+                        data-current={name === t.name}
+                        onClick={() => select(selected === t.name ? '' : t.name)}
+                      >
+                        <span>{t.name}</span>
+                        {selected === t.name ? <ChevronDown /> : <ChevronLeft />}
+                      </button>
+                      {selected === t.name && <div className="glossaryInline">{item(t.name)}</div>}
+                    </div>
+                  ))}
+                </div>
+                {name && <div className="glossaryDetail">{item(name)}</div>}
+              </div>
+            ) : (
+              <p className="empty">
+                {scope === 3 && !done.length
+                  ? 'אחרי סימון שלב כנלמד יופיעו כאן המושגים שלו.'
+                  : 'לא נמצאו מושגים מתאימים.'}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    )
+  }
+  return (
+    <Modal sheet title="מושגי הדף" close={close}>
+      <div className="conceptBook" ref={book}>
+        {active?.length ? (
           <TopicCard
             occurrences={active}
             current={entry.id}
@@ -183,7 +282,7 @@ export function Concepts({
         ) : (
           <>
             <div className="conceptScope" role="group" aria-label="טווח המושגים">
-              {(central ? [4, 2, 1, 3] : [0, 1, 2, 3]).map((i) => (
+              {[0, 1, 2, 3].map((i) => (
                 <button key={i} aria-pressed={scope === i} onClick={() => setScope(i)}>
                   {scopes[i]}
                 </button>
@@ -199,15 +298,6 @@ export function Concepts({
                 onChange={(e) => search(e.target.value)}
               />
             </label>
-            {central && (
-              <div className="conceptTools">
-                <small role="status">{visible.length} תוצאות</small>
-                <button className="textButton" onClick={() => preview(true)}>
-                  <Printer aria-hidden="true" />
-                  הדפסת מושגים
-                </button>
-              </div>
-            )}
             {groups.map(([group, Icon]) => {
               const matches = visible.filter((t) => category(t) === group)
               return (
@@ -263,13 +353,31 @@ function TopicCard({
 }) {
   const [{ topic, step }, ...others] = occurrences
   const here = current === step.id
+  const [copied, report] = useState('')
+  async function copyLink() {
+    const url = new URL(pageHash('concepts', topic.name), location.href)
+    try {
+      await navigator.clipboard.writeText(url.href)
+      report('הקישור הועתק')
+    } catch {
+      report('לא ניתן להעתיק קישור')
+    }
+  }
   return (
     <section className="conceptCard">
-      <button className="textButton" onClick={back}>
-        <ArrowRight />
-        לרשימת המושגים
-      </button>
+      {central ? (
+        <button className="textButton copyConcept" onClick={copyLink}>
+          <Link2 aria-hidden="true" />
+          <span role="status">{copied || 'העתקת קישור'}</span>
+        </button>
+      ) : (
+        <button className="textButton" onClick={back}>
+          <ArrowRight />
+          לרשימת המושגים
+        </button>
+      )}
       <h3>{topic.name}</h3>
+      {central && <strong className="explanationLabel">ביאור</strong>}
       <p>{topic.definition}</p>
       {topic.period && onTimeline && (
         <button className="textButton" onClick={() => onTimeline(topic.period!)}>
