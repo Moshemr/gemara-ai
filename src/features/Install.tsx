@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { Download, RefreshCw, WifiOff, X } from 'lucide-react'
+import { Download, WifiOff, X } from 'lucide-react'
 import { Modal } from '../components/ui.tsx'
 import { brand } from '../brand.ts'
 import { studyPath } from '../urls.ts'
@@ -33,7 +33,6 @@ let status = {
   dismissed: deferred(),
   online: navigator.onLine,
   ready: null as ServiceWorker | null,
-  waiting: null as ServiceWorker | null,
   prompt: null as Prompt | null,
 }
 const listeners = new Set<() => void>()
@@ -77,6 +76,27 @@ if (!portable) {
   window.addEventListener('offline', () => update({ online: false }))
   if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     const sw = navigator.serviceWorker
+    // Reload only untouched entry pages. A background tab may hold a room,
+    // an unfinished note or changes not yet written to storage.
+    let interacted = false
+    const markActive = () => {
+      interacted = true
+    }
+    for (const event of ['keydown', 'pointerdown', 'touchstart', 'input', 'click'])
+      window.addEventListener(event, markActive, { capture: true, once: true, passive: true })
+    sw.addEventListener('message', (event) => {
+      if (event.data?.type !== 'study-release' || interacted || document.hidden || !navigator.onLine)
+        return
+      const source = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.src
+      if (!source || event.data.entry === new URL(source).pathname) return
+      if (
+        document.querySelector('dialog[open], .roomView, .focusReader, .noteEditor') ||
+        (location.hash && !['#home', '#study', '#personal'].includes(location.hash))
+      )
+        return
+      interacted = true
+      location.reload()
+    })
     function register(scope: string) {
       sw.register(scope + 'sw.js', { updateViaCache: 'none' })
         .catch(() => {
@@ -89,7 +109,7 @@ if (!portable) {
           if (!registration || scope !== studyPath) return
           const check = () => {
             const ready = registration.active?.state === 'activated' ? registration.active : null
-            update({ ready, waiting: ready ? registration.waiting : null })
+            update({ ready })
           }
           const watch = () => {
             for (const worker of [registration.installing, registration.waiting, registration.active])
@@ -98,6 +118,18 @@ if (!portable) {
           }
           watch()
           registration.addEventListener('updatefound', watch)
+          let checked = 0
+          function refreshRelease() {
+            if (!registration?.active || registration.installing || !navigator.onLine || document.hidden)
+              return
+            if (Date.now() - checked < 30000) return
+            checked = Date.now()
+            void registration.update().catch(() => {})
+          }
+          refreshRelease()
+          window.addEventListener('online', refreshRelease)
+          window.addEventListener('pageshow', refreshRelease)
+          document.addEventListener('visibilitychange', refreshRelease)
         })
         .catch(() => {}) // Storage and service workers can both be disabled by the browser.
     }
@@ -161,23 +193,12 @@ export function InstallButton() {
   return portable || installed ? null : <InstallAction menu />
 }
 
-// An ordinary refresh can reopen the same old files if an update is waiting
-// for another tab to close. Activate only on an explicit retry.
 export function reloadStudy() {
-  const waiting = status.waiting
-  if (!waiting || waiting.state !== 'installed') return location.reload()
-  const timer = window.setTimeout(() => location.reload(), 5000)
-  waiting.addEventListener('statechange', () => {
-    if (waiting.state === 'activated') {
-      clearTimeout(timer)
-      location.reload()
-    }
-  })
-  waiting.postMessage('refresh')
+  location.reload()
 }
 
 export function Install({ completed, safe }: { completed: number; safe: boolean }) {
-  const { online, ready, waiting, prompt, installed, dismissed } = useStatus()
+  const { online, ready, prompt, installed, dismissed } = useStatus()
   const study = completed > 0 || !safe
   useEffect(() => {
     if (study && ready && online) ready.postMessage('study')
@@ -193,15 +214,6 @@ export function Install({ completed, safe }: { completed: number; safe: boolean 
       </div>
     )
   if (!safe) return null
-  if (waiting)
-    return (
-      <div className="installNotice" role="status">
-        יש עדכון
-        <button onClick={reloadStudy}>
-          <RefreshCw aria-hidden="true" /> רענון
-        </button>
-      </div>
-    )
   if (!completed || dismissed || installed || (!prompt && !apple)) return null
   return (
     <div className="installNotice installOffer">

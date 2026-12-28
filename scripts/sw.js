@@ -1,47 +1,57 @@
-// Only /learn/ installs and retires bundles. The /s/ companion reads a pointer
-// written on activation so it cannot pick up a waiting or failed installation.
+// Only the /learn/ worker publishes bundles. Shared links read the same offline
+// pointer. An online navigation always checks the site's current HTML first.
 const index = 'gemara-study'
 const activeKey = '/learn/.active'
 const prefix = index + '-'
 const name = bundle && prefix + bundle.version
+const entry = bundle && bundle.shell.find((path) => /^\/learn\/assets\/index-[\w-]+\.js$/.test(path))
 
 async function activeRelease() {
   const marker = await caches.match(activeKey, { cacheName: index })
   return marker?.text()
 }
 
-self.addEventListener('install', (event) => {
-  if (!bundle) return event.waitUntil(self.skipWaiting())
-  // A failed install cannot replace a working release. Leave updates waiting
-  // until the reader chooses refresh or all existing clients are closed.
-  event.waitUntil(
-    caches.open(name).then((cache) =>
-      cache.addAll(
-        bundle.shell.map(
-          (path) =>
-            new Request(path, {
-              // Vite fingerprints each asset. Reuse the response the page just downloaded.
-              cache: path.startsWith('/learn/assets/') ? 'force-cache' : 'reload',
-            }),
-        ),
+async function installRelease() {
+  if (bundle) {
+    const cache = await caches.open(name)
+    // A partial download or a stale HTML response from a different build
+    // must never take over the reader's last complete offline copy.
+    await cache.addAll(
+      bundle.shell.map(
+        (path) =>
+          new Request(path, { cache: path.startsWith('/learn/assets/') ? 'force-cache' : 'reload' }),
       ),
-    ),
-  )
-})
+    )
+    const html = await cache.match('/learn/')
+    if (!entry || !html || !(await html.text()).includes('src="' + entry + '"'))
+      throw new Error('Study HTML and assets belong to different releases')
+  }
+  await self.skipWaiting()
+}
+self.addEventListener('install', (event) => event.waitUntil(installRelease()))
 
 self.addEventListener('activate', (event) => {
   if (!bundle) return event.waitUntil(self.clients.claim())
   event.waitUntil(
     (async () => {
+      const previous = await activeRelease()
       const releases = await caches.open(index)
       await releases.put(activeKey, new Response(name))
-      // A second tab may still need to import its own version of the reader
-      // after an update. A share tab can also remain open across activation.
-      const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-      const old = (await caches.keys()).filter((key) => key.startsWith(prefix) && key !== name)
-      if (tabs.some((tab) => /^\/(learn|s)\//.test(new URL(tab.url).pathname))) old.pop()
-      await Promise.all(old.map((key) => caches.delete(key)))
       await self.clients.claim()
+      const tabs = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(
+        (tab) => /^\/(learn|s)\//.test(new URL(tab.url).pathname),
+      )
+      // Let the app decide if it is safe to refresh. Never navigate a tab
+      // from here: it could contain a partial draft or an active room.
+      for (const tab of tabs) tab.postMessage({ type: 'study-release', entry })
+      const old = (await caches.keys()).filter((key) => key.startsWith(prefix) && key !== name)
+      // Older tabs can still lazy-load their own hashed reader after activation.
+      // A failed staging cache may be newer than the last working release.
+      if (tabs.length) {
+        const keep = previous && previous !== name ? previous : old.at(-1)
+        if (keep && old.includes(keep)) old.splice(old.indexOf(keep), 1)
+      }
+      await Promise.all(old.map((key) => caches.delete(key)))
     })(),
   )
 })
@@ -63,44 +73,66 @@ self.addEventListener('message', (event) => {
     )
 })
 
+async function navigation(req) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 4000)
+  try {
+    const live = await fetch(req, { cache: 'no-store', signal: controller.signal })
+    if (live.status === 404 || live.type === 'opaqueredirect') return live
+    if (live.ok && live.headers.get('content-type')?.includes('text/html')) {
+      const html = await live.clone().text()
+      if (html.includes('src="/learn/assets/index-')) return live
+    }
+    throw new Error('Study page unavailable')
+  } catch (error) {
+    const active = name ?? (await activeRelease())
+    const saved = active && (await caches.match('/learn/', { cacheName: active }))
+    if (saved) return saved
+    throw error
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request
   const url = new URL(req.url)
   if (req.method !== 'GET' || url.origin !== self.location.origin) return
   const path = url.pathname
-  // Only immutable JS URLs may fall back to a previous offline bundle.
+  if (
+    req.mode === 'navigate' &&
+    (path === '/learn/' ||
+      path === '/learn/open/' ||
+      /^\/s\/megillah\/(step|lesson|page|daf)\/[a-z0-9-]+\/?$/.test(path))
+  )
+    return event.respondWith(navigation(req))
+  if (!path.startsWith('/learn/') || url.search) return
+  // Immutable modules from another release may be needed in a running tab.
   if (
     req.destination === 'script' &&
-    !url.search &&
     /^\/learn\/assets\/[\w-]+-[\w-]{8}\.js$/.test(path) &&
     !bundle?.shell.includes(path)
   ) {
     event.respondWith(caches.match(req).then((hit) => hit || fetch(req)))
     return
   }
-  // Shared links keep their location for the router. Crawlers still receive
-  // the generated Open Graph HTML. Never cache API, room or personal requests.
-  const home =
-    req.mode === 'navigate' &&
-    (path === '/learn/' || /^\/s\/megillah\/(step|lesson|page|daf)\/[a-z0-9-]+\/?$/.test(path))
+  // Exclude API requests and personal data even in a shared-link client.
+  if (path === '/learn/' || path === '/learn/account.json') return
   if (
-    !home &&
-    (!path.startsWith('/learn/') ||
-      url.search ||
-      (bundle &&
-        !bundle.shell.includes(path) &&
-        !bundle.pictures.includes(path) &&
-        !bundle.optionalFonts.includes(path)))
+    bundle &&
+    !bundle.shell.includes(path) &&
+    !bundle.pictures.includes(path) &&
+    !bundle.optionalFonts.includes(path)
   )
     return
   event.respondWith(
     (async () => {
       const active = name ?? (await activeRelease())
       if (!active) return fetch(req)
-      const hit = await caches.match(home ? '/learn/' : path, { cacheName: active })
+      const hit = await caches.match(path, { cacheName: active })
       if (hit) return hit
       const res = await fetch(req)
-      if (name && res.ok && !home && !res.redirected) {
+      if (name && res.ok && !res.redirected) {
         const cache = await caches.open(name)
         await cache.put(path, res.clone()).catch(() => {})
       }

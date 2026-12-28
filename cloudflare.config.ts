@@ -21,6 +21,8 @@ export default defineConfig({
         '/pdf/*',
         '/learn',
         '/learn/',
+        '/learn/open/',
+        '/learn/sw.js',
       ],
     },
     exports: { HavrutaRoom: exports.durableObject({ storage: 'sqlite' }) },

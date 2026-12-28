@@ -21,6 +21,13 @@ const home = page.locator('.continueStudy')
 const done = page.locator('.controls .markDone')
 const offer = page.locator('.installOffer')
 const state = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), storageKey)
+async function waitForWorker(check) {
+  for (let i = 0; i < 150; i++) {
+    if (await page.evaluate(check)) return
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+  assert.fail('Timed out waiting for ' + check)
+}
 const prompt = () =>
   page.evaluate(() => {
     const event = new Event('beforeinstallprompt', { cancelable: true })
@@ -68,7 +75,7 @@ try {
   )
   assert(!paths.some((path) => path.includes('-latin-')), 'Full Latin fonts loaded on mobile home')
   assert.equal(paths.filter((path) => path.includes('-numerals-')).length, 2)
-  await page.waitForFunction(
+  await waitForWorker(
     async () => (await navigator.serviceWorker.getRegistration('/s/'))?.active?.state === 'activated',
   )
   const scopes = await page.evaluate(async () => {
@@ -140,7 +147,7 @@ try {
   assert.equal(await offer.count(), 0)
   console.log('Verified invitation after first success and persistent dismissal')
 
-  await page.waitForFunction(async () => !!(await caches.match('/learn/art/city.webp')))
+  await waitForWorker(async () => !!(await caches.match('/learn/art/city.webp')))
   await context.setOffline(true)
   await page.reload()
   await home.waitFor()
@@ -209,27 +216,31 @@ try {
   await otherTab.goto('/learn/')
   await otherTab.locator('.continueStudy').waitFor()
   await otherTab.evaluate(async () => {
-    await caches.open('gemara-study-obsolete')
     const previous = await caches.open('gemara-study-previous')
     await previous.put(
       '/learn/assets/StudyTools-previous.js',
       new Response('export default "previous"', { headers: { 'Content-Type': 'text/javascript' } }),
     )
+    const releases = await caches.open('gemara-study')
+    await releases.put('/learn/.active', new Response('gemara-study-previous'))
+    // An abandoned installation can be newer than the last complete release.
+    await caches.open('gemara-study-obsolete')
   })
-  // Changing the script URL exercises the waiting lifecycle without changing the deployed app.
+  // Change the script URL without changing the app entry. The shared tab
+  // keeps its own controller while the study tab receives the new worker.
   await page.evaluate(async () => {
     await navigator.serviceWorker.register('/learn/sw.js?test-update')
   })
-  await page.waitForFunction(
-    async () => !!(await navigator.serviceWorker.getRegistration('/learn/'))?.waiting,
-  )
+  await otherTab.waitForFunction(() => {
+    const active = navigator.serviceWorker.controller
+    return active?.scriptURL.endsWith('/learn/sw.js?test-update') && active.state === 'activated'
+  })
+  assert.equal(new URL(page.url()).pathname, '/s/megillah/page/5a/')
   assert.equal(await page.getByText('יש עדכון').count(), 0)
   await page.locator('.bottomNav button').first().click()
   await home.waitFor()
   assert.equal(new URL(page.url()).pathname, '/learn/')
-  const refresh = page.getByRole('button', { name: 'רענון', exact: true })
-  await Promise.all([page.waitForEvent('load'), refresh.click()])
-  await home.waitFor()
+  assert.equal(await page.getByRole('button', { name: 'רענון', exact: true }).count(), 0)
   assert.deepEqual(await state(), before)
   assert.deepEqual(errors, [])
   await context.setOffline(true)
@@ -240,7 +251,7 @@ try {
   )
   await otherTab.close()
   await context.setOffline(false)
-  console.log('Verified opt-in refresh, saved progress and offline import from a second tab')
+  console.log('Verified automatic activation, saved progress and offline import from a second tab')
 
   const apple = await browser.newPage({
     baseURL,

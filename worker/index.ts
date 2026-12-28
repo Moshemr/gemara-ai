@@ -112,7 +112,17 @@ export default {
         return Response.redirect(origin + dest + url.search, 301)
       }
       if (path === '/learn') return Response.redirect(url.origin + studyPath + url.search, 308)
-      return env.ASSETS.fetch(request)
+      const asset = await env.ASSETS.fetch(request)
+      if (
+        path === '/learn/sw.js' ||
+        path === '/s/sw.js' ||
+        asset.headers.get('content-type')?.includes('text/html')
+      ) {
+        const response = new Response(asset.body, asset)
+        response.headers.set('Cache-Control', 'no-cache, must-revalidate')
+        return response
+      }
+      return asset
     }
     if (request.headers.get('Origin') !== url.origin) return error(denied, 403)
     const open = path === '/api/rooms'

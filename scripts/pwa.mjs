@@ -103,6 +103,16 @@ export async function buildPwa(dir = 'dist') {
   for (const file of [...shell, ...pictures, ...optionalFonts]) hash.update(file).update(read(file))
   const config = { shell, pictures, optionalFonts, version: hash.digest('hex').slice(0, 20) }
   writeFileSync(dir + base + 'sw.js', 'const bundle = ' + JSON.stringify(config) + '\n' + template)
+  // This entry also works under a legacy cache-first worker, which only
+  // intercepts the old /learn/ path. Restore the regular URL before routing.
+  mkdirSync(dir + base + 'open', { recursive: true })
+  writeFileSync(
+    dir + base + 'open/index.html',
+    html.replace(
+      '<head>',
+      `<head><script>history.replaceState(history.state,'','/learn/'+location.search+location.hash)</script>`,
+    ),
+  )
   // The companion handles deep links without controlling the marketing site.
   // It follows the active study release, including while an update is waiting.
   mkdirSync(dir + '/s', { recursive: true })

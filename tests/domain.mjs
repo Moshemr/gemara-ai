@@ -18,12 +18,20 @@ try {
   const text = (response) => new TextDecoder().decode(response.bytes)
   const home = await get(studyPath)
   assert.equal(home.status, 200)
+  const revalidate = 'no-cache, must-revalidate'
+  assert.equal(home.headers.get('cache-control'), revalidate)
+  const fresh = await get('/learn/open/')
+  assert.equal(fresh.status, 200)
+  assert.equal(fresh.headers.get('cache-control'), revalidate)
+  assert.ok(text(fresh).includes('rel="canonical" href="' + origin + studyPath + '"'))
   const html = text(home)
   assert.ok(html.includes('rel="canonical" href="' + origin + studyPath + '"'))
   assert.ok(html.includes('href="/learn/manifest.webmanifest"'))
   for (const path of [sample, pdf, sample + 'card.jpg', '/s/sw.js', '/learn/sw.js']) {
     const resource = await get(path)
     assert.equal(resource.status, 200, path)
+    if (path === sample || path.endsWith('sw.js'))
+      assert.equal(resource.headers.get('cache-control'), revalidate)
     if (path === sample) {
       const share = text(resource)
       assert.equal(share.match(/rel="canonical"/g)?.length, 1)
