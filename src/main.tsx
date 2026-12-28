@@ -19,6 +19,7 @@ import {
   ArrowLeft,
   Check,
   Menu,
+  Maximize,
   X,
   BookOpenText,
   Waypoints,
@@ -31,7 +32,14 @@ import '@fontsource-variable/heebo'
 import './fonts/numerals.css'
 import { pageName, steps, lessons, type Entry } from './data/megillah/lessons.ts'
 import type { Panel } from './features/Panels.tsx'
-import { useProgress, toggle as flip, isStep, startedKey, type Change } from './utils/state.ts'
+import {
+  useProgress,
+  toggle as flip,
+  isStep,
+  startedKey,
+  storageKey,
+  type Change,
+} from './utils/state.ts'
 import { resolveTarget, type Scope } from './utils/sharing.ts'
 // Keep the original cascade stable regardless of the order in which routes load.
 import './styles/notebook.css'
@@ -64,6 +72,9 @@ import './styles/signIn.css'
 import { useAccount } from './account/useAccount.ts'
 import './styles/footer.css'
 import './styles/pages.css'
+import './styles/focus.css'
+import './styles/focusNote.css'
+import { useStudyFocus } from './features/useStudyFocus.ts'
 import { StudyFooter } from './components/StudyFooter.tsx'
 
 // React's use() must receive the same promise when a suspended render retries.
@@ -79,6 +90,11 @@ const signInTools = deferred(() => import('./features/SignIn.tsx'))
 const groupTools = deferred(() => import('./room/Havruta.tsx'))
 
 const portable = document.documentElement.hasAttribute('data-portable')
+// Focus keeps even a shared URL unchanged. After a deliberate step change,
+// reloading that history entry should resume study, not replay the invitation.
+function sharedEntry() {
+  return history.state?.continuedStudy ? undefined : resolveTarget(location.pathname)
+}
 migrateHash()
 const routePanel = () => readPanel(location.hash)
 const roomRoute = () => !portable && (!!invitation() || location.hash === '#havruta')
@@ -132,7 +148,7 @@ function App() {
       /* No persistent hint in private mode. */
     }
   }, [enabled, !!current, state.done.length])
-  const [incoming, setIncoming] = useState(() => resolveTarget(location.pathname))
+  const [incoming, setIncoming] = useState(sharedEntry)
   const compact = useCompact()
   const [room, setRoom] = useState(initialRoom)
   const [inRoom, showRoom] = useState(roomRoute)
@@ -149,6 +165,7 @@ function App() {
   const [hideLater, toggleLater] = useState(false)
   const [topic, showTopic] = useState<string | null>(null)
   const [reading, setReading] = useState<{ id: string; visit: number }>()
+  const [layer, setLayer] = useState<{ id: string; tab: number }>()
   const [turn, selectTurn] = useState(0)
   const [sharing, share] = useState<{ scope: Scope; entry: Entry } | null>(null)
   const [panel, setPanel] = useState<Panel | null>(
@@ -198,7 +215,8 @@ function App() {
     showRoom(toRoom)
     if (!toRoom && !activity && !roomId) setRoom(null)
     const path =
-      incoming && (!study || (hash === '#study' && position !== state.current) || toRoom)
+      history.state?.continuedStudy ||
+      (incoming && (!study || (hash === '#study' && position !== state.current) || toRoom))
         ? studyPath
         : location.pathname
     const destination = (portable ? '' : path + location.search) + hash
@@ -311,10 +329,11 @@ function App() {
       } else if (!activity && !roomId) setRoom(null)
       showRoom(enteringRoom)
       scrollTarget.current = snapshot?.y ?? 0
-      const shared = resolveTarget(location.pathname)
+      const shared = sharedEntry()
       const target = routePanel()
       const view =
         !!shared ||
+        !!snapshot?.continuedStudy ||
         location.hash === '#study' ||
         target === 'print' ||
         (!!target && !!snapshot?.study)
@@ -338,6 +357,7 @@ function App() {
         snapshot.position !== state.current
       ) {
         update({ current: snapshot.position })
+        setLayer(undefined)
         setReading(undefined)
       }
       if (typeof snapshot?.turn === 'number') selectTurn(snapshot.turn)
@@ -372,11 +392,13 @@ function App() {
       )
       window.scrollTo(0, 0)
     } else if (incoming && patch.current) {
-      history.replaceState({ study: true, position: patch.current }, '', studyPath + '#study')
+      if (!focus.active)
+        history.replaceState({ study: true, position: patch.current }, '', studyPath + '#study')
       setIncoming(undefined)
     }
     if (action === 'reset' || patch.current || patch.mode) {
       selectTurn(0)
+      setLayer(undefined)
       setReading(undefined)
     }
     return saved
@@ -397,12 +419,24 @@ function App() {
   const pos = steps.findIndex((e) => e.id === (incoming?.entry.id ?? state.current))
   const entry = steps[pos],
     { lesson, unit, index, id } = entry
-  const needsStudy =
-    visited || (!!panel && !['account', 'more', 'deepen'].includes(panel)) || !!sharing
+  const needsStudy = visited || (!!panel && !['account', 'more', 'deepen'].includes(panel)) || !!sharing
   const study = needsStudy ? use(studyTools()) : null
   const group = room !== null ? use(groupTools()) : null
   const guide = study?.guideFor(entry)
   const active = guide?.turns[turn] ? turn : 0
+  const scope = storageKey + (current ? '.account.' + current.personal.profile.userId : '.guest')
+  const focus = useStudyFocus(scope, id, active)
+  const tab = layer?.id === id ? layer.tab : reading ? 2 : 0
+  const onTabChange = (tab: number) => setLayer({ id, tab })
+  function rememberTosafot(comment: string) {
+    setReading({ id: comment, visit: reading?.visit ?? 0 })
+  }
+  function enterFocus() {
+    const comment = document.querySelector<HTMLElement>('.reader .tosafotCard[data-open="true"]')
+      ?.dataset.comment
+    if (comment) rememberTosafot(comment)
+    focus.enter()
+  }
   const mode = state.mode ?? 'guided'
   const last = index === lesson.steps.length - 1
   const endOfDaf =
@@ -455,7 +489,7 @@ function App() {
           : home
             ? brand + ' · מסכת מגילה'
             : lesson.title + ' | מגילה ' + pageName(entry.ref) + ' · ' + brand
-    if (!inRoom && !document.querySelector('dialog[open]')) focusPage()
+    if (!inRoom && !focus.active && !document.querySelector('dialog[open]')) focusPage()
     const y = scrollTarget.current
     if (y !== undefined) window.scrollTo(0, y)
     scrollTarget.current = undefined
@@ -542,6 +576,12 @@ function App() {
     backHome: () => (localHome && !current ? guestView(false) : toHome()),
     signIn: enabled ? () => startTransition(() => signIn(true)) : undefined,
   }
+  const focusButton = (
+    <button className="focusEnter" aria-label="מצב לימוד" onClick={enterFocus}>
+      <Maximize aria-hidden="true" />
+      {focus.offer ? 'המשך במצב לימוד' : 'מצב לימוד'}
+    </button>
+  )
   const featurePanel =
     panel && !['account', 'deepen', 'more'].includes(panel) && study && guide ? (
       <study.Panels
@@ -600,6 +640,7 @@ function App() {
           <div hidden={!inRoom} className="roomView">
             <group.Havruta
               id={room}
+              scope={scope}
               entry={entry}
               state={state}
               change={update}
@@ -687,10 +728,7 @@ function App() {
             </div>
           </header>
         )}
-        <Install
-          completed={state.done.length}
-          safe={landing && !activity && !signing && !sharing}
-        />
+        <Install completed={state.done.length} safe={landing && !activity && !signing && !sharing} />
         {sign && (
           <sign.SignIn
             close={() => signIn(false)}
@@ -751,10 +789,34 @@ function App() {
             open={open}
           />
         )}
-        {study && visited && guide && (
+        {focus.active && study && guide && (
+          <study.FocusReader
+            key={scope}
+            entry={entry}
+            state={state}
+            change={change}
+            active={active}
+            select={selectTurn}
+            tab={tab}
+            onTabChange={onTabChange}
+            initialTosafot={reading?.id}
+            onTosafotChange={rememberTosafot}
+            go={(target: string) => {
+              if (isStep(target)) change({ current: target })
+              else focus.exit()
+            }}
+            exit={focus.exit}
+            hint={focus.hint}
+            dismissHint={focus.dismissHint}
+            scope={scope}
+            error={error}
+          />
+        )}
+        {!focus.active && study && visited && guide && (
           <main id="study" tabIndex={-1} hidden={!studyScreen} className="wrap">
             {error && <p role="alert">אין גישה לאחסון המקומי. השינויים יישמרו רק עד לרענון הדף.</p>}
             <div className="readerUtilities">
+              {compact && focusButton}
               {compact && current && (
                 <button aria-label="הגדרות תצוגה" onClick={() => open('settings')}>
                   <Settings />
@@ -794,6 +856,7 @@ function App() {
                 )}
               </div>
               <div className="introLinks">
+                {!compact && focusButton}
                 <button className="secondary flowOpen" onClick={() => showFlow(true)}>
                   <Waypoints />
                   מהלך הסוגיה
@@ -826,6 +889,8 @@ function App() {
               <study.Reader
                 visible={studyScreen && !panel && !sharing && !flow && topic === null}
                 key={reading?.visit}
+                tab={tab}
+                onTabChange={onTabChange}
                 initialTosafot={reading?.id}
                 goTosafot={goTosafot}
                 entry={entry}

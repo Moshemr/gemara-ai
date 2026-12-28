@@ -16,10 +16,12 @@ import {
   LibraryBig,
   Lightbulb,
   LockKeyhole,
+  Maximize,
   Pause,
   Radio,
   Square,
   Star,
+  UserPlus,
   Volume2,
 } from 'lucide-react'
 import { Modal } from '../components/ui.tsx'
@@ -30,7 +32,9 @@ import { Concepts } from '../features/Concepts.tsx'
 import { Passage } from '../features/Passage.tsx'
 import { LessonSummary } from '../features/Summary.tsx'
 import { Visuals } from '../features/Visuals.tsx'
-import type { Progress } from '../utils/state.ts'
+import { FocusReader } from '../features/FocusReader.tsx'
+import { useStudyFocus } from '../features/useStudyFocus.ts'
+import type { Change, Progress } from '../utils/state.ts'
 import { atStep, type Cursor, type Room, type Send } from './protocol.ts'
 
 const layers = [
@@ -44,6 +48,9 @@ const layers = [
 type StudyProps = {
   room: Room
   visible: boolean
+  scope: string
+  change: Change
+  notice: string
   send: Send
   compact: boolean
   online: boolean
@@ -315,7 +322,18 @@ export function PlacePicker({
   )
 }
 
-export function Study({ room, send, compact, online, state, finish, visible }: StudyProps) {
+export function Study({
+  room,
+  visible,
+  send,
+  compact,
+  online,
+  state,
+  finish,
+  change,
+  scope,
+  notice,
+}: StudyProps) {
   const host = room.host === room.me
   const [paused, pause] = useState<Cursor>()
   const following = !host && !paused
@@ -323,6 +341,7 @@ export function Study({ room, send, compact, online, state, finish, visible }: S
   const locked = following || (host && !online)
   const index = steps.findIndex((s) => s.id === cursor.step)
   const entry = steps[index]
+  const focus = useStudyFocus(scope, entry.id, cursor.turn, true)
   const { lesson } = entry
   const guide = guideFor(entry)
   const [topic, showTopic] = useState<string>()
@@ -341,6 +360,13 @@ export function Study({ room, send, compact, online, state, finish, visible }: S
       showTopic(undefined)
       showSources(false)
       pick(false)
+      if (focus.active) focus.exit()
+      return
+    }
+    // The focus reader maps synchronized content to local pages. Leave scroll
+    // restoration to the shared hook even if the host moved while we read.
+    if (focus.active) {
+      previous.current = cursor
       return
     }
     const last = previous.current?.step === cursor.step ? previous.current : atStep(cursor.step)
@@ -359,7 +385,7 @@ export function Study({ room, send, compact, online, state, finish, visible }: S
       else if (cursor.tab === 'visual' && !compact) reveal('.visual')
       else reveal('.tabs', 'start')
     } else if (last.turn !== cursor.turn) reveal('.speech[data-active="true"]')
-  }, [cursor, compact, visible])
+  }, [cursor, compact, visible, focus.active])
 
   // Keep private answers and the independent cursor in memory, without
   // mounting dialogs, media or a second reader underneath another page.
@@ -382,6 +408,137 @@ export function Study({ room, send, compact, online, state, finish, visible }: S
   const flagged = room.mine.includes(target)
   const count = room.counts[target] ?? 0
   const final = index === steps.length - 1
+  function editDraft(text: string) {
+    setDrafts((prev) => ({ ...prev, [entry.id]: text }))
+  }
+  const roomStatus = (
+    <>
+      {!host && (
+        <button
+          className={'roomFollow ' + (following ? 'secondary' : 'primary')}
+          aria-label={following ? 'עיון עצמאי' : 'חזרה למנחה'}
+          onClick={() => pause(following ? cursor : undefined)}
+        >
+          {following ? (
+            <>
+              <Pause />
+              <span>עיון עצמאי</span>
+            </>
+          ) : (
+            <>
+              <Radio />
+              <span>חזרה למנחה</span>
+            </>
+          )}
+        </button>
+      )}
+      {host && (
+        <span className="roomCounts" role="status">
+          <strong>
+            {room.ready} מתוך {total}
+          </strong>{' '}
+          מוכנים
+        </span>
+      )}
+    </>
+  )
+  const flagButton = (
+    <button
+      className="roomFlag"
+      aria-pressed={flagged}
+      aria-label={flagged ? 'סומן לחזרה' : 'לא הבנתי'}
+      aria-description={
+        (cursor.tosafot ? 'תוספות' : 'גמרא') +
+        (host ? ' · ' + count + ' סימונים' : ' · המנחה רואה רק את מספר הסימונים')
+      }
+      disabled={!online || !visited}
+      title={!visited ? 'אפשר לסמן רק קטע שנלמד עם המנחה' : flagged ? 'הסרת סימון' : 'לא הבנתי'}
+      onClick={() => send({ type: 'flag', id: target, value: !flagged })}
+    >
+      <Flag fill={flagged ? 'currentColor' : 'none'} />
+      <span>
+        {flagged ? 'סומן לחזרה' : 'לא הבנתי'}
+        {cursor.tosafot && <small>תוספות</small>}
+      </span>
+      {host && <b>{count}</b>}
+    </button>
+  )
+  const readyButton = following && (
+    <button
+      className="primary roomReady"
+      aria-pressed={room.myReady}
+      disabled={!online}
+      onClick={() => send({ type: 'ready', value: !room.myReady })}
+    >
+      <Check />
+      {room.myReady ? 'מוכן' : 'מוכן להמשיך'}
+    </button>
+  )
+  if (focus.active) {
+    const hostOnline = room.members.some((member) => member.id === room.host && member.online)
+    const label = !online
+      ? 'מתחברים מחדש…'
+      : !hostOnline
+        ? 'המנחה התנתק'
+        : paused && !host
+          ? 'עיון עצמאי'
+          : 'חברותא פעילה'
+    const bar = (
+      <div className="roomFocusBar" data-following={following} data-step={entry.id} data-online={online}>
+        <span role="status">{notice || label}</span>
+        {host && room.pending.length > 0 && (
+          <button onClick={focus.exit} aria-label="יציאה ממצב לימוד לניהול בקשות הצטרפות">
+            <UserPlus aria-hidden="true" />
+            {room.pending.length}
+          </button>
+        )}
+        {roomStatus}
+        {readyButton}
+      </div>
+    )
+    return (
+      <FocusReader
+        entry={entry}
+        state={state}
+        change={change}
+        active={cursor.turn}
+        select={(turn) => {
+          if (turn !== cursor.turn) move({ turn })
+        }}
+        go={(id) => {
+          if (id) jump(id)
+          else if (host && !locked && final) {
+            speech.stop()
+            focus.exit()
+            finish()
+          }
+        }}
+        exit={focus.exit}
+        hint={focus.hint}
+        dismissHint={focus.dismissHint}
+        scope={scope}
+        room={{
+          cursor,
+          move,
+          locked,
+          host,
+          bar,
+          flag: flagButton,
+          visited: room.steps,
+          audio:
+            host && online
+              ? {
+                  listen: () => (speech.reading ? speech.stop() : speech.read()),
+                  playing: speech.reading,
+                  error: speech.notice,
+                }
+              : undefined,
+          draft: drafts[entry.id] ?? '',
+          editDraft,
+        }}
+      />
+    )
+  }
   const meter = (
     <>
       דף {pageName(entry.ref)} · שלב {entry.index + 1} מתוך {lesson.steps.length}
@@ -419,7 +576,13 @@ export function Study({ room, send, compact, online, state, finish, visible }: S
             )}
           </span>
         </div>
-        <h1 aria-live="polite">{lesson.title}</h1>
+        <div className="roomStudyTitle">
+          <h1 aria-live="polite">{lesson.title}</h1>
+          <button className="focusEnter" aria-label="מצב לימוד" onClick={focus.enter}>
+            <Maximize aria-hidden="true" />
+            {focus.offer ? 'המשך במצב לימוד' : 'מצב לימוד'}
+          </button>
+        </div>
         <p className="guideQuestion">
           <CircleHelp aria-label="שאלת הסוגיה" />
           {guide.question}
@@ -529,7 +692,7 @@ export function Study({ room, send, compact, online, state, finish, visible }: S
                     className="roomDraft"
                     placeholder="התשובה שלי…"
                     value={drafts[entry.id] ?? ''}
-                    onChange={(e) => setDrafts({ ...drafts, [entry.id]: e.target.value })}
+                    onChange={(e) => editDraft(e.target.value)}
                   />
                 </label>
                 {cursor.quiz === 'answer' && <p className="roomAnswer">{entry.answer}</p>}
@@ -565,62 +728,9 @@ export function Study({ room, send, compact, online, state, finish, visible }: S
               <span>הקודם</span>
             </button>
           )}
-          {!host && (
-            <button
-              className={'roomFollow ' + (following ? 'secondary' : 'primary')}
-              onClick={() => pause(following ? cursor : undefined)}
-            >
-              {following ? (
-                <>
-                  <Pause />
-                  עיון עצמאי
-                </>
-              ) : (
-                <>
-                  <Radio />
-                  חזרה למנחה
-                </>
-              )}
-            </button>
-          )}
-          {host && (
-            <span className="roomCounts" role="status">
-              <strong>
-                {room.ready} מתוך {total}
-              </strong>{' '}
-              מוכנים
-            </span>
-          )}
-          <button
-            className="roomFlag"
-            aria-pressed={flagged}
-            aria-label={flagged ? 'סומן לחזרה' : 'לא הבנתי'}
-            aria-description={
-              (cursor.tosafot ? 'תוספות' : 'גמרא') +
-              (host ? ' · ' + count + ' סימונים' : ' · המנחה רואה רק את מספר הסימונים')
-            }
-            disabled={!online || !visited}
-            title={!visited ? 'אפשר לסמן רק קטע שנלמד עם המנחה' : flagged ? 'הסרת סימון' : 'לא הבנתי'}
-            onClick={() => send({ type: 'flag', id: target, value: !flagged })}
-          >
-            <Flag fill={flagged ? 'currentColor' : 'none'} />
-            <span>
-              {flagged ? 'סומן לחזרה' : 'לא הבנתי'}
-              {cursor.tosafot && <small>תוספות</small>}
-            </span>
-            {host && <b>{count}</b>}
-          </button>
-          {following && (
-            <button
-              className="primary roomReady"
-              aria-pressed={room.myReady}
-              disabled={!online}
-              onClick={() => send({ type: 'ready', value: !room.myReady })}
-            >
-              <Check />
-              {room.myReady ? 'מוכן' : 'מוכן להמשיך'}
-            </button>
-          )}
+          {roomStatus}
+          {flagButton}
+          {readyButton}
           {!following && (
             <button
               className="primary roomStudyNext"

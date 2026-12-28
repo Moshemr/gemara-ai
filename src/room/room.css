@@ -656,3 +656,91 @@
     padding-inline: 12px;
   }
 }
+
+.roomStudyTitle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.roomStudyTitle .focusEnter {
+  min-height: 48px;
+  margin-inline-start: auto;
+}
+
+.roomFocusStage {
+  --live: #166959;
+  --liveBg: #e7f4ed;
+}
+.roomFocusBar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding-inline: max(8px, env(safe-area-inset-left), env(safe-area-inset-right));
+  color: var(--live);
+  background: var(--liveBg);
+  font-size: 15px;
+  font-weight: 580;
+  line-height: 1.2;
+}
+.roomFocusBar[data-online='false'] {
+  background: #fff5de;
+  color: #774c18;
+}
+.roomFocusBar button {
+  min-height: 48px;
+  min-width: 48px;
+  font-size: inherit;
+  border-radius: 8px;
+  padding: 4px 10px;
+  gap: 5px;
+}
+.roomFocusBar .roomReady[aria-pressed='true'] {
+  background: var(--live);
+}
+.roomFocusStage .roomFlag {
+  min-width: 48px;
+  min-height: 48px;
+  position: relative;
+  gap: 5px;
+  line-height: 1.1;
+  border-radius: 10px;
+  color: #704a17;
+  background: #fcf4e6;
+}
+.roomFocusStage .roomFlag[aria-pressed='true'] {
+  background: #f7e2b8;
+}
+@media (max-width: 520px) {
+  .roomStudyTitle .focusEnter {
+    margin-inline-start: 0;
+  }
+  .roomFocusBar {
+    gap: 5px;
+    font-size: 14px;
+    justify-content: space-evenly;
+  }
+  .roomFocusBar button {
+    padding-inline: 6px;
+  }
+  .roomFocusBar button .lucide,
+  .roomFocusStage .roomFlag span {
+    display: none;
+  }
+  .roomFocusBar .roomCounts {
+    flex-direction: row;
+    gap: 4px;
+    font-size: inherit;
+  }
+  .roomFocusStage .roomFlag b {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+    font-size: 12px;
+    min-width: 18px;
+    line-height: 16px;
+    padding: 0 2px;
+  }
+}

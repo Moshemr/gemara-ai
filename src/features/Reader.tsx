@@ -38,7 +38,7 @@ const tabs = [
 ] as const
 const cardIcons = [Lightbulb, BookMarked, Library, Languages]
 
-function useSourceAudio(entry: Entry, visible: boolean) {
+export function useSourceAudio(entry: Entry, visible: boolean) {
   const current = useRef<SpeechSynthesisUtterance | null>(null)
   const [playing, play] = useState(false)
   const [error, report] = useState('')
@@ -113,6 +113,8 @@ export function Reader({
   more,
   compact,
   visible = true,
+  tab,
+  onTabChange,
   initialTosafot,
   goTosafot,
 }: {
@@ -127,10 +129,11 @@ export function Reader({
   more: (name: string) => void
   compact: boolean
   visible?: boolean
+  tab: number
+  onTabChange: (tab: number) => void
   initialTosafot?: string
   goTosafot: (id: string) => void
 }) {
-  const [tab, setTab] = useState(initialTosafot ? 2 : 0)
   const dictionary = useRef<HTMLButtonElement>(null)
   const [aids, revealAids] = useState(!!initialTosafot)
   const guided = !state.mode || state.mode === 'guided'
@@ -150,7 +153,7 @@ export function Reader({
   const starred = saved.includes(id),
     flagged = review.includes(id)
   const showTab = (i: number) => {
-    setTab(i)
+    onTabChange(i)
     change({ explain: true })
   }
   return (

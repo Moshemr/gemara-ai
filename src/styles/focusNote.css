@@ -1,0 +1,173 @@
+dialog.focusNote {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  width: min(540px, var(--note-width) - 16px);
+  height: min(540px, var(--note-height) - 16px);
+  max-width: none;
+  max-height: none;
+  background: var(--paper);
+  container: note / size;
+  overflow: clip;
+}
+.focusNote[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.focusNoteBar {
+  display: flex;
+  align-items: center;
+  padding: 6px 18px;
+  border-bottom: 1px solid var(--sand);
+}
+.focusNoteBar h2 {
+  margin-inline-end: auto;
+}
+.focusNoteBar .textButton {
+  display: none;
+}
+.focusNote button {
+  min-width: 48px;
+  min-height: 48px;
+}
+.focusNote .noteEditor {
+  padding: 14px 20px 18px;
+  display: grid;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  gap: 10px;
+}
+.focusNote .noteEditor :is(label, textarea, .actions) {
+  margin: 0;
+  min-width: 0;
+}
+.focusNote .noteEditor input {
+  margin-top: 3px;
+}
+.focusNote .noteEditor textarea {
+  resize: none;
+  height: 100%;
+  min-height: 0;
+  font-size: 18px;
+  line-height: 1.5;
+  border-color: #afb6be;
+}
+.focusNote .noteEditor .row {
+  flex-wrap: nowrap;
+}
+.focusNote .noteEditor .row button {
+  flex-shrink: 0;
+}
+.focusNote .noteEditor small {
+  color: #40586e;
+  line-height: 1.25;
+}
+.focusNote .noteEditor .primary {
+  margin-inline-end: auto;
+}
+/* Give the notebook's draft recovery and confirmation buttons one line. */
+.focusNote .noteEditor .primary:disabled:has(+ button) {
+  display: none;
+}
+@container note (width < 356px) {
+  .focusNoteBar {
+    padding: 2px 10px;
+  }
+  .focusNoteBar h2 {
+    font-size: 21px;
+  }
+  .focusNoteBar h2 .lucide,
+  .focusNote .danger .lucide {
+    display: none;
+  }
+  .focusNote .noteEditor {
+    padding-inline: 10px;
+  }
+  .focusNote .noteEditor .actions {
+    gap: 4px;
+  }
+  .focusNote .primary {
+    padding-inline: 9px;
+    font-size: 15px;
+  }
+}
+@container note (height < 440px) or (height < 22rem) {
+  .focusNoteBar {
+    padding-block: 0;
+  }
+  .focusNoteBar .textButton {
+    display: inline-flex;
+  }
+  .focusNote .noteEditor {
+    padding-block: 6px;
+    gap: 4px;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+  }
+  .focusNote[data-details='false'] label,
+  .focusNote[data-details='true'] textarea,
+  .focusNote[data-details='true'] .actions {
+    display: none;
+  }
+  .focusNote[data-details='true'] .noteEditor {
+    align-content: center;
+    grid-template-rows: auto auto auto;
+  }
+  .focusNote .noteEditor textarea {
+    padding: 6px 10px;
+  }
+}
+@container note (height < 274px) or (height < 12rem) {
+  .focusNote[data-details='true'] .noteEditor {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+    column-gap: 10px;
+  }
+  .focusNote .noteEditor label {
+    font-size: 14px;
+  }
+  .focusNote .noteEditor input {
+    font-size: min(1rem, 22px);
+    padding-inline: 4px;
+  }
+  .focusNote .noteEditor .row {
+    grid-column: 1 / -1;
+  }
+  .focusNote[data-details='false'] .row button {
+    display: none;
+  }
+}
+@container note (height < 210px) {
+  .focusNote[data-details='false'] .actions {
+    display: none;
+  }
+  .focusNote .noteEditor {
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding: 4px 8px;
+  }
+}
+@container note (height < 180px) {
+  .focusNote[data-details='true'] .noteEditor {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    align-items: end;
+  }
+  .focusNote[data-details='true'] .noteEditor label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    line-height: 1.1;
+    min-height: 52px;
+  }
+  .focusNote .noteEditor input {
+    width: 61%;
+    flex-shrink: 0;
+    min-width: 0;
+    margin: 0;
+  }
+  .focusNote[data-details='true'] .row {
+    display: contents;
+  }
+  .focusNote small {
+    grid-column: 1 / -1;
+  }
+}

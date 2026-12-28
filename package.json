@@ -13,6 +13,7 @@
     "deploy": "cf deploy --prebuilt",
     "check:transfer": "node tests/transfer.mjs",
     "check:share": "node tests/share.mjs",
+    "check:focus": "node tests/focusNavigation.mjs && node tests/focusLayout.mjs",
     "check:guided": "node tests/guided.mjs",
     "check:pdf": "node tests/pdf.mjs",
     "check:selection": "node tests/selection.mjs",

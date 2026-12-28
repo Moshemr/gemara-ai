@@ -182,15 +182,47 @@ try {
   assert.equal(new URL(second.url()).hash, new URL(url).hash)
   assert.equal(await second.locator('.roomDraft').inputValue(), '')
   assert(!outbound.some((s) => s.includes(secret)))
+  // Enter and exit the focused view without losing the private quiz draft.
+  await click(first, 'מצב לימוד')
+  await ready(first, '.roomFocusBar[data-following=true]')
+  assert.equal(await first.locator('.hvHeader').isVisible(), false)
+  assert.equal(await first.locator('.bottomNav').isVisible(), false)
+  await first.locator('.focusExit').click()
+  await ready(first, '.roomDraft')
+  assert.equal(await first.locator('.roomDraft').inputValue(), secret)
   await first.locator('.roomFollow').click()
   await ready(first, '.roomStudy[data-following=false]')
-  await host.locator('.roomStudyNext').click()
+  for (const p of [host, first]) {
+    await click(p, 'מצב לימוד')
+    await ready(p, '.roomFocusBar[data-step="4a.1"]')
+    assert.equal(p.url(), url)
+  }
+  await host.locator('.focusNext').click()
   await ready(second, '.roomStudy[data-step="4a.2"]')
-  assert.equal(await first.locator('.roomStudy').getAttribute('data-step'), '4a.1')
+  assert.equal(await first.locator('.roomFocusBar').getAttribute('data-step'), '4a.1')
   await first.locator('.roomFollow').click()
+  await ready(first, '.roomFocusBar[data-step="4a.2"][data-following=true]')
+  await ready(host, '.roomFocusBar[data-step="4a.2"]')
+  // Local pagination on a smaller phone must not move the host or other readers.
+  await first.setViewportSize({ width: 320, height: 480 })
+  await ready(first, '.focusNext')
+  const sent = outbound.length
+  await first.locator('.focusNext').click()
+  await first.locator('.roomReady').click()
+  await ready(host, '.roomCounts strong:text-is("1 מתוך 2")')
+  assert(!outbound.slice(sent).some((s) => JSON.parse(s).type === 'move'))
+  assert(!outbound.some((s) => s.includes(secret)))
+  assert.equal(await second.locator('.roomStudy').getAttribute('data-step'), '4a.2')
+  await first.setViewportSize({ width: 320, height: 780 })
+  await first.goBack()
   await ready(first, '.roomStudy[data-step="4a.2"]')
+  await host.locator('.focusExit').click()
+  await ready(host, '.roomStudy[data-step="4a.2"]')
+  assert.equal(first.url(), url)
+  assert.equal(host.url(), url)
+  assert.equal(sockets.get(first), firstSocketCount, 'Focus mode must preserve the original socket')
   assert.deepEqual(await saved(first), before)
-  console.log('Verified synchronization, anonymous marks, local answers and independent reading')
+  console.log('Verified focus, local paging, synchronization, anonymous marks and independent reading')
   const people = 'משתתפים וניהול החדר'
   await click(host, people)
   await click(host, 'נעילת החדר')
@@ -252,9 +284,12 @@ try {
     outbound.findLastIndex((cmd) => cmd.includes('"type":"leave"')) >
       outbound.findLastIndex((cmd) => cmd.includes('"type":"transfer"')),
   )
+  await click(first, 'מצב לימוד')
+  await ready(first, '.roomFocusBar')
   await click(second, 'סיום השיעור')
   await click(second, 'סיום והצגת סיכום')
   await ready(first, '.roomRecap')
+  assert.equal(await first.locator('.roomFocusBar').count(), 0)
   await layout(first)
   assert.deepEqual(
     await first.locator('.recapFlag').evaluateAll((nodes) => nodes.map((n) => n.dataset.id)),

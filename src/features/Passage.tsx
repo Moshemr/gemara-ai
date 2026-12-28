@@ -5,7 +5,7 @@ import { guideFor, turnKinds } from '../data/megillah/dialogue.ts'
 import { topicFor } from '../data/megillah/concepts.ts'
 import { TurnTag, voice } from './StudyFlow.tsx'
 
-function DictionaryText({
+export function DictionaryText({
   entry,
   text,
   vowels,

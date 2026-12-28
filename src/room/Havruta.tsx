@@ -37,6 +37,7 @@ import { HostExit } from './HostExit.tsx'
 
 type Props = {
   id: string
+  scope: string
   visible: boolean
   displayName?: string
   onActivity: (
@@ -330,6 +331,7 @@ type Panel = 'invite' | 'manage' | 'exit' | 'handover' | 'end' | null
 
 function Meeting({
   session,
+  scope,
   exit,
   compact,
   state,
@@ -539,6 +541,9 @@ function Meeting({
               )}
               <Study
                 room={room}
+                scope={scope}
+                change={change}
+                notice={message}
                 visible={showingStudy}
                 send={send}
                 compact={compact}

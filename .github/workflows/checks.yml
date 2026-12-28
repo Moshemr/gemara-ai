@@ -37,6 +37,7 @@ jobs:
           npm run check:ui
           npm run check:share
           npm run check:guided
+          npm run check:focus
           npm run check:pdf
           npm run check:selection
           npm run check:tosafot
