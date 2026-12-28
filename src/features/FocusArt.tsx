@@ -32,7 +32,7 @@ export function Art({
       const photo = scene.querySelector<HTMLElement>('.picture:has(.art), .dafArt')
       if (photo) {
         const remaining = available - panel.offsetHeight + photo.offsetHeight
-        const limit = Math.min(available - 80, Math.max(remaining, photo.offsetWidth / 3))
+        const limit = Math.min(available - 80, Math.max(remaining, photo.offsetWidth / 3.6))
         panel.style.setProperty('--photo-limit', limit + 'px')
       }
       if (panel.offsetHeight <= available) {
@@ -50,6 +50,7 @@ export function Art({
       const heights = pieces.map((node) => {
         const style = getComputedStyle(node)
         return {
+          join: node.nextElementSibling?.classList.contains('visualPlayback'),
           height:
             node.getBoundingClientRect().height +
             parseFloat(style.marginTop) +

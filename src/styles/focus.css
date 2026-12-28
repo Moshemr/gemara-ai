@@ -255,6 +255,11 @@ html.studyFocusing #root {
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
 }
+/* Measure the two natural heights independently. Otherwise a long commentary
+   stretches the adjacent source in landscape and looks like an oversized turn. */
+.focusStage[data-measure] .focusSheet {
+  align-items: start;
+}
 .focusStage:not([data-measure]) .focusSheet {
   height: 100%;
 }

@@ -242,6 +242,12 @@ async function commentary() {
   await page.setViewportSize({ width: 390, height: 844 })
   await el('.focusStage[data-split=false]').waitFor()
   await visible.waitFor()
+  // Exiting returns to the same speaker. Re-entry should also restore
+  // the exact original reading unit in a multi-screen commentary.
+  await el('.focusExit').click()
+  await el('.focusEnter:focus').waitFor()
+  await el('.focusEnter').click()
+  await visible.waitFor()
   await page.close()
 }
 
@@ -255,7 +261,9 @@ try {
     assert.ok(largest > normal, 'maximum size must enlarge the source')
   }
   await readAll(320, 568, 2)
+  await readAll(320, 480, 1, 3)
   await readAll(844, 390)
+  await readAll(844, 390, 1, 3)
   await readAll(1280, 850)
   await commentary()
   assert.deepEqual(errors, [])
