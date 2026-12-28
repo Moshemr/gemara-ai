@@ -197,7 +197,19 @@ try {
     await ready(p, '.roomFocusBar[data-step="4a.1"]')
     assert.equal(p.url(), url)
   }
-  await host.locator('.focusNext').click()
+  // The answer, private draft and controls may occupy several lower pages.
+  // Even a host's sub-page movements must stay on their own device.
+  const hostNext = host.locator('.focusNext')
+  for (let part = 0; (await hostNext.textContent()) === 'המשך'; part++) {
+    assert.ok(part < 10, 'host review pagination stalled')
+    const beforePart = await host.locator('.focusReader').getAttribute('data-part')
+    await hostNext.click()
+    assert.notEqual(await host.locator('.focusReader').getAttribute('data-part'), beforePart)
+    assert.equal(await second.locator('.roomStudy').getAttribute('data-step'), '4a.1')
+    assert.equal(await host.locator('.roomFocusBar').getAttribute('data-step'), '4a.1')
+  }
+  assert.equal(await hostNext.textContent(), 'לשלב הבא')
+  await hostNext.click()
   await ready(second, '.roomStudy[data-step="4a.2"]')
   assert.equal(await first.locator('.roomFocusBar').getAttribute('data-step'), '4a.1')
   await first.locator('.roomFollow').click()
