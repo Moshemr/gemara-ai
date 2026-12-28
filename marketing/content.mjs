@@ -4,7 +4,7 @@ import { SiteFooter } from '../src/components/SiteFooter.ts'
 import { GoogleMark } from '../src/components/GoogleMark.ts'
 import { support as email, manager } from '../src/siteInfo.ts'
 import { legalDocuments } from './legal.mjs'
-import { brand, brandParts, dedication, slogan } from '../src/brand.ts'
+import { brand, brandParts, dedication, domain, shareIntro, slogan } from '../src/brand.ts'
 import { origin as website, studyPath } from '../src/urls.ts'
 import { icon, logo, flourish, star, engraving, stars } from './art.mjs'
 
@@ -19,7 +19,7 @@ const art = (svg) =>
   ) +
   '">'
 export { website }
-const invitation = `נלמד גמרא יחד? בואו לנסות שלב קצר במסכת מגילה ב״${brand}״. מתחילים בחינם כאורחים. לסנכרון בין מכשירים נרשמים עם Google.\n${website}/`
+const invitation = `${shareIntro}: ${website}/`
 const whatsapp = 'https://wa.me/?text=' + encodeURIComponent(invitation)
 export const app = website + studyPath
 export const trialPath = '/s/megillah/step/4a-5-1/'
@@ -80,6 +80,10 @@ const eras = [
 ]
 const faq = [
   [
+    'איך מתחילים ללמוד?',
+    `נכנסים ל־${domain}, מתחברים עם Google ומתחילים מהסוגיה הראשונה במסכת מגילה. ההתקדמות נשמרת באזור האישי. אפשר גם להתחיל כאורחים ולשמור את ההתקדמות בדפדפן הזה.`,
+  ],
+  [
     'אף פעם לא למדתי גמרא. זה בשבילי?',
     'כן. מתחילים בקטע קצר ומנוקד ובביאור בעברית פשוטה. לחיצה על ביטוי מסומן פותחת הסבר, ואפשר לחזור על כל שלב כמה שרוצים.',
   ],
@@ -126,14 +130,13 @@ const accountEntry = `<a class="button" id="accountEntry" href="${app}">
 const label = (t) => `<div class="label">${star}${t}</div>`
 const frame = (id, alt) =>
   `<span class="device"><img src="/screens/${id}.webp" width="780" height="1704" ${id === 'home' ? 'fetchpriority="high"' : 'loading="lazy" decoding="async"'} alt="${alt}"></span>`
-const mark = `<span class="identity">${logo}<span>${brand}<small dir="ltr">AI-GEMARA.ORG</small></span></span>`
+const mark = `<span class="identity">${logo}<span>${brand}<small>${slogan}</small></span></span>`
 const memory = `<p class="dedication">${icon('candle')}${dedication}</p>`
 const show = (id, name, caption) => `<figure>
 <button class="zoom" type="button" aria-label="הגדלת צילום מסך ${name}">${frame(id, name + ' באפליקציית ' + brand)}<span>${icon('expand')}</span></button>
 <figcaption><b>${name}</b>${caption}</figcaption></figure>`
 
 const questionData = {
-  '@context': 'https://schema.org',
   '@type': 'FAQPage',
   mainEntity: faq.map(([name, text]) => ({
     '@type': 'Question',
@@ -141,12 +144,19 @@ const questionData = {
     acceptedAnswer: { '@type': 'Answer', text },
   })),
 }
+const siteData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'Organization', name: brand, url: website + '/', logo: website + '/logo.svg' },
+    { '@type': 'WebSite', name: brand, url: website + '/', inLanguage: he },
+    questionData,
+  ],
+}
 export function metadata(id) {
-  const title = id ? documents[id][0] + ' | ' + brand : brand + ' | לימוד גמרא למתחילים, צעד אחר צעד'
+  const title = id ? documents[id][0] + ' — ' + brand : brand + ' — ' + slogan
   const description = id
     ? (documents[id][2] ?? documents[id][0] + ' באתר ' + brand)
-    : slogan +
-      '. לומדים מסכת מגילה בחינם כאורחים, עם מקור מנוקד וביאור בעברית. לסנכרון המחברת וההתקדמות בין מכשירים נרשמים עם Google.'
+    : 'לימוד גמרא צעד אחר צעד: מקור מנוקד, ביאור ברור, המחשה ושאלות חזרה. מתחילים במסכת מגילה, בקצב שלך.'
   const url = website + '/' + (id ? id + '/' : '')
   return `<meta name="theme-color" content="${theme}">
 <title>${title}</title>
@@ -164,16 +174,24 @@ export function metadata(id) {
 <meta property="og:image:alt" content="${brand} ומסך הלימוד במסכת מגילה">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:description" content="${description}">
-${id ? '' : '<script type="application/ld+json">' + JSON.stringify(questionData) + '</script>'}`
+${id ? '' : '<script type="application/ld+json">' + JSON.stringify(siteData) + '</script>'}`
 }
 export function render(id) {
   const start = id ? '/' : '#top'
   const header = `<a class="skip" href="#main">דילוג לתוכן</a>
  <header class="topbar"><div class="wrap bar">
  ${id ? '' : `<button id="menuToggle" type="button" aria-label="תפריט" aria-expanded="false" aria-controls="links">${icon('menu')}${icon('close')}</button>`}
- <a class="logo" href="${start}" title="עמוד הבית">${mark}</a>
- ${id ? '<a class="back" href="/">חזרה לעמוד הבית ' + icon('left') + '</a>' : `<nav id="links" aria-label="ניווט ראשי">${nav.map(([slug, name]) => `<a href="#${slug}">${name}</a>`).join('')}</nav>${trialLink()}`}
- </div></header>`
+ <a class="logo" href="${start}" aria-label="${brand} — דף הבית">${mark}</a>
+ ${id ? '<a class="back" href="/">חזרה לעמוד הבית ' + icon('left') + '</a>' : `<nav id="links" aria-label="ניווט ראשי">${nav.map(([slug, name]) => `<a href="#${slug}">${name}</a>`).join('')}</nav>${accountEntry}`}
+ </div>
+ ${
+   id
+     ? ''
+     : `<div class="entryInfo" hidden>
+  <p>אין לנו גישה לתיבת ה־<bdi>Gmail</bdi> שלך. בהתחברות מאשרים את <a href="/terms/" data-page="terms">תנאי השימוש</a> ואת <a href="/privacy/" data-page="privacy">מדיניות הפרטיות</a>.</p>
+ </div>`
+ }
+ </header>`
   const footer = renderToStaticMarkup(createElement(SiteFooter, { marketing: true }))
   if (id)
     return (
@@ -194,13 +212,12 @@ export function render(id) {
  ${label('לימוד גמרא למתחילים')}
  <h1 id="title">${brandParts[0]} <em>${brandParts[1]}${flourish}</em></h1>
  <p class="tagline">${slogan}</p>
- <p class="lead">מקור מנוקד, ביאור פשוט בעברית<br>והעמקה ברש״י ובתוספות למי שרוצה.</p>
- <div class="actions">${accountEntry}${trialLink('נסה שלב אחד', 'id="firstTrial"')}</div>
- <div class="entryInfo">
-  <p class="entryChoice">אפשר להתחיל כאורחים. לסנכרון בין מכשירים נרשמים עם <bdi>Google</bdi>.</p>
-  <p>אין לנו גישה לתיבת ה־<bdi>Gmail</bdi> שלך.</p>
-  <p>בהתחברות מאשרים את <a href="/terms/" data-page="terms">תנאי השימוש</a> ואת <a href="/privacy/" data-page="privacy">מדיניות הפרטיות</a>.</p>
+ <p class="lead">מקור מנוקד, ביאור ברור, המחשה ושאלות חזרה — עד שהסוגיה יושבת בראש.</p>
+ <div class="actions">
+  <a class="button primary" href="${app}">מתחילים ללמוד ${icon('left')}</a>
+  <a class="button outline" href="#how">איך זה עובד? ${icon('down')}</a>
  </div>
+ <p class="entryChoice" hidden>אפשר להתחיל כאורחים. לסנכרון בין מכשירים נרשמים עם <bdi>Google</bdi>.</p>
  <ul class="trust">${[
    ['gift', 'חינם'],
    ['user', 'לימוד כאורח'],
@@ -209,7 +226,6 @@ export function render(id) {
  ]
    .map(([symbol, title]) => `<li>${icon(symbol)}${title}</li>`)
    .join('')}</ul>
- <a class="howLink" href="#how">איך זה עובד ${icon('down')}</a>
  </div>
  <div class="stage">
  ${art(engraving())}${art(stars())}
@@ -260,9 +276,10 @@ export function render(id) {
  <p>מאז ימי כנסת הגדולה ועד ימינו, כל דור מוסיף לשאול ולפרש. במסכת מגילה נפגוש את האמוראים ונעקוב אחר הדיון שלהם במשנה.</p>
  <small>השנים בקירוב. קיימות שיטות תיארוך שונות.</small></div>
  <ol>${eras.map(([name, years, sage, note], i) => `<li class="${i === 2 ? 'highlight' : ''}"><details ${i === 2 ? 'open' : ''}><summary><span>${name} ${i === 2 ? '<small>התקופה שלך</small>' : ''}</span>${icon('plus')}</summary><div><p>${years}</p><p><b>${sage}</b> — ${note}</p><a href="${app}#timeline/${encodeURIComponent(name)}">לתקופה באפליקציה ${icon('left')}</a></div></details></li>`).join('')}</ol></div></section>
- <section class="story section wrap" id="story">
+ <section class="story section wrap" id="story" data-title="אודות — ${brand}" data-description="מהי ״${brand}״, למי היא מתאימה ואיך לומדים בה.">
  <div>${label('הסיפור שלנו')}<h2>הכול התחיל <br>בדף בשבוע.</h2></div>
- <div><blockquote>״התחלתי ללמוד מסכת מגילה, דף בשבוע. רציתי להבין כל שלב, בקצב שלי, בלי להתבייש לשאול. בניתי את הכלי שהיה חסר לי, ועכשיו הוא פתוח לכולם, חינם.״</blockquote><p class="author">${manager}</p>${memory}</div></section>
+ <div><p>״${brand}״ היא סביבת לימוד אישית לגמרא. כל סוגיה נפרסת לשלבים קצרים, עם המקור המנוקד, ביאור בשפה ברורה, המחשה ויזואלית ושאלת חזרה בסוף כל שלב. אפשר ללמוד לבד, בקצב אישי, או בחברותא עם שותף בזמן אמת. הלימוד מתחיל במסכת מגילה ויתרחב למסכתות נוספות.</p>
+ <blockquote>״התחלתי ללמוד מסכת מגילה, דף בשבוע. רציתי להבין כל שלב, בקצב שלי, בלי להתבייש לשאול. בניתי את הכלי שהיה חסר לי, ועכשיו הוא פתוח לכולם, חינם.״</blockquote><p class="author">${manager}</p>${memory}</div></section>
  <section class="free" id="free"><div class="wrap">${icon('gift')}<div><h2>חינם ופתוח לכולם</h2><p>בלי כרטיס אשראי. אפשר להתחיל ללמוד מיד כאורחים, להדפיס ולשתף.</p><p>לאזור אישי ולסנכרון ההתקדמות, המחברת והעדפות הלימוד בין מכשירים נרשמים עם <bdi>Google</bdi>.</p></div>${trialLink()}</div></section>
  <section id="faq" class="faq section wrap"><div>${label('שאלות נפוצות')}<h2>לפני שמתחילים</h2><p>יש עוד שאלה? <a href="mailto:${email}">כתבו ל${manager}</a></p></div>
  <div>${faq.map(([q, a]) => `<details><summary>${q}${icon('plus')}</summary><p>${a}</p></details>`).join('')}</div></section>

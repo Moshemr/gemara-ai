@@ -1,4 +1,4 @@
-import { brand } from '../src/brand.ts'
+import { brand, dedication, domain, slogan, support } from '../src/brand.ts'
 
 export interface MailEnv {
   DB: D1Database
@@ -12,7 +12,8 @@ export function mailEnabled(env: MailEnv) {
   return !!(env.EMAIL && env.SENDER_API_KEY && env.SENDER_GROUP_ID)
 }
 
-const from = 'support@ai-gemara.org'
+const from = { name: brand, email: support }
+const signature = `${brand} • ${slogan} • ${domain}\n${dedication}`
 const api = 'https://api.sender.net/v2/subscribers'
 const headers = (key: string) => ({
   Authorization: 'Bearer ' + key,
@@ -147,7 +148,12 @@ export async function processMail(env: MailEnv, now: number, onlyUser?: string) 
   for (const row of targets.results) {
     const user = row.user_id
     const send = (subject: string, text: string) =>
-      env.EMAIL!.send({ from, to: row.email, subject: brand + ' · ' + subject, text })
+      env.EMAIL!.send({
+        from,
+        to: row.email,
+        subject: brand + ' · ' + subject,
+        text: text + '\n\n' + signature,
+      })
     const link = env.ACCOUNT_ORIGIN + '/learn/#mail='
     try {
       if (row.subscriber && !row.confirmed_at) await removeSubscriber(env, user)

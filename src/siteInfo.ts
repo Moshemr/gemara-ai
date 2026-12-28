@@ -1,6 +1,6 @@
 import { brand } from './brand.ts'
 
-export const support = 'support@ai-gemara.org'
+export { support } from './brand.ts'
 export const manager = 'משה'
 export const legalUpdated = '2026-12-28'
 export const legalDate = new Intl.DateTimeFormat('he-IL', {

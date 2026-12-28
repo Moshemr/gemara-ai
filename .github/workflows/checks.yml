@@ -49,6 +49,7 @@ jobs:
       - name: Check marketing links and shared sitemap
         run: |
           npm run verify:marketing
+          npm run check:brand
           npm run preview:marketing &
           server=$!
           trap 'kill "$server"' EXIT

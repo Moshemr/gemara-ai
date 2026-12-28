@@ -442,3 +442,7 @@ footer a {
   text-decoration: none;
   display: inline-block;
 }
+.dedication bdi {
+  font: 500 10pt Arial, sans-serif;
+  color: #435466;
+}

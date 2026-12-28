@@ -5,7 +5,7 @@ import {
   ShieldCheck,
   UserRound,
 } from 'lucide-react'
-import { brandParts, slogan } from '../brand.ts'
+import { brand, brandParts, slogan } from '../brand.ts'
 import { GoogleMark } from '../components/GoogleMark.ts'
 import { origin } from '../urls.ts'
 import { AccountScreen } from './AccountScreen.tsx'
@@ -85,8 +85,10 @@ export function SignIn({ close, guest }: { close: () => void; guest: () => void 
       <div className="loginBody">
         <div className="loginIntro">
           <Divider />
-          <h1>נעים לראות אותך</h1>
-          <p>אפשר להמשיך מהמקום שבו עצרת ולפתוח את המחברת שלך בכל מכשיר.</p>
+          <h1>ברוכים הבאים ל{brand}</h1>
+          <p>
+            בהתחברות עם <bdi>Google</bdi> ההתקדמות והמחברת שלך זמינות בכל מכשיר.
+          </p>
         </div>
         <a href={start} className="googleButton">
           <GoogleMark />

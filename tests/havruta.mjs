@@ -5,6 +5,7 @@ import jsQR from 'jsqr'
 import { chromium } from 'playwright-core'
 import { PDFDocument } from 'pdf-lib'
 import { preview } from '../scripts/room-preview.mjs'
+import { brand, slogan } from '../src/brand.ts'
 import { storageKey } from '../src/utils/state.ts'
 
 const server = process.env.ROOM_URL ? null : preview()
@@ -32,10 +33,14 @@ const click = (p, name) => role(p, name).click()
 const ready = (p, selector) => p.locator(selector).first().waitFor()
 const close = (p) => p.keyboard.press('Escape')
 const saved = (p) => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), storageKey)
+const roomDescription = 'לומדים גמרא יחד, בזמן אמת, כל אחד מהמכשיר שלו.'
+const description = (p) => p.locator('meta[name="description"]').getAttribute('content')
 async function layout(p) {
   await p.evaluate(() => document.fonts.ready)
   const bad = await p
-    .locator('body,.hvHeader,.hvForm,.roomStudy,.modalBody,.roomStudyBar,.roomRecap,.hvPeople')
+    .locator(
+      'body,.hvHeader,.hvName,.hvTagline,.hvForm,.roomStudy,.modalBody,.roomStudyBar,.roomRecap,.hvPeople',
+    )
     .evaluateAll((nodes) =>
       nodes.filter((n) => n.scrollWidth > n.clientWidth + 1).map((n) => n.className || n.tagName),
     )
@@ -81,12 +86,20 @@ try {
   await host.goto(base)
   await click(host.locator('.bottomNav'), 'חברותא')
   await ready(host, '.hvForm')
+  assert.equal(await host.title(), 'חברותא — ' + brand)
+  assert.equal(await description(host), roomDescription)
   await layout(host)
   await name(host, 'משה')
   const invite = host.getByRole('dialog', { name: 'הזמנת חברים' })
   const url = await invite.locator('#hv-link').inputValue()
   assert.match(new URL(url).hash, /^#havruta=[0-9a-f]{32}$/)
   assert.equal(url, base + new URL(url).hash)
+  const whatsapp = new URL(await invite.getByRole('link', { name: 'וואטסאפ' }).getAttribute('href'))
+  assert.equal(whatsapp.origin, 'https://wa.me')
+  assert.equal(
+    whatsapp.searchParams.get('text'),
+    `מזמין אותך ללמוד איתי חברותא ב״${brand}״. נכנסים לקישור ומצטרפים לחדר: ${url}`,
+  )
   await layout(host)
   const scanned = await scanInvite(invite)
   assert.equal(scanned, url)
@@ -138,7 +151,15 @@ try {
   await ready(second, '.roomStudy')
   assert.equal(await second.locator('.hvQr, .hvJoinCode').count(), 0)
   console.log('Approved two learners, nothing private in the invitation')
-  for (const p of [host, first, second]) await layout(p)
+  for (const p of [host, first, second]) {
+    await layout(p)
+    assert.equal(await p.title(), 'חברותא — ' + brand)
+    assert.equal(await description(p), roomDescription)
+    assert.equal(await p.locator('.hvHeader .hvName').innerText(), brand)
+    const tagline = p.locator('.hvHeader .hvTagline')
+    assert.equal(await tagline.textContent(), slogan)
+    assert.equal(await tagline.isVisible(), p.viewportSize().width > 790)
+  }
   await first.locator('.roomFlag').click()
   await ready(host, '.roomFlag b:text-is("1")')
   await click(host, 'תוספות')
@@ -152,6 +173,7 @@ try {
   assert(firstSocketCount > 0)
   await click(first.locator('.bottomNav'), 'מחברת')
   await ready(first, '.sitePage[data-page="notes"]')
+  assert.notEqual(await description(first), roomDescription)
   const active = first.locator('.activeRoomBar')
   await active.getByText('חברותא פעילה').waitFor()
   const strip = await active.boundingBox()
@@ -163,6 +185,7 @@ try {
   await first.goForward()
   await click(active, 'חזרה לחדר')
   await ready(first, '.roomDraft')
+  assert.equal(await description(first), roomDescription)
   assert.equal(await first.locator('.roomDraft').inputValue(), secret)
   assert.equal(
     sockets.get(first),
@@ -308,6 +331,7 @@ try {
   await click(second, 'סיום השיעור')
   await click(second, 'סיום והצגת סיכום')
   await ready(first, '.roomRecap')
+  assert.equal(await first.title(), 'סיכום המפגש — ' + brand)
   assert.equal(await first.locator('.roomFocusBar').count(), 0)
   await layout(first)
   assert.deepEqual(

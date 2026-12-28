@@ -22,7 +22,7 @@ export function HostExit({ room, send, online, message, close, end, leave }: Pro
   const selected = eligible.find((person) => person.id === choice)
 
   useLayoutEffect(() => {
-    document.title = 'יציאה מהחדר | ' + brand
+    document.title = 'יציאה מהחדר — ' + brand
     title.current?.focus()
     window.scrollTo(0, 0)
   }, [])

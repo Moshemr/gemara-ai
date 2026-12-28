@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
-import { brand, slogan, dedication } from '../src/brand.ts'
+import { brand, slogan, dedication, studyDescription } from '../src/brand.ts'
 import { storageKey } from '../src/utils/state.ts'
 import { appURL } from './app-url.mjs'
 
@@ -24,6 +24,10 @@ try {
   const home = el('.continueStudy')
   await p.goto(appURL)
   await home.waitFor()
+  const homeLabel = brand + ' — דף הבית'
+  assert.ok(await btn(homeLabel).isVisible())
+  assert.equal(await el('.sfBrand').getAttribute('aria-label'), homeLabel)
+  assert.equal(await el('meta[name=description]').getAttribute('content'), studyDescription)
   assert.equal(await el('.heroName h1').textContent(), brand)
   assert.equal(await el('.heroName p').textContent(), slogan)
   assert.equal(await el('.dedication').textContent(), dedication)
@@ -35,9 +39,12 @@ try {
     'מחברת',
     'עוד',
   ])
-  for (const width of [320, 390, 790, 1024, 1366]) {
+  for (const width of [320, 390, 790, 791, 1024, 1366]) {
     await p.setViewportSize({ width, height: 780 })
     await p.evaluate(() => document.fonts.ready)
+    assert.equal(await el('.top .brandName').textContent(), brand)
+    assert.equal(await el('.top .brand small').textContent(), slogan)
+    assert.equal(await el('.top .brand small').isVisible(), width > 790)
     assert.deepEqual(
       await el('body,.hero,.homeGrid,.top,.continueCard').evaluateAll((ns) =>
         ns.filter((n) => n.scrollWidth > n.clientWidth + 1).map((n) => n.className),
@@ -108,7 +115,7 @@ try {
   await el('input[aria-label="חיפוש בהערות"]').waitFor()
   await p.goBack()
   await el('.dashboardHome').waitFor()
-  await btn('דף הבית', el('.dashboardHeader')).click()
+  await btn(homeLabel, el('.dashboardHeader')).click()
   await home.waitFor()
   await dock('עוד')
   assert.equal(await section.locator('.tractateProgress bdi').textContent(), '3.2%')
@@ -137,7 +144,8 @@ try {
     await btn(name, rail).click()
     await main.getByRole('heading', { level: 1, name, exact: true }).waitFor()
     assert.equal(new URL(wide.url()).hash, '#/' + path)
-    assert.ok((await wide.title()).includes(name))
+    assert.equal(await wide.title(), name + ' — ' + brand)
+    assert.ok((await wide.locator('meta[name=description]').getAttribute('content')).includes(brand))
     assert.equal(await wide.locator('dialog[open]').count(), 0)
     assert.equal(await rail.locator('[aria-current=page]').innerText(), name)
     assert.ok(await main.evaluate((n) => n.contains(document.activeElement)))

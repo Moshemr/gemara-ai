@@ -1,3 +1,4 @@
+import { brand, slogan } from '../src/brand.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { build } from 'esbuild'
@@ -104,6 +105,7 @@ test('A denied student can cancel the chooser or switch to the verified admin wi
   assert.equal(page.status, 403)
   assert.equal(page.headers.get('cache-control'), 'private, no-store')
   const html = await page.text()
+  assert.ok(html.includes(brand) && html.includes(slogan))
   assert.doesNotMatch(html, /example.org|hidden|admin-shell|csrf/)
   const switchPath = html.match(/href="(\/auth\/google\/start\?[^"]+)"/)?.[1]
   assert.equal(switchPath, '/auth/google/start?returnTo=%2Fadmin')

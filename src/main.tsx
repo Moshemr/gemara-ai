@@ -1,5 +1,5 @@
 import { Suspense, startTransition, use, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { brand, slogan } from './brand.ts'
+import { brand, slogan, studyDescription, studyMetadata } from './brand.ts'
 import { studyPath } from './urls.ts'
 import { tosafot } from './data/megillah/tosafot.ts'
 import { createRoot } from 'react-dom/client'
@@ -39,7 +39,7 @@ import {
   storageKey,
   type Change,
 } from './utils/state.ts'
-import { resolveTarget, type Scope } from './utils/sharing.ts'
+import { resolveTarget, shareMetadata, type Scope } from './utils/sharing.ts'
 // Keep the original cascade stable regardless of the order in which routes load.
 import './styles/notebook.css'
 import './styles/review.css'
@@ -119,6 +119,12 @@ const navigation = [
   ['המחברת שלי', NotebookPen, 'notes'],
   ['חזרה על הלימוד', RotateCcw, 'review'],
 ] as const
+const pageDescriptions: Partial<Record<Page, string>> = {
+  map: `מפת מסכת מגילה ב״${brand}״. בוחרים דף ללימוד ועוקבים אחרי ההתקדמות במסכת.`,
+  notes: `במחברת האישית של ״${brand}״ אפשר לשמור הערות וסימניות ולחזור לקטעים שסימנתם.`,
+  concepts: `מושגי יסוד במסכת מגילה עם הגדרות ודוגמאות מתוך הסוגיות ב״${brand}״.`,
+  timeline: `ציר הזמן של ״${brand}״ מציג את חכמי הגמרא ואת התקופות שבהן פעלו.`,
+}
 function useCompact() {
   const [query] = useState(() => window.matchMedia('(max-width: 790px)'))
   const [compact, setCompact] = useState(query.matches)
@@ -477,15 +483,21 @@ function App() {
       ?.focus({ preventScroll: true })
   }
   useLayoutEffect(() => {
+    if (loading || inRoom) return
+    const section = page ? pageTitles[page] : dashboard ? 'הלימוד שלי' : 'מסכת מגילה'
+    let metadata = {
+      title: section + ' — ' + brand,
+      description: (page && pageDescriptions[page]) ?? studyDescription,
+    }
+    if (pending || signing) metadata.title = (pending ? 'אישור מיזוג' : 'התחברות') + ' — ' + brand
+    // Keep the specific server-rendered title when a shared lesson or daf opens.
+    else if (incoming && (!page || !location.hash)) metadata = shareMetadata(incoming)
+    else if (studyScreen) metadata = studyMetadata(pageName(entry.ref).split(' ')[0])
+    document.title = metadata.title
+    document.querySelector('meta[name="description"]')?.setAttribute('content', metadata.description)
+  }, [loading, !!pending, signing, inRoom, page, dashboard, incoming, studyScreen, entry.ref])
+  useLayoutEffect(() => {
     if (loading || pending) return
-    if (!inRoom)
-      document.title = page
-        ? pageTitles[page] + ' · ' + brand
-        : dashboard
-          ? 'הלימוד שלי · ' + brand
-          : home
-            ? brand + ' · מסכת מגילה'
-            : lesson.title + ' | מגילה ' + pageName(entry.ref) + ' · ' + brand
     if (!inRoom && !focus.active && !document.querySelector('dialog[open]')) focusPage()
     const y = scrollTarget.current
     if (y !== undefined) window.scrollTo(0, y)
@@ -671,11 +683,11 @@ function App() {
               <button className="menu icon" aria-label="תפריט" onClick={() => open('more')}>
                 <Menu />
               </button>
-              <button className="brand" onClick={toHome}>
+              <button className="brand" aria-label={brand + ' — דף הבית'} onClick={toHome}>
                 <img src="/learn/book.svg" alt="" />
                 <span className="brandText">
                   <span className="brandName">{brand}</span>
-                  <small>{home ? 'תלמוד בבלי · מסכת מגילה' : slogan}</small>
+                  <small>{slogan}</small>
                 </span>
               </button>
               <nav aria-label="תפריט ראשי">

@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom'
-import { brand, dedication, slogan } from '../brand.ts'
+import { brand, dedication, domain, slogan } from '../brand.ts'
 import { pageHash } from '../navigation.ts'
 import { followPanel } from './Helpers.tsx'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -461,6 +461,7 @@ function ConceptPrint({
         ))}
         <div className="conceptFoot">
           {dedication}
+          <bdi dir="ltr">{domain}</bdi>
           <small>
             עמוד {i + 1} מתוך {count}
           </small>

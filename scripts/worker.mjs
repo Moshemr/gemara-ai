@@ -1,3 +1,4 @@
+import { brandHtml } from './brand-html.mjs'
 import { build } from 'esbuild'
 import { build as viteBuild } from 'vite'
 import { resolve } from 'node:path'
@@ -18,6 +19,7 @@ await buildPwa()
 // Keep the admin entry and its assets out of the study and standalone offline shells.
 await viteBuild({
   configFile: false,
+  plugins: [brandHtml],
   root: resolve('src/admin'),
   publicDir: false,
   base: '/admin/',

@@ -328,6 +328,11 @@ dialog.accountScreen {
 .mergeDownload {
   margin: 1px auto 13px;
 }
+@media (max-width: 790px) {
+  .accountBrand small {
+    display: none;
+  }
+}
 @media (max-width: 660px) {
   .accountBar {
     min-height: 74px;
@@ -338,9 +343,6 @@ dialog.accountScreen {
   }
   .accountBrand b {
     font-size: 1.56rem;
-  }
-  .accountBrand small {
-    font-size: 0.72rem;
   }
   .accountBrand img {
     width: 44px;
@@ -399,9 +401,6 @@ dialog.accountScreen {
   }
 }
 @media (max-width: 370px) {
-  .setupScreen .accountBrand small {
-    display: none;
-  }
   .accountBrand b {
     font-size: 1.3rem;
   }

@@ -1,6 +1,6 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
-import { dedication, slogan } from '../src/brand.ts'
+import { brand, dedication, slogan, studyMetadata } from '../src/brand.ts'
 import { lessons } from '../src/data/megillah/lessons.ts'
 import { lessonSummaries } from '../src/data/megillah/summaries.ts'
 import { appURL as url } from './app-url.mjs'
@@ -28,11 +28,16 @@ try {
   await page.evaluate(() => document.fonts.ready)
   assert.equal(await el('.brand small').textContent(), slogan)
   assert.equal(await el('.dedication').textContent(), dedication)
-  assert.ok((await el('meta[name=description]').getAttribute('content')).includes(slogan))
+  assert.equal(
+    await el('meta[name=description]').getAttribute('content'),
+    studyMetadata('ד׳').description,
+  )
   for (const width of [320, 360, 375, 390, 414, 791, 945, 1024, 1061, 1101, 1241, 1280, 1440]) {
     await page.setViewportSize({ width, height: 760 })
     await el(width <= 790 ? '.bottomNav' : '.dashboardSide').waitFor()
     await page.evaluate(() => document.fonts.ready)
+    assert.equal(await el('.brand .brandName').textContent(), brand)
+    assert.equal(await el('.brand small').isVisible(), width > 790)
     const overflow = await el('.top,body,.brand,.studyReview,.card,.dedication,.controls').evaluateAll(
       (nodes) => nodes.filter((x) => x.scrollWidth > x.clientWidth + 2).map((x) => x.className),
     )

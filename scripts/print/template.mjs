@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import * as icons from 'lucide-react'
-import { brand, dedication, slogan } from '../../src/brand.ts'
+import { brand, dedication, domain, slogan } from '../../src/brand.ts'
 import { plain, pageName, steps } from '../../src/data/megillah/lessons.ts'
 import { dafNumber } from '../../src/data/megillah/folio.ts'
 import { dafPoints, lessonSummaries } from '../../src/data/megillah/summaries.ts'
@@ -156,7 +156,7 @@ function header(name, label) {
 
 function footer(credits) {
   return `<footer>
-  <div class="dedication">${esc(dedication)}</div>
+  <div class="dedication">${esc(dedication)}<bdi dir="ltr">${domain}</bdi></div>
   <div class="credits"><span>${credits}</span><b></b></div>
   </footer>`
 }

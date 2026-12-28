@@ -1,3 +1,4 @@
+import { brand, slogan } from '../src/brand.ts'
 // Run against the built Worker only. Local OAuth, in-memory D1 and fictional
 // students keep even the optional screenshots independent of real accounts.
 import assert from 'node:assert/strict'
@@ -208,6 +209,11 @@ async function capture(page, screen, device) {
     ),
     device + ' ' + screen + ' overflow',
   )
+  assert.ok((await page.title()).includes(brand))
+  const logo = page.locator('aside .logo')
+  assert.ok((await logo.innerText()).includes(brand))
+  assert.equal(await logo.locator('small').textContent(), slogan)
+  assert.equal(await logo.locator('small').isVisible(), device === 'desktop')
   assert.equal(await page.locator('body').getByText(privateText).count(), 0)
   if (screenshotDir)
     await page.screenshot({

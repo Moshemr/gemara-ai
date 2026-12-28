@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { decodePDFRawStream, PDFArray, PDFDocument } from 'pdf-lib'
 import { chromium } from 'playwright-core'
-import { brand, slogan, dedication } from '../src/brand.ts'
+import { brand, slogan, dedication, domain } from '../src/brand.ts'
 import { guideFor } from '../src/data/megillah/dialogue.ts'
 import { steps } from '../src/data/megillah/lessons.ts'
 import { tosafot } from '../src/data/megillah/tosafot.ts'
@@ -11,7 +11,7 @@ import { studySheet, tosafotSheet } from '../scripts/print/template.mjs'
 import { appURL as url } from './app-url.mjs'
 
 assert.equal(brand, 'גמרא בקצב שלך')
-assert.equal(slogan, 'גמרא בהירה, צעד אחר צעד')
+assert.equal(slogan, 'גמרא בהירה, צעד אחר צעד, מכל מקום')
 
 // Expectations are explicit, independent of the application's selection routine.
 const cases = [
@@ -65,7 +65,7 @@ for (const id of new Set(cases.flatMap((c) => c.related))) {
   const texts = item
     ? [item.text, item.summary, item.question, item.answer, item.rashi]
     : turns.flatMap((turn) => [turn.text, turns.length === 1 ? entry.explanation : turn.summary])
-  for (const text of [brand, slogan, dedication, ...texts].filter(Boolean)) {
+  for (const text of [brand, slogan, dedication, domain, ...texts].filter(Boolean)) {
     const escaped = text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
     assert.ok(html.includes(escaped), id + ' missing ' + text)
   }

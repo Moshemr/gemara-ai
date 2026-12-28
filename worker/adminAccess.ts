@@ -1,3 +1,4 @@
+import { brand, slogan } from '../src/brand.ts'
 import { adminData } from './adminData.ts'
 import { adminPage, authenticate, sessionCookie, sessionHash } from './identity.ts'
 import type { PersonalEnv } from './personal.ts'
@@ -25,13 +26,13 @@ function failure(api: boolean, status: number, returnTo?: string) {
     : ''
   return new Response(
     `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} — ${brand}</title>
     <style>body{font:1.1rem system-ui;text-align:center;background:#fcf9f2;color:#162e53}
     main{padding:15vh 1rem}h1{margin-bottom:.65rem}p{margin:0 0 1.5rem}
     a{display:block;width:fit-content;margin:.5rem auto;color:white;background:#18385f;
     border-radius:.75rem;padding:.8rem 1.2rem;text-decoration:none;font-weight:600}
     a+a{color:#18385f;background:transparent;text-decoration:underline}</style></head>
-    <body><main><h1>${title}</h1>${signIn}<a href="/learn/#personal">חזרה לאזור האישי</a></main></body></html>`,
+    <body><main><strong>${brand}</strong><br><small>${slogan}</small><h1>${title}</h1>${signIn}<a href="/learn/#personal">חזרה לאזור האישי</a></main></body></html>`,
     { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
   )
 }
