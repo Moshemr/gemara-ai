@@ -1,7 +1,7 @@
 import { Suspense, startTransition, use, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { brand, slogan, studyDescription, studyMetadata } from './brand.ts'
 import { studyPath } from './urls.ts'
-import { tosafot } from './data/megillah/tosafot.ts'
+import { steps, lessons, tosafot } from './data/megillah/directory.ts'
 import { createRoot } from 'react-dom/client'
 import {
   BookOpen,
@@ -29,7 +29,8 @@ import {
 import '@fontsource-variable/frank-ruhl-libre'
 import '@fontsource-variable/heebo'
 import './fonts/numerals.css'
-import { pageName, steps, lessons, type Entry } from './data/megillah/lessons.ts'
+import { pageName } from './data/megillah/folio.ts'
+import type { Entry } from './data/megillah/lessons.ts'
 import type { Panel } from './features/Panels.tsx'
 import {
   useProgress,
@@ -39,7 +40,7 @@ import {
   storageKey,
   type Change,
 } from './utils/state.ts'
-import { resolveTarget, shareMetadata, type Scope } from './utils/sharing.ts'
+import type { Scope } from './utils/sharing.ts'
 // Keep the original cascade stable regardless of the order in which routes load.
 import './styles/notebook.css'
 import './styles/review.css'
@@ -94,9 +95,7 @@ const groupTools = deferred(() => import('./room/Havruta.tsx'))
 const portable = document.documentElement.hasAttribute('data-portable')
 // Focus keeps even a shared URL unchanged. After a deliberate step change,
 // reloading that history entry should resume study, not replay the invitation.
-function sharedEntry() {
-  return history.state?.continuedStudy ? undefined : resolveTarget(location.pathname)
-}
+const sharedLink = location.pathname.startsWith('/s/megillah/') ? import('./utils/sharing.ts') : null
 migrateHash()
 const routePanel = () => readPanel(location.hash)
 const roomRoute = () => !portable && (!!invitation() || location.hash === '#havruta')
@@ -151,6 +150,9 @@ function App() {
   const [signing, signIn] = useState(false)
 
   const [localHome, showLocalHome] = useState(!portable && location.hash === '#personal')
+  const links = sharedLink ? use(sharedLink) : null
+  const sharedEntry = () =>
+    history.state?.continuedStudy ? undefined : links?.resolveTarget(location.pathname)
   const [incoming, setIncoming] = useState(sharedEntry)
   const compact = useCompact()
   const [room, setRoom] = useState(initialRoom)
@@ -420,12 +422,13 @@ function App() {
     (dashboard || page === 'account' || page === 'deepen') && !pending ? use(accountTools()) : null
   const sign = signing ? use(signInTools()) : null
   const pos = steps.findIndex((e) => e.id === (incoming?.entry.id ?? state.current))
-  const entry = steps[pos],
-    { lesson, unit, index, id } = entry
+  const position = steps[pos]
+  const { lesson, unit, index, id } = position
   const needsStudy = visited || (!!panel && !['account', 'more', 'deepen'].includes(panel)) || !!sharing
   const study = needsStudy ? use(studyTools()) : null
   const group = room !== null ? use(groupTools()) : null
-  const guide = study?.guideFor(entry)
+  const entry = study?.steps[pos]
+  const guide = entry && study?.guideFor(entry)
   const active = guide?.turns[turn] ? turn : 0
   const scope = storageKey + (current ? '.account.' + current.personal.profile.userId : '.guest')
   const focus = useStudyFocus(scope, id, active)
@@ -443,7 +446,7 @@ function App() {
   const mode = state.mode ?? 'guided'
   const last = index === lesson.steps.length - 1
   const endOfDaf =
-    entry.ref.split('.')[0].slice(0, -1) !== steps[pos + 1]?.ref.split('.')[0].slice(0, -1)
+    position.ref.split('.')[0].slice(0, -1) !== steps[pos + 1]?.ref.split('.')[0].slice(0, -1)
   function jump(target: string, index: number) {
     showFlow(false)
     if (target !== id) go(target)
@@ -491,11 +494,11 @@ function App() {
     }
     if (pending || signing) metadata.title = (pending ? 'אישור מיזוג' : 'התחברות') + ' — ' + brand
     // Keep the specific server-rendered title when a shared lesson or daf opens.
-    else if (incoming && (!page || !location.hash)) metadata = shareMetadata(incoming)
-    else if (studyScreen) metadata = studyMetadata(pageName(entry.ref).split(' ')[0])
+    else if (links && incoming && (!page || !location.hash)) metadata = links.shareMetadata(incoming)
+    else if (studyScreen) metadata = studyMetadata(pageName(position.ref).split(' ')[0])
     document.title = metadata.title
     document.querySelector('meta[name="description"]')?.setAttribute('content', metadata.description)
-  }, [loading, !!pending, signing, inRoom, page, dashboard, incoming, studyScreen, entry.ref])
+  }, [loading, !!pending, signing, inRoom, page, dashboard, incoming, studyScreen, position.ref])
   useLayoutEffect(() => {
     if (loading || pending) return
     if (!inRoom && !focus.active && !document.querySelector('dialog[open]')) focusPage()
@@ -506,7 +509,7 @@ function App() {
   const consent = useLearning(
     learningEnabled && !loading && !pending && !portable,
     current?.personal.profile.csrf,
-    studyScreen && study && visited && guide ? id : undefined,
+    studyScreen && study && entry && visited && guide ? id : undefined,
     !panel && !signing && !sharing && !flow && topic === null,
   )
   // Consent is shared by guest and personal screens and stays outside the notebook.
@@ -608,7 +611,7 @@ function App() {
     </button>
   )
   const featurePanel =
-    panel && !['account', 'deepen', 'more'].includes(panel) && study && guide ? (
+    panel && !['account', 'deepen', 'more'].includes(panel) && study && entry && guide ? (
       <study.Panels
         timelineEra={era ?? study.topicFor(entry, guide.turns[active]?.speaker, active)?.period}
         key={panel + (current?.personal.profile.userId ?? 'guest')}
@@ -666,7 +669,7 @@ function App() {
             <group.Havruta
               id={room}
               scope={scope}
-              entry={entry}
+              entry={group.steps[pos]}
               state={state}
               change={update}
               compact={compact}
@@ -783,7 +786,7 @@ function App() {
                 edit={() => open('account')}
                 state={state}
                 change={change}
-                entry={entry}
+                entry={account.steps[pos]}
                 learn={learn}
                 open={open}
                 go={go}
@@ -799,13 +802,13 @@ function App() {
             guestNotice={guestNotice}
             storageError={error}
             state={state}
-            entry={entry}
+            entry={position}
             started={started}
             learn={learn}
             open={open}
           />
         )}
-        {focus.active && study && guide && (
+        {focus.active && study && entry && guide && (
           <study.FocusReader
             key={scope}
             entry={entry}
@@ -829,7 +832,7 @@ function App() {
             error={error}
           />
         )}
-        {!focus.active && study && visited && guide && (
+        {!focus.active && study && entry && visited && guide && (
           <main id="study" tabIndex={-1} hidden={!studyScreen} className="wrap">
             {error && <p role="alert">אין גישה לאחסון המקומי. השינויים יישמרו רק עד לרענון הדף.</p>}
             <div className="readerUtilities">
@@ -857,7 +860,7 @@ function App() {
                   </button>
                   <ChevronLeft />
                   <button onClick={() => open('page')}>
-                    דף {pageName(entry.ref)} <ChevronDown />
+                    דף {pageName(position.ref)} <ChevronDown />
                   </button>
                   <i />
                   <button onClick={() => open('map')}>
@@ -930,7 +933,7 @@ function App() {
             <study.MarkScope entry={entry} state={state} change={change} />
             {last && (
               <study.LessonSummary
-                lesson={lesson}
+                lesson={entry.lesson}
                 finish={endOfDaf ? () => open('finish') : undefined}
               />
             )}
@@ -964,7 +967,7 @@ function App() {
                   </>
                 ) : (
                   <>
-                    {steps[pos + 1].ref.split('.')[0] !== entry.ref.split('.')[0]
+                    {steps[pos + 1].ref.split('.')[0] !== position.ref.split('.')[0]
                       ? 'לדף ' + pageName(steps[pos + 1].ref)
                       : last
                         ? 'לסוגיה הבאה'
@@ -1009,7 +1012,7 @@ function App() {
               </>
             )}
             {page === 'deepen' && account && (
-              <account.Deepen entry={entry} state={state} goTosafot={goTosafot} go={go} />
+              <account.Deepen entry={account.steps[pos]} state={state} goTosafot={goTosafot} go={go} />
             )}
             {featurePanel}
           </SitePage>
@@ -1017,14 +1020,14 @@ function App() {
         {!page && featurePanel}
         {!inRoom && (
           <StudyFooter
-            passage={studyScreen ? entry.ref : undefined}
+            passage={studyScreen ? position.ref : undefined}
             showSources={() => open('sources')}
           />
         )}
       </div>
       {bottom}
 
-      {study && topic !== null && (
+      {study && entry && topic !== null && (
         <study.Concepts
           done={state.done}
           turnIndex={active}
@@ -1039,7 +1042,7 @@ function App() {
           close={() => showTopic(null)}
         />
       )}
-      {study && flow && (
+      {study && entry && flow && (
         <study.FlowMap
           entry={entry}
           active={active}

@@ -3,7 +3,7 @@ import test from 'node:test'
 import { steps, lessons, type Entry } from '../src/data/megillah/lessons.ts'
 import { printGroups, parsePages, formatPages, togglePrintGroup } from '../src/utils/printSelection.ts'
 
-test('Both daf groups retain split sources and all steps in cross-page topics', () => {
+test('All daf groups retain split sources and all steps in cross-page topics', () => {
   const { topics, dafs } = printGroups(steps)
   assert.deepEqual(
     topics.map((t) => t.title),
@@ -13,25 +13,35 @@ test('Both daf groups retain split sources and all steps in cross-page topics', 
     topics.flatMap((t) => t.ids),
     steps.map((e) => e.id),
   )
-  assert.equal(topics.length, 21)
+  assert.equal(topics.length, lessons.length)
   assert.deepEqual(
     dafs.map((d) => d.title),
-    ['דף ד׳', 'דף ה׳'],
+    ['ד׳', 'ה׳', 'ו׳', 'ז׳', 'ח׳', 'ט׳', 'י׳', 'י״א', 'י״ב', 'י״ג', 'י״ד', 'ט״ו'].map((n) => 'דף ' + n),
   )
   assert.deepEqual(
     dafs.map((d) => d.ids.length),
-    [37, 37],
+    [37, 37, 48, 43, 41, 35, 41, 38, 39, 46, 35, 44],
   )
   assert.deepEqual(
     dafs.map((d) => d.sides.map((s) => s.ids.length)),
     [
       [13, 24],
       [19, 18],
+      [19, 29],
+      [21, 22],
+      [18, 23],
+      [16, 19],
+      [11, 30],
+      [24, 14],
+      [19, 20],
+      [24, 22],
+      [22, 13],
+      [22, 22],
     ],
   )
   assert.deepEqual(
     dafs.map((d) => topics.filter((t) => d.ids.includes(t.ids[0])).length),
-    [9, 12],
+    [9, 12, 9, 8, 6, 8, 9, 8, 8, 7, 7, 10],
   )
   for (const daf of dafs) {
     assert.deepEqual(
@@ -107,7 +117,7 @@ test('Overlapping topic, side and whole-daf toggles fill partial selections and 
   const all = togglePrintGroup(remaining, dafs[0].ids)
   assert.deepEqual(all, new Set([outside, ...dafs[0].ids]))
   const both = togglePrintGroup(all, dafs[1].ids)
-  assert.deepEqual(both, new Set(steps.map((e) => e.id)))
+  assert.deepEqual(both, new Set(steps.slice(0, 74).map((e) => e.id)))
   assert.deepEqual(togglePrintGroup(both, dafs[0].ids), new Set(dafs[1].ids))
   assert.deepEqual(togglePrintGroup(all, dafs[0].ids), original)
   assert.deepEqual(togglePrintGroup(original, []), original)
@@ -126,8 +136,8 @@ test('A4 ranges accept RTL separators, trim spaces, deduplicate and sort numeric
   for (const input of [
     '0',
     '0-3',
-    '1,75',
-    '2-75',
+    '1,485',
+    '2-485',
     '6-5',
     '-3',
     '4-',
@@ -157,5 +167,5 @@ test('Canonical compact ranges round trip without mutating the provided array', 
   assert.deepEqual(parsePages(text, 15), [1, 3, 4, 5, 6, 9, 10, 15])
   assert.equal(formatPages([]), '')
   assert.equal(formatPages([4, 4]), '4')
-  assert.equal(formatPages(steps.map((_, i) => i + 1)), '1-74')
+  assert.equal(formatPages(steps.map((_, i) => i + 1)), '1-484')
 })

@@ -1,3 +1,4 @@
+import { batch } from '../src/account/records.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { migrate } from '../tests/google.mjs'
@@ -150,7 +151,13 @@ test('D1 accepts a full notebook above SQL parameter limits and rejects malforme
     ...Array.from({ length: 31 }, (_, i) => item('manualDafim', String(i + 2))),
     item('focusSize', '', 0),
   ]
-  const profile = await json('a', 'POST', 'merge', { items })
+  // Exercise the same size limit and sequential chunks as the real sync client.
+  let profile
+  for (let i = 0; i < items.length;) {
+    const chunk = batch(items.slice(i))
+    profile = await json('a', 'POST', 'merge', { items: chunk })
+    i += chunk.length
+  }
   assert.equal(profile.items.length, items.length)
   const next = item('review', '4a.1')
   for (const bad of [

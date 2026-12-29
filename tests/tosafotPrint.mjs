@@ -17,7 +17,7 @@ function checkIdentity(html) {
   assert.equal(html.split(escape(slogan)).length, 2, 'One slogan per page')
 }
 
-assert.equal(steps.length, 74)
+assert.equal(steps.length, 484)
 for (const page of studyMasters.flat()) {
   const html = studySheet(page)
   checkIdentity(html)
@@ -39,7 +39,7 @@ for (const page of studyMasters.flat()) {
     }
   }
 }
-assert.equal(tosafot.length, 20)
+assert.equal(tosafot.length, 76)
 for (const mode of ['summary', 'full']) {
   const pdf = await PDFDocument.load(readFileSync(root + 'source/tosafot-' + mode + '.pdf'))
   assert.ok(pdf.getTitle().includes(brand))

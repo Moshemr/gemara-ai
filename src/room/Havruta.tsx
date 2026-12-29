@@ -857,3 +857,5 @@ function People({
     </div>
   )
 }
+
+export { steps } from '../data/megillah/lessons.ts'

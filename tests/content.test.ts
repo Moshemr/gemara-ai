@@ -4,18 +4,22 @@ import { lessons, steps, plain, pages, folios, pageName } from '../src/data/megi
 import data from '../src/data/megillah/texts.json' with { type: 'json' }
 import { defaultOpinion, friday, sabbath, schedule } from '../src/data/megillah/calendar.ts'
 
-test('The guided steps reproduce all 72 Sefaria segments and Rashi in order', () => {
-  assert.equal(lessons.length, 21)
-  assert.equal(steps.length, 74)
+test('The guided steps reproduce all 482 Sefaria segments and Rashi in order', () => {
+  assert.equal(lessons.length, 101)
+  assert.equal(steps.length, 484)
   assert.equal(new Set(steps.map((s) => s.id)).size, steps.length)
   assert.equal(steps.map((s) => s.before).join(''), data.prev)
-  assert.equal(steps.map((s) => s.after).join(''), data.next)
+  assert.deepEqual(steps.map((s) => s.after).filter(Boolean), [
+    data.texts['6a.1'].source.split('. ')[0] + '.',
+    data.next,
+  ])
   const refs = Object.keys(data.texts)
-  assert.equal(refs.length, 72)
+  assert.equal(refs.length, 482)
   assert.deepEqual(Array.from(new Set(steps.map((s) => s.ref))), refs)
   for (const [ref, { source, rashi }] of Object.entries(data.texts)) {
     const matches = steps.filter((s) => s.ref === ref)
-    assert.equal(matches.map((s) => s.text).join(' '), source, ref)
+    const reading = matches.map((s) => s.text).join(' ')
+    assert.equal(ref === '6a.1' ? steps[73].after + ' ' + reading : reading, source, ref)
     assert.deepEqual(
       matches.flatMap((s) => s.comments),
       rashi,
@@ -51,9 +55,18 @@ test('Friday and Sabbath calendars preserve the two different Tanna Kamma opinio
   }
 })
 
-test('Dapim 4 and 5 are consecutive and the boundary between 5a and 5b stays in the same lesson', () => {
-  assert.deepEqual(folios, ['4', '5'])
-  assert.deepEqual(pages.map(pageName), ['ד׳ ע״א', 'ד׳ ע״ב', 'ה׳ ע״א', 'ה׳ ע״ב'])
+test('Dapim 4–15 are consecutive and the boundary between 5a and 5b stays in the same lesson', () => {
+  assert.deepEqual(
+    folios,
+    Array.from({ length: 12 }, (_, i) => String(i + 4)),
+  )
+  assert.deepEqual(
+    pages.map(pageName),
+    ['ד׳', 'ה׳', 'ו׳', 'ז׳', 'ח׳', 'ט׳', 'י׳', 'י״א', 'י״ב', 'י״ג', 'י״ד', 'ט״ו'].flatMap((n) => [
+      n + ' ע״א',
+      n + ' ע״ב',
+    ]),
+  )
   assert.deepEqual(
     steps.slice(36, 39).map((s) => s.id),
     ['4b.24', '5a.1', '5a.2'],
@@ -62,6 +75,9 @@ test('Dapim 4 and 5 are consecutive and the boundary between 5a and 5b stays in 
     steps.find((s) => s.id === '5b.1')!.lesson.steps.map((s) => s.id),
     ['5a.19', '5b.1', '5b.2'],
   )
-  assert.equal(steps.at(-1)!.id, '5b.18')
-  assert.equal(plain(steps.at(-1)!.after), 'ואישתכח כוותי.')
+  assert.equal(steps[73].id, '5b.18')
+  assert.equal(plain(steps[73].after), 'ואישתכח כוותי.')
+  assert.equal(steps[74].id, '6a.1')
+  assert.equal(steps.at(-1)!.id, '15b.22')
+  assert.equal(plain(steps.at(-1)!.after), 'ששמשי מוחק וגבריאל כותב.')
 })

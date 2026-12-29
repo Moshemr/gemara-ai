@@ -11,6 +11,13 @@ export const illustrations = {
   tiberias: 'lake',
   huzal: 'lake',
   names: 'lake',
+  shores: 'lake',
+  cities: 'gates',
+  adar: 'moon',
+  gifts: 'basket',
+  manuscript: 'parchment',
+  sanctuary: 'gates',
+  court: 'court',
 } as const
 
 export type Illustration = keyof typeof illustrations

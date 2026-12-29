@@ -7,9 +7,39 @@ on:
 permissions:
   contents: read
 jobs:
+  # Each viewport reads the entire tractate. These runs need only the reader,
+  # so they can run in parallel with PDF generation and the integration tests.
+  layout:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [phone, desktop, small, landscape]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      APP_URL: http://127.0.0.1:4173/learn/
+      CHROMIUM_PATH: /usr/bin/google-chrome
+      FOCUS_GROUP: ${{ matrix.group }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npx vite build
+      - name: Read every step in focus mode
+        run: |
+          npm run preview -- --port 4173 --strictPort --host 127.0.0.1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --retry 10 --retry-connrefused --retry-delay 1 --silent --output /dev/null "$APP_URL"
+          node tests/focusLayout.mjs
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 30
     env:
       CF_SEND_TELEMETRY: 'false'
       APP_URL: http://127.0.0.1:4173/learn/
@@ -38,7 +68,7 @@ jobs:
           npm run check:ui
           npm run check:share
           npm run check:guided
-          npm run check:focus
+          FOCUS_GROUP=commentary npm run check:focus
           npm run check:pdf
           npm run check:selection
           npm run check:tosafot

@@ -116,6 +116,19 @@ function passage(entry, turn, i, count) {
  <div><div class="text">${before}${esc(turn.text)}${after}</div>
  <p class="exp">${esc(count === 1 ? entry.explanation : turn.summary)}</p></div></div>`
 }
+// A rapid exchange has many short replies. Keep speaker labels inline and
+// print one shared explanation in the diagram instead of repeating ten rows.
+function reading(entry, turns) {
+  if (parseInt(entry.ref) < 6 || turns.length <= 5)
+    return turns.map((t, i) => passage(entry, t, i, turns.length)).join('')
+  return (
+    '<div class="text discussion">' +
+    turns
+      .map((t) => '<span>' + esc(t.speaker) + ' · ' + esc(turnKinds[t.kind]) + '</span> ' + esc(t.text))
+      .join(' ') +
+    '</div>'
+  )
+}
 function vocabulary(entry) {
   // Recover the actual vocalized phrase, including any prefixes, from its source.
   const words = entry.text.split(' ')
@@ -137,7 +150,7 @@ function vocabulary(entry) {
     .join('')
 }
 function notes(e) {
-  const topic = e.rashiGuide ? null : topicFor(e, concepts[e.id])
+  const topic = e.rashiGuide ? null : topicFor(e, concepts[e.id] ?? guideFor(e).turns[0].speaker)
   let title = e.rashiGuide ? 'רש״י בקצרה' : topic.name
   let body = e.rashiGuide || topic.definition
   if (e.id === '4b.1') {
@@ -185,8 +198,8 @@ export function sheet(entry, summary = false) {
  <section class="title">${art(lesson.visual)}
  <div class="kicker">${esc(entry.title)}</div>
  <h1>${esc(lesson.title)}</h1>
- <p>${esc(introductions[id])}</p></section>
- <section class="read">${turns.map((t, i) => passage(entry, t, i, turns.length)).join('')}</section>
+ <p>${esc(introductions[id] ?? guideFor(entry).question)}</p></section>
+ <section class="read">${reading(entry, turns)}</section>
  ${id === '4b.1' ? monday() : diagram(entry)}
  ${notes(entry)}
  ${summary ? recap(lesson) : ''}

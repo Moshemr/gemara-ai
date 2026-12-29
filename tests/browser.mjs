@@ -1,5 +1,6 @@
 import { brand, slogan } from '../src/brand.ts'
 import { chromium } from 'playwright-core'
+import { dafNumber } from '../src/data/megillah/folio.ts'
 import { steps, plain } from '../src/data/megillah/lessons.ts'
 import { existsSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -148,7 +149,7 @@ try {
   await btn('מפת המסכת').click()
   await btn('דף ד׳').click()
   await el('.listRow').first().click()
-  console.log('Walking all 74 steps and checking every dictionary link on a mobile viewport')
+  console.log('Walking all 484 steps and checking every dictionary link on a mobile viewport')
   await page.setViewportSize({ width: 360, height: 780 })
   await btn('מפה').click()
   await el('main.sitePage .dafCell').first().waitFor()
@@ -165,7 +166,7 @@ try {
       plain(w).replace(/[^א-ת ]/g, ''),
     )
     for (const t in s.words) assert.ok(words.includes(t), s.id + ' ' + t)
-    if (s.id.startsWith('5')) {
+    if (parseInt(s.id) >= 5) {
       await el('.visualToggle').click()
       await el('.fiveChoices button').last().click()
       assert.ok((await text('.fiveAnswer')).length > 10, s.id)
@@ -178,7 +179,9 @@ try {
     await layout('Rashi ' + s.id)
     await click('.markDone')
     await click('.next')
-    if (s.id === '4b.24') await btn('לדף ה׳').click()
+    const next = steps[steps.indexOf(s) + 1]
+    if (next && parseInt(s.id) !== parseInt(next.id))
+      await btn('לדף ' + dafNumber(parseInt(next.id))).click()
   }
   assert.match(await text('dialog .modalBody > h3'), /יישר כוח/)
   await btn('לתחילת הדף').click()

@@ -1,3 +1,4 @@
+import marks from './readingMarks.json' with { type: 'json' }
 import { guideFor } from './dialogue.ts'
 import { plain, type Entry } from './lessons.ts'
 import data from './texts.json' with { type: 'json' }
@@ -8,6 +9,7 @@ export type SourcePart = {
   turn: number
   continuation: boolean
   join?: boolean
+  wordStart?: number
 }
 
 // Only these sentence openings may divide a single turn. The number is the
@@ -47,16 +49,44 @@ function splitAt(text: string, starts?: string[]) {
   return parts
 }
 
+const marked: Record<string, number[][]> = marks.source
+const commentary = new Map<string, number[]>()
+for (const [ref, groups] of Object.entries(marks.rashi) as [keyof typeof data.texts, number[][]][])
+  groups.forEach((cuts, i) => commentary.set(data.texts[ref].rashi[i], cuts))
+for (const [ref, cuts] of Object.entries(marks.additions) as [keyof typeof tosafot, number[]][])
+  commentary.set(tosafot[ref], cuts)
+
+function atOffsets(text: string, offsets: number[]) {
+  const words = text.split(' ')
+  return [...offsets, words.length].map((n, i) => words.slice(offsets[i - 1] ?? 0, n).join(' '))
+}
+
+export function markedPhrases(entry: Entry, part: SourcePart) {
+  const offsets = marked[entry.id]?.[part.turn]
+  if (!offsets) return
+  const start = part.wordStart
+  if (start === undefined) return
+  const end = start + part.text.split(' ').length
+  return atOffsets(
+    part.text,
+    offsets.filter((n) => n > start && n < end).map((n) => n - start),
+  )
+}
+
 export function sourceParts(entry: Entry): SourcePart[] {
   const { turns } = guideFor(entry)
   return turns.flatMap(({ text }, turn) => {
     const last = turn === turns.length - 1
     const source = [turn === 0 && entry.before, text, last && entry.after].filter(Boolean).join(' ')
-    const parts = splitAt(source, sentences[entry.id]?.[turn])
+    const offsets = marked[entry.id]?.[turn]
+    const words = source.split(' ')
+    const stops = offsets?.filter((n) => /[.!?]$/.test(words[n - 1]))
+    const parts = stops ? atOffsets(source, stops) : splitAt(source, sentences[entry.id]?.[turn])
     return parts.map((text, index) => ({
       text,
       turn,
       continuation: index > 0,
+      ...(stops && { wordStart: stops[index - 1] ?? 0 }),
       // Prefer keeping adjacent speakers or arguments in one sentence together.
       ...(!last && index === parts.length - 1 && !/[.!?]$/.test(text) && { join: true }),
     }))
@@ -252,5 +282,6 @@ const readings = new Map<string, string[]>([
 ])
 
 export function commentaryParts(text: string): string[] {
-  return splitAt(text, readings.get(text))
+  const offsets = commentary.get(text)
+  return offsets ? atOffsets(text, offsets) : splitAt(text, readings.get(text))
 }

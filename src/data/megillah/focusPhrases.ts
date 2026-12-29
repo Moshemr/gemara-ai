@@ -1,3 +1,4 @@
+import { markedPhrases } from './focusBreaks.ts'
 import type { SourcePart } from './focusBreaks.ts'
 import { plain, type Entry } from './lessons.ts'
 
@@ -228,7 +229,7 @@ export function focusPhrases(entry: Entry, part: SourcePart): string[] {
   // until its pauses are reviewed. Render only the original pointed words.
   const text = plain(part.text)
   const reviewed = pauses[entry.id]?.find((line) => line.replaceAll('|', ' ') === text)
-  if (!reviewed) return [part.text]
+  if (!reviewed) return markedPhrases(entry, part) ?? [part.text]
   const words = part.text.split(' ')
   return reviewed.split('|').map((phrase) => words.splice(0, phrase.split(' ').length).join(' '))
 }

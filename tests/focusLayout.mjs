@@ -62,7 +62,7 @@ async function readAll(width, height, zoom = 1, size = 2) {
     let baseline
     let continued = false
     let nextSteps = 0
-    for (let i = 0; i < 2000; i++) {
+    for (let i = 0; i < 15000; i++) {
       const { step, part, size: level } = get('.focusReader').dataset
       const quiz = get('.focusGloss .focusQuiz')
       const phase = quiz?.querySelector('h2')?.innerText ?? 'reading'
@@ -233,7 +233,7 @@ async function readAll(width, height, zoom = 1, size = 2) {
     }
     throw new Error('Reader did not reach the end of the tractate')
   }, size)
-  assert.equal(steps.length, 74)
+  assert.equal(steps.length, 484)
   const { source, explanation, question, answer, summary } = results.texts
   for (const texts of [source, explanation, question, answer])
     assert.deepEqual(
@@ -335,10 +335,12 @@ async function commentary() {
 }
 
 try {
-  for (const [width, height] of [
-    [390, 844],
-    [1920, 1080],
+  const group = process.env.FOCUS_GROUP
+  for (const [name, width, height] of [
+    ['phone', 390, 844],
+    ['desktop', 1920, 1080],
   ]) {
+    if (group && group !== name) continue
     let previous = 0
     for (let size = 0; size < 4; size++) {
       const font = await readAll(width, height, 1, size)
@@ -346,15 +348,19 @@ try {
       previous = font
     }
   }
-  await readAll(320, 568, 2)
-  await readAll(568, 320, 1, 3)
-  await readAll(320, 480, 1, 3)
-  await readAll(844, 390)
-  await readAll(844, 390, 1, 3)
-  await readAll(1280, 850)
-  await commentary()
+  if (!group || group === 'small') {
+    await readAll(320, 568, 2)
+    await readAll(320, 480, 1, 3)
+  }
+  if (!group || group === 'landscape') {
+    await readAll(568, 320, 1, 3)
+    await readAll(844, 390)
+    await readAll(844, 390, 1, 3)
+    await readAll(1280, 850)
+  }
+  if (!group || group === 'commentary') await commentary()
   assert.deepEqual(errors, [])
-  console.log('Long Tosafot, mobile illustration and rotation passed')
+  console.log('Verified focus layout', group ?? 'all groups')
 } finally {
   await browser.close()
 }

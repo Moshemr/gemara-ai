@@ -183,7 +183,7 @@ try {
   assert.deepEqual(after.saved, stored.saved)
   assert.deepEqual(errors, [])
   console.log(
-    'Verified 101 link previews, share actions, mobile layout, deep links and private progress',
+    'Verified all link previews, share actions, mobile layout, deep links and private progress',
   )
 } finally {
   await browser.close()

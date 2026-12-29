@@ -646,7 +646,7 @@ function FocusedStep({
                     data-active={here}
                   >
                     <div className="focusVoice">
-                      {(piece.continuation || continued) && (
+                      {(probe || piece.continuation || continued) && (
                         <b className="focusContinues">המשך דברי {turn.speaker}</b>
                       )}
                       {!piece.continuation && !continued && (

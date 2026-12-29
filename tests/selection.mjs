@@ -8,7 +8,7 @@ import { previewPath } from '../src/utils/sharing.ts'
 import { printSheets, studyMasters } from '../src/utils/printSheets.ts'
 import { appURL as url } from './app-url.mjs'
 
-assert.equal(steps.length, 74)
+assert.equal(steps.length, 484)
 const all = steps.map((_, i) => i + 1)
 
 // Identify a sheet by the text operators in its heading and source, ignoring footer numbering.
@@ -115,7 +115,7 @@ try {
   }
   async function download(numbers) {
     const link = el('.printDownload[download]')
-    await link.waitFor({ timeout: 30000 })
+    await link.waitFor({ timeout: 90000 })
     const [file] = await Promise.all([page.waitForEvent('download'), link.click()])
     assert.match(file.suggestedFilename(), /\.pdf$/i)
     const doc = await PDFDocument.load(readFileSync(await file.path()))
@@ -128,7 +128,7 @@ try {
   }
 
   await edit()
-  assert.equal(await checks.count(), 21)
+  assert.equal(await checks.count(), 101)
   assert.ok(await confirm.isDisabled())
   await layout()
   // Select daf 5 first to verify that the PDF still follows tractate order.
@@ -152,10 +152,20 @@ try {
   // Both cross-amud topics overlap their own side A by one page (13 and 56).
   await edit()
   await tab('דפים')
-  assert.equal(await checks.count(), 6)
+  assert.equal(await checks.count(), 36)
   assert.deepEqual(await el('.dafFamily > .selectionItem .sheetRange').allTextContents(), [
     '1-37',
     '38-74',
+    '75-122',
+    '123-165',
+    '166-206',
+    '207-241',
+    '242-282',
+    '283-320',
+    '321-359',
+    '360-405',
+    '406-440',
+    '441-484',
   ])
   for (const i of [1, 4]) {
     assert.ok(await checks.nth(i).evaluate((input) => input.indeterminate))
@@ -166,11 +176,11 @@ try {
 
   await edit()
   await tab('עמודי הדפסה')
-  assert.equal(await checks.count(), 74)
+  assert.equal(await checks.count(), 484)
   await layout()
   const ranges = el('.selectionPages')
   assert.equal(await ranges.inputValue(), '1-17,38-58')
-  await ranges.fill('75')
+  await ranges.fill('485')
   assert.ok(await confirm.isDisabled())
   await ranges.fill('74, 37–39, 1-3, 2, 38, 14')
   await confirm.click()
@@ -182,7 +192,7 @@ try {
   await click('בחירת הכול')
   await confirm.click()
   await preview(all)
-  assert.equal(expected(all).length, 77)
+  assert.equal(expected(all).length, 497)
   await download(all)
   await click('חזרה')
   await el('main[data-page=print]').waitFor({ state: 'hidden' })
@@ -278,7 +288,7 @@ try {
       )
     }
     const link = el('.printDownload[download]')
-    await link.waitFor({ timeout: 30000 })
+    await link.waitFor({ timeout: 90000 })
     const [file] = await Promise.all([page.waitForEvent('download'), link.click()])
     const doc = await PDFDocument.load(readFileSync(await file.path()))
     assert.deepEqual(
@@ -304,7 +314,7 @@ try {
   await download(mixed)
   await edit()
   assert.equal(await ranges.inputValue(), '5-6,16,39')
-  assert.equal(await checks.count(), 74)
+  assert.equal(await checks.count(), 484)
   await ranges.fill('16')
   await confirm.click()
   await preview([16])

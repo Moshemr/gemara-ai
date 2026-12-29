@@ -229,3 +229,16 @@ test('Note details and personal Tosafot stars stay attached to their sources acr
     )
   }
 })
+
+test('Old split passages and new double-digit dapim survive the same v1 notebook round trip', () => {
+  const data = {
+    ...copy,
+    current: '15b.22',
+    done: ['4a.5-2', '5b.18', '6a.1', '10b.30', '11a.1', '15b.22'],
+    notes: { '4a.1': 'שלי', '15b.22': 'ספר הזיכרונות' },
+    tosafotNotes: { '4a.1.1': 'שאלה', '15b.10.1': 'לחזרה' },
+    manualDafim: [2, 6, 15],
+  }
+  assert.deepEqual(restoreProgress(data), data)
+  assert.deepEqual(parseBackup(exportProgress(data)), data)
+})

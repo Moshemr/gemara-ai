@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { steps, lessons } from '../src/data/megillah/lessons.ts'
+import { steps, lessons, pages, folios } from '../src/data/megillah/lessons.ts'
 import { brand, dedication, slogan } from '../src/brand.ts'
 import { allTargets, targetFor, resolveTarget, origin } from '../src/utils/sharing.ts'
 
 test('All public destinations are stable and return to the intended reading', () => {
   const targets = allTargets()
-  assert.equal(targets.length, steps.length + lessons.length + 4 + 2)
-  assert.equal(new Set(targets.map((t) => t.url)).size, 101)
+  assert.equal(targets.length, steps.length + lessons.length + pages.length + folios.length)
+  assert.equal(new Set(targets.map((t) => t.url)).size, targets.length)
   for (const target of targets) {
     assert.equal(resolveTarget(target.path)?.entry.id, target.entry.id)
     assert.ok(target.entry.text.includes(target.quote.replace(/…$/, '')))

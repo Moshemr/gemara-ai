@@ -1,3 +1,4 @@
+import { moreLessons } from './extension.ts'
 import { step, type Lesson } from './model.ts'
 import { fiveA } from './fiveA.ts'
 import { fiveB } from './fiveB.ts'
@@ -577,6 +578,7 @@ export const lessons: Lesson[] = [
   // One account starts on 5a and continues on 5b.
   { ...fiveA.at(-1)!, steps: [...fiveA.at(-1)!.steps, ...fiveB[0].steps] },
   ...fiveB.slice(1),
+  ...moreLessons,
 ]
 
 export const steps = lessons.flatMap((lesson, unit) =>

@@ -171,10 +171,14 @@ test('completion evidence is bound to a real progress revision; only live step m
   assert.equal(await count('learning_events'), 0)
   assert.equal(await post('progress', { items: marks.map((m) => mark(m)) }, account), 200)
   assert.equal(await count('learning_events'), 0)
-  assert.equal(await send(marks, await session('b')), 204)
+  const sendBatches = async (who) => {
+    for (let i = 0; i < marks.length; i += 100)
+      assert.equal(await send(marks.slice(i, i + 100), who), 204)
+  }
+  await sendBatches(await session('b'))
   assert.equal(await count('learning_events'), 0)
-  assert.equal(await send(marks), 204)
-  assert.equal(await send(marks), 204)
+  await sendBatches()
+  await sendBatches()
   const types = async (kind) =>
     (
       await db
@@ -182,7 +186,7 @@ test('completion evidence is bound to a real progress revision; only live step m
         .bind(kind)
         .all()
     ).results.map((row) => row.item_key)
-  assert.deepEqual(await types('daf_completed'), ['5'])
+  assert.deepEqual(await types('daf_completed'), folios.slice(1).sort())
   assert.deepEqual(await types('tractate_completed'), [])
   const last = make('step_completed', missing.key)
   assert.equal(await post('progress', { items: [mark(last)] }, account), 200)
@@ -190,7 +194,7 @@ test('completion evidence is bound to a real progress revision; only live step m
   assert.deepEqual(await types('tractate_completed'), [])
   assert.equal(await send([last]), 204)
   assert.equal(await send([last]), 204)
-  assert.deepEqual(await types('daf_completed'), ['4', '5'])
+  assert.deepEqual(await types('daf_completed'), [...folios].sort())
   assert.deepEqual(await types('tractate_completed'), [tractateKey])
   assert.equal((await types('sugya_completed')).length, lessons.length)
   assert.equal(await count('learning_events'), steps.length + lessons.length + folios.length + 1)

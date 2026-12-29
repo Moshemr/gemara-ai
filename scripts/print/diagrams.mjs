@@ -168,6 +168,24 @@ function comparison(entry) {
 }
 
 export function diagram(entry) {
+  if (parseInt(entry.ref) >= 6) {
+    const { turns } = guideFor(entry)
+    const [term, meaning] = Object.entries(entry.words)[0]
+    const cells =
+      turns.length > 1 && turns.length <= 3
+        ? turns.map(({ speaker, summary }) => [ScrollText, speaker, summary])
+        : [
+            [BookOpen, term, meaning],
+            [ScrollText, turns[0].speaker, entry.title],
+          ]
+    return sequence(
+      BookOpenText,
+      'מהלך הלימוד',
+      cells,
+      turns.length > 1 ? entry.explanation : null,
+      true,
+    )
+  }
   const panel = five[entry.id]
   if (panel) return sequence(BookOpenText, panel.title, panel.cells, null, panel.joined)
   if (entry.id === '4b.1') return ''

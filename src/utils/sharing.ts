@@ -121,7 +121,9 @@ export function shareMetadata(target: ShareTarget) {
   }
 }
 
+let directory: ShareTarget[] | undefined
 export function allTargets() {
+  if (directory) return directory
   const targets = new Map<string, ShareTarget>()
   for (const scope of Object.keys(scopes) as Scope[]) {
     for (const e of steps) {
@@ -129,7 +131,7 @@ export function allTargets() {
       if (!targets.has(id)) targets.set(id, targetFor(scope, e))
     }
   }
-  return [...targets.values()]
+  return (directory = [...targets.values()])
 }
 
 export function resolveTarget(path: string) {
