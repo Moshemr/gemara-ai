@@ -1,0 +1,20 @@
+<svg viewBox="0 0 600 300" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="desk" x2="0" y2="1"><stop stop-color="#2e5269"/><stop offset="1" stop-color="#122f48"/></linearGradient>
+    <linearGradient id="vellum"><stop stop-color="#d6aa63"/><stop offset=".13" stop-color="#fff5d9"/><stop offset=".82" stop-color="#ffebbf"/><stop offset="1" stop-color="#c59a58"/></linearGradient>
+    <g id="rod" stroke="#613b1d" stroke-width="3"><rect x="-6" y="12" width="12" height="250" rx="6" fill="#d6a251"/><rect x="-18" y="39" width="36" height="199" rx="10" fill="url(#vellum)"/><path d="M-16 50h32m-32 176h32" stroke="#a07843"/></g>
+    <path id="lines" d="M0 0h31m9 0h22M0 15h22m7 0h33M0 30h40m8 0h14M0 45h11m8 0h43M0 60h28m7 0h27M0 75h39m9 0h14M0 90h6m7 0h49M0 105h22m9 0h31M0 120h45" fill="none" stroke="#805934" stroke-linecap="round" stroke-width="4"/>
+  </defs>
+  <path fill="url(#desk)" d="M0 0h600v300H0z"/>
+  <path stroke="#547085" stroke-width="2" opacity=".5" d="M0 65h600M0 144h600M0 228h600"/>
+  <ellipse cx="286" cy="239" rx="252" ry="31" fill="#071f31" opacity=".6"/>
+  <g transform="translate(81 25) rotate(-5 160 130)">
+    <path d="M0 50h329v177H0z" fill="url(#vellum)"/>
+    <use href="#rod"/><use href="#rod" x="330"/>
+    <use href="#lines" x="44" y="78"/><use href="#lines" x="132" y="78"/><use href="#lines" x="220" y="78"/>
+  </g>
+  <path d="M488 213Q450 129 526 59L579 23Q552 113 542 129L519 135L534 140Q522 173 488 183Z" fill="#fce3aa"/>
+  <path d="M481 222Q504 120 562 49" fill="none" stroke="#b48743" stroke-width="4"/>
+  <path d="M454 202h53l-3 13q23 9 19 42q-43 14-85 0q-4-33 19-42z" fill="#092134" stroke="#e6bd70" stroke-width="4"/>
+  <path stroke="#e6bd70" stroke-width="4" d="M458 215h46m-59 33q35 10 71 0"/>
+</svg>

@@ -49,9 +49,9 @@ try {
   const map = async (count) => {
     await btn('מפה').click()
     await el('.studyTotals').waitFor()
-    assert.deepEqual(await el('.studyTotals b').allTextContents(), ['0 מתוך 74', count + ' מתוך 20'])
+    assert.deepEqual(await el('.studyTotals b').allTextContents(), ['0 מתוך 484', count + ' מתוך 76'])
     await btn('דף ה׳').click()
-    assert.equal(await el('.studyTotals b').last().textContent(), count + ' מתוך 20')
+    assert.equal(await el('.studyTotals b').last().textContent(), count + ' מתוך 76')
     await backToStudy()
   }
   await map(0)
@@ -64,14 +64,15 @@ try {
   await btn('חיפוש בדפים').click()
   await btn('סיכום').click()
   const results = el('.summaryResult')
-  assert.equal(await results.count(), 23)
-  for (let i = 0; i < 23; i++) {
+  assert.equal(await results.count(), lessons.length + 12)
+  let dafIndex = 0
+  for (let i = 0; i < lessons.length + 12; i++) {
     const title = await results.nth(i).locator('b').textContent()
     await results.nth(i).click()
     await el('.summaryMatch').waitFor()
     if (title.startsWith('סיכום דף')) {
       assert.equal(await el('.dafSummary li').count(), 5)
-      assert.equal(await el('.summaryQuiz').count(), i === 0 ? 9 : 12)
+      assert.equal(await el('.summaryQuiz').count(), [9, 12, 9, 8, 6, 8, 9, 8, 8, 7, 7, 10][dafIndex++])
       const first = el('.summaryQuiz').first()
       assert.ok(await first.locator('p').isHidden())
       await first.locator('summary').click()
@@ -102,7 +103,7 @@ try {
   await el('.selectionConfirm').click()
   assert.equal(await level.inputValue(), 'all')
   assert.equal(await mode.inputValue(), 'full')
-  assert.equal(await el('.printCount').textContent(), 'עמוד 1 מתוך 97')
+  assert.equal(await el('.printCount').textContent(), 'עמוד 1 מתוך 573')
   await el('.printPaper img').evaluate((img) => img.decode())
   await el('.printPaper').click()
   await el('.largePaper img').waitFor()
@@ -112,17 +113,17 @@ try {
   await btn('התאמה לרוחב').click()
   await close()
   await el('.largePaper').waitFor({ state: 'hidden' })
-  assert.equal(await el('.printCount').textContent(), 'עמוד 2 מתוך 97')
+  assert.equal(await el('.printCount').textContent(), 'עמוד 2 מתוך 573')
   await el('.printCustom').click()
   assert.equal(await mode.inputValue(), 'full')
   await level.selectOption('recommended')
   await mode.selectOption('summary')
   await el('.selectionConfirm').click()
-  assert.equal(await el('.printCount').textContent(), 'עמוד 1 מתוך 90')
+  assert.equal(await el('.printCount').textContent(), 'עמוד 1 מתוך 560')
   await backToStudy()
   assert.deepEqual(await stored(), before)
   assert.deepEqual(errors, [])
-  console.log('Checked compact branding, both map counts, all 23 summaries, custom options and zoom')
+  console.log('Checked compact branding, both map counts, all summaries, custom options and zoom')
 } finally {
   await browser.close()
 }

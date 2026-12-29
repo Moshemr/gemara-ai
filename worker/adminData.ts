@@ -26,11 +26,14 @@ export function midnight(day: string) {
   return Number(clock.format(t)) === 1 ? t - 3600000 : t
 }
 const between = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / dayMs) + 1
-const liveSteps = Object.values(sugyot).flat()
-const inList = (keys: string[]) => keys.map((k) => "'" + k + "'").join(',')
-const complete = (items: string[][]) =>
-  items.map((ids) => `(sum(item_key IN (${inList(ids)}))=${ids.length})`).join('+')
-const live = liveSteps.length
+// One catalogue parameter keeps D1's expression depth and aggregate count
+// independent of how many sugyot are available. A step contributes once to
+// its sugya and once to its daf, including when a sugya spans two dapim.
+const groups = JSON.stringify({
+  topic: Object.values(sugyot),
+  page: Object.values(dafim),
+})
+const live = Object.values(sugyot).flat().length
 const sorts = {
   name: 'name COLLATE NOCASE',
   email: 'email COLLATE NOCASE',
@@ -60,12 +63,19 @@ function scope(p: Period, one = false) {
   const { from, to, asOf, since, admins } = p
   const oldest = shift(from, -between(from, to))
   const cutoff = asOf - 30 * dayMs
-  const only = one ? ' AND user_id=?1' : ''
+  const only = one ? ' AND user_id=?2' : ''
   const end = Math.min(asOf + 1, midnight(shift(to, 1)))
-  const common = `WITH marks AS (
-    SELECT user_id,count(*) done, ${complete(Object.values(sugyot))} topics,
-    ${complete(Object.values(dafim))} pages
-    FROM progress WHERE field='done' AND value='true' AND item_key IN (${inList(liveSteps)})${only} GROUP BY user_id
+  const common = `WITH catalogue AS MATERIALIZED (
+    SELECT kind.key kind, unit.key unit, json_array_length(unit.value) required, member.value item_key
+    FROM json_each(?1) kind, json_each(kind.value) unit, json_each(unit.value) member
+  ), progress_by_unit AS (
+    SELECT user_id, kind, unit, required, count(*) n
+    FROM progress JOIN catalogue USING(item_key)
+    WHERE field='done' AND value='true'${only} GROUP BY user_id, kind, unit, required
+  ), marks AS (
+    SELECT user_id, sum(n) FILTER (WHERE kind='topic') done,
+      sum(kind='topic' AND n=required) topics, sum(kind='page' AND n=required) pages
+    FROM progress_by_unit GROUP BY user_id
   ), flags AS (
     SELECT user_id,count(*) n FROM progress WHERE field IN ('unclear','tosafotUnclear') AND value='true'${only} GROUP BY user_id
   ), days AS (
@@ -92,7 +102,7 @@ function scope(p: Period, one = false) {
     LEFT JOIN days d ON d.user_id=u.id LEFT JOIN milestones ms ON ms.user_id=u.id
     LEFT JOIN achieved a ON a.user_id=u.id
     LEFT JOIN progress pos ON pos.user_id=u.id AND pos.field='current' AND pos.item_key=''
-    WHERE u.created_at<=${asOf} ${admins ? '' : "AND u.role='student'"} ${one ? 'AND u.id=?1' : ''}
+    WHERE u.created_at<=${asOf} ${admins ? '' : "AND u.role='student'"} ${one ? 'AND u.id=?2' : ''}
   ) `
   const registered = `registered>=${midnight(from)} AND registered<${end}`
   const cohort = `${registered} AND started<${end}`
@@ -119,14 +129,16 @@ function scope(p: Period, one = false) {
 }
 function totals(db: D1Database, p: Period) {
   const { common, terms } = scope(p)
-  return db.prepare(
-    common +
-      'SELECT ' +
-      Object.entries(terms)
-        .map(([k, v]) => `count(CASE WHEN ${v} THEN 1 END) AS "${k}"`)
-        .join(',') +
-      ',coalesce(sum(flags),0) flags FROM roster',
-  )
+  return db
+    .prepare(
+      common +
+        'SELECT ' +
+        Object.entries(terms)
+          .map(([k, v]) => `count(CASE WHEN ${v} THEN 1 END) AS "${k}"`)
+          .join(',') +
+        ',coalesce(sum(flags),0) flags FROM roster',
+    )
+    .bind(groups)
 }
 
 async function dashboard(db: D1Database, p: Period) {
@@ -210,7 +222,7 @@ async function students(request: Request, db: D1Database, p: Period) {
     status && states[status as keyof typeof states],
     start && 'registered>=' + midnight(start),
     end && 'registered<' + midnight(shift(end, 1)),
-    '(instr(lower(name),lower(?1))>0 OR instr(lower(email),lower(?1))>0)',
+    '(instr(lower(name),lower(?2))>0 OR instr(lower(email),lower(?2))>0)',
   ]
     .filter(Boolean)
     .join(' AND ')
@@ -219,7 +231,10 @@ async function students(request: Request, db: D1Database, p: Period) {
     ' SELECT ' +
     columns +
     `,count(*) OVER() n,sum(flags) OVER() nf FROM roster WHERE ${filter} ORDER BY ${sorts[sort as keyof typeof sorts]} ${dir === 'asc' ? 'ASC' : 'DESC'},id LIMIT 25 OFFSET ${(page - 1) * 25}`
-  const { results } = await db.prepare(base).bind(q.trim()).all<Student & { n: number; nf: number }>()
+  const { results } = await db
+    .prepare(base)
+    .bind(groups, q.trim())
+    .all<Student & { n: number; nf: number }>()
   return Response.json({
     items: results.map(({ n, nf, ...s }) => s),
     count: results[0]?.n ?? 0,
@@ -232,7 +247,7 @@ async function students(request: Request, db: D1Database, p: Period) {
 async function profile(db: D1Database, p: Period, id: string) {
   const { common } = scope({ ...p, admins: true }, true)
   const [who, progress, dates, events] = await db.batch<Record<string, unknown>>([
-    db.prepare(common + 'SELECT ' + columns + ' FROM roster').bind(id),
+    db.prepare(common + 'SELECT ' + columns + ' FROM roster').bind(groups, id),
     db
       .prepare(
         "SELECT field,item_key FROM progress WHERE user_id=? AND field IN ('done','unclear','tosafotUnclear') AND value='true'",

@@ -107,7 +107,7 @@ try {
   assert.equal(await el('.dashProgress bdi').textContent(), '3.2%')
   assert.match(
     await el('.dashProgress small').textContent(),
-    /כולל דף אחד בסימון ידני · באתר דפים ד׳–ה׳/,
+    /כולל דף אחד בסימון ידני · באתר דפים ד׳–ט״ו/,
   )
   assert.equal(await btn('לכל ההערות').isVisible(), false)
   assert.equal(await btn('למפה', el('.dashProgress')).isVisible(), false)

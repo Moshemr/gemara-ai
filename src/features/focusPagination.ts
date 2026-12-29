@@ -59,6 +59,9 @@ function paginate(body: HTMLElement) {
     }
     let from = 0
     while (from < runs.length) {
+      // A long speaker name can wrap only after the continuation prefix
+      // is added. Measure that heading on the same fragment as the text.
+      block.toggleAttribute('data-resuming', from > 0)
       let lo = from + 1,
         hi = runs.length
       while (lo < hi) {
@@ -74,6 +77,7 @@ function paginate(body: HTMLElement) {
       })
       from = lo
     }
+    block.removeAttribute('data-resuming')
     for (const run of runs) run.hidden = false
   }
   return pageStarts(pieces, capacity).map((i) => pieces[i]?.start ?? 0)

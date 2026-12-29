@@ -1,5 +1,5 @@
 import { BookOpenText } from 'lucide-react'
-import { pageName, sourceUrl } from '../data/megillah/lessons.ts'
+import { pageName, sourceUrl } from '../data/megillah/folio.ts'
 import { SiteFooter } from './SiteFooter.ts'
 
 export function StudyFooter({ passage, showSources }: { passage?: string; showSources?: () => void }) {

@@ -187,7 +187,11 @@ export function Passage({
               {i === turns.length - 1 && entry.after && (
                 <>
                   {' '}
-                  <button className="context" onClick={origin} title="השלמה מדף ו׳ ע״א">
+                  <button
+                    className="context"
+                    onClick={origin}
+                    title={entry.ref === '5b.18' ? 'השלמה מדף ו׳ ע״א' : 'השלמה מדף ט״ז ע״א'}
+                  >
                     {show(entry.after)}
                   </button>
                 </>

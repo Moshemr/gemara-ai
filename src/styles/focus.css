@@ -1093,3 +1093,10 @@ html.studyFocusing #root {
     padding-block: 2px calc(2px + env(safe-area-inset-bottom));
   }
 }
+.focusProbe .focusPiece[data-continue='false']:not([data-resuming]) .focusContinues,
+.focusProbe .focusPiece[data-resuming] .focusVoice button {
+  display: none;
+}
+.focusVoice span {
+  white-space: nowrap;
+}

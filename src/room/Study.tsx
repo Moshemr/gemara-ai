@@ -777,7 +777,11 @@ export function Study({
       {sources && (
         <Modal title="המשך הגמרא" close={() => showSources(false)}>
           <p>
-            {entry.before ? 'תחילת המשפט נמצאת בסוף דף ג׳ ע״ב.' : 'המשך המשפט נמצא בתחילת דף ו׳ ע״א.'}
+            {entry.before
+              ? 'תחילת המשפט נמצאת בסוף דף ג׳ ע״ב.'
+              : entry.ref === '5b.18'
+                ? 'המשך המשפט נמצא בתחילת דף ו׳ ע״א.'
+                : 'המשך המשפט נמצא בתחילת דף ט״ז ע״א.'}
           </p>
           <a
             className="link"

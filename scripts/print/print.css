@@ -443,6 +443,23 @@ footer a {
   display: inline-block;
 }
 .dedication bdi {
-  font: 500 10pt Arial, sans-serif;
+  font:
+    500 10pt Arial,
+    sans-serif;
   color: #435466;
+}
+.text.discussion {
+  padding-block: 10px;
+  text-wrap: pretty;
+}
+.discussion span {
+  display: inline-block;
+  font:
+    650 10.5pt/1.4 h,
+    sans-serif;
+  background: #f9efd7;
+  color: #714d21;
+  padding-inline: 5px;
+  border-radius: 4px;
+  vertical-align: middle;
 }

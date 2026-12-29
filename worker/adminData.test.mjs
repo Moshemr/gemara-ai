@@ -179,12 +179,12 @@ test('Every dashboard metric drills down to the same students, with separate eve
   assert.equal(all.items.find((s) => s.id === f).status, 'unknown')
   assert.equal(all.items.find((s) => s.id === c).topics, 1)
   const profile = await read('students/' + a, period)
-  assert.equal(profile.student.done, 74)
-  assert.equal(profile.student.topics, 21)
-  assert.equal(profile.student.pages, 2)
+  assert.equal(profile.student.done, 484)
+  assert.equal(profile.student.topics, Object.keys(sugyot).length)
+  assert.equal(profile.student.pages, 12)
   assert.equal(profile.student.current, '5b.18')
   assert.equal(profile.student.flags, 2)
-  assert.equal(profile.progress.length, 76)
+  assert.equal(profile.progress.length, 486)
   assert.ok(profile.progress.every((row) => ['done', 'unclear', 'tosafotUnclear'].includes(row.field)))
   assert.equal(profile.events[0].kind, 'review_revealed')
   assert.equal(profile.days, 3)
@@ -204,6 +204,32 @@ test('Every dashboard metric drills down to the same students, with separate eve
   await db.prepare('DELETE FROM users WHERE id=?').bind(a).run()
   assert.equal((await read('dashboard', period)).total.tractate, 0)
   await read('students/' + a, period, undefined, 404)
+})
+
+test('A past catalogue and a sugya across dapim retain their own progress and event counts', async (t) => {
+  const { db, read, user, mark, event } = await setup(t)
+  const now = Date.now()
+  const old = await user('Previous', now - 2000)
+  const crossing = await user('Crossing', now - 2000)
+  await db.batch([
+    ...[...dafim['4'], ...dafim['5']].map((id) => mark(old, 'done', id)),
+    event(old, 'tractate_completed', '4,5', now - 1000),
+    ...dafim['9'].map((id) => mark(crossing, 'done', id)),
+  ])
+  const previous = await read('students/' + old)
+  assert.equal(previous.student.done, 74)
+  assert.equal(previous.student.pages, 2)
+  assert.equal(previous.student.topics, 21)
+  assert.equal(previous.events[0].item_key, '4,5')
+  assert.equal((await read('students', {}, { stage: 'tractate' })).count, 0)
+
+  // 9b.18–10a.1 spans two dapim. Completing that sugya does not finish daf 10.
+  const before = (await read('students/' + crossing)).student
+  assert.equal(before.pages, 1)
+  await mark(crossing, 'done', '10a.1').run()
+  const after = (await read('students/' + crossing)).student
+  assert.equal(after.topics, before.topics + 1)
+  assert.equal(after.pages, 1)
 })
 
 test('Civil day boundaries in Jerusalem count registrations exactly once across both DST changes', async (t) => {

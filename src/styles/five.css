@@ -99,3 +99,15 @@
       color 0.2s;
   }
 }
+.dafArt.gates {
+  background-image: url('/art/gates.svg');
+}
+.dafArt.basket {
+  background-image: url('/art/basket.svg');
+}
+.dafArt.parchment {
+  background-image: url('/art/parchment.svg');
+}
+.dafArt.court {
+  background-image: url('/art/court.svg');
+}

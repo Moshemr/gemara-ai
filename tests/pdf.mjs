@@ -93,10 +93,10 @@ for (const { scope, entry } of allTargets()) {
   await checkPDF(set)
   for (const path of set.previews) images.add(path)
 }
-assert.equal(files.size, 101)
-assert.equal(images.size, 74)
+assert.equal(files.size, allTargets().length)
+assert.equal(images.size, steps.length)
 for (const layout of studyMasters.flat()) images.add(layout.preview)
-assert.equal(images.size, 96)
+assert.equal(images.size, studyMasters.flat().length)
 for (const path of images) {
   const bytes = readFileSync('dist' + path)
   assert.equal(bytes.readUInt16BE(), 0xffd8, path)
@@ -106,7 +106,7 @@ for (const path of images) {
     'Expected A4 preview in ' + path,
   )
 }
-console.log('Checked 101 PDF files, their page counts, embedded fonts and 96 JPEG previews')
+console.log('Checked all PDF files, page counts, embedded fonts and JPEG previews')
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',

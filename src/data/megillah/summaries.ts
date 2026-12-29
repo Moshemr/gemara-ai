@@ -1,3 +1,4 @@
+import { morePoints, moreSummaries } from './extension.ts'
 type LessonSummary = {
   question: string
   conclusion: string
@@ -165,6 +166,7 @@ export const lessonSummaries: Record<string, LessonSummary> = {
     review: 'למי פנה רבי יוחנן בנעוריו כדי לבדוק את פירושו?',
     answer: 'רבי יוחנן פנה אל הזקנים ושאל לדעתם. פרטי הזיהוי שהוא מציע מופיעים בדף הבא.',
   },
+  ...moreSummaries,
 }
 
 export const dafPoints: Record<string, string[]> = {
@@ -182,4 +184,5 @@ export const dafPoints: Record<string, string[]> = {
     'לפי רבה בנו של רבא, ההימנעות ממלאכה בפורים תלויה במנהג המקום. ייתכן שרבי נטע נטיעה של שמחה.',
     'חזקיה קרא בטבריה בי״ד ובט״ו. הכנרת מגינה על העיר, אך משאירה אותה גלויה לעין.',
   ],
+  ...morePoints,
 }

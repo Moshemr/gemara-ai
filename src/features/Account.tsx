@@ -285,7 +285,7 @@ function Tractate({ state, open }: Props) {
   const count = complete.length
   const percent = Math.round((1000 * count) / totalDafim) / 10
   const manual = state.manualDafim.length
-  const available = folios.map((d) => dafNumber(Number(d))).join('–')
+  const available = [folios[0], folios.at(-1)].map((d) => dafNumber(Number(d))).join('–')
   return (
     <section className="dashCard dashProgress">
       <CardTitle
@@ -513,3 +513,5 @@ export function Account(props: Props) {
     </>
   )
 }
+
+export { steps } from '../data/megillah/lessons.ts'

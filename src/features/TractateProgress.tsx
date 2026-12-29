@@ -1,5 +1,5 @@
 import { BookOpenText } from 'lucide-react'
-import { steps } from '../data/megillah/lessons.ts'
+import { steps } from '../data/megillah/directory.ts'
 import { dafNumber } from '../data/megillah/folio.ts'
 import type { Progress } from '../utils/state.ts'
 

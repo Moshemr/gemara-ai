@@ -7,7 +7,7 @@ export const pageTitles = {
   review: 'חזרה על הלימוד',
   unclear: 'לא הבנתי',
   settings: 'הגדרות תצוגה',
-  search: 'חיפוש בדפים ד׳–ה׳',
+  search: 'חיפוש בדפים ד׳–ט״ו',
   sources: 'מקורות וקרדיטים',
   concepts: 'מושגי יסוד',
   timeline: 'ציר הזמן',

@@ -6,7 +6,7 @@ export const slogan = 'גמרא בהירה, צעד אחר צעד, מכל מקו�
 export const domain = 'ai-gemara.org'
 export const dedication = 'לעילוי נשמת יפה בת דבורה ז״ל ורחמים בן ממה ז״ל'
 
-export const studyDescription = `${brand} — ${slogan}. לימוד מסכת מגילה, דפים ד׳ וה׳, עם ביאור בעברית, רש״י, תוספות, המחשות, סיכומים ודפי לימוד להדפסה לשבת.`
+export const studyDescription = `${brand} — ${slogan}. לימוד מסכת מגילה, דפים ד׳–ט״ו, עם ביאור בעברית, רש״י, תוספות, המחשות, סיכומים ודפי לימוד להדפסה לשבת.`
 
 export function studyMetadata(page: string) {
   return {

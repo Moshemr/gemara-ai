@@ -23,10 +23,14 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { illustrations, type Illustration } from '../data/megillah/art.ts'
-import { guideFor } from '../data/megillah/dialogue.ts'
+import { guideFor, turnKinds } from '../data/megillah/dialogue.ts'
 import type { Entry } from '../data/megillah/lessons.ts'
 
 const descriptions = {
+  gates: 'איור סמלי של חומה ושערי אבן',
+  basket: 'סל פירות, לחם וכלי משקה למשלוח מנות',
+  parchment: 'מגילה פרושה לצד קסת דיו וקולמוס',
+  court: 'איור סמלי של חצר מלכות ועמודים, וברקע ארמון',
   assembly: 'בית הכנסת והתכנסות הציבור לתפילה',
   moon: 'הירח מעל העמק ולוח השנה',
   grove: 'עצי צל ונטיעות בגינה',
@@ -34,7 +38,7 @@ const descriptions = {
 }
 type Option = [label: string, icon: LucideIcon, headline: string, caption: string]
 type Diagram = [question: string, ...options: Option[]]
-const charts: Record<Illustration, Diagram> = {
+const charts: Partial<Record<Illustration, Diagram>> = {
   feast: [
     'בני הכפרים מקדימים לקרוא',
     [
@@ -271,7 +275,7 @@ const special: Record<string, Diagram> = {
       'רב קובע את ערב שבת כיום הקריאה. ההקדמה עדיין מחייבת עשרה לשיטתו.',
     ],
   ],
-  '5a.6': charts.delay,
+  '5a.6': charts.delay!,
   '5a.7': [
     'האם הכפר מקדים?',
     [
@@ -287,8 +291,8 @@ const special: Record<string, Diagram> = {
       'לפי רבי יהודה, בכפר שאין בו מנהג כזה קוראים את המגילה בזמן הרגיל.',
     ],
   ],
-  '5a.8': charts.city,
-  '5a.9': charts.delay,
+  '5a.8': charts.city!,
+  '5a.9': charts.delay!,
   '5b.15': [
     'מה עשוי להיחשב לחומה?',
     [
@@ -334,8 +338,29 @@ const dates: Diagram = [
 ]
 for (const id of ['5b.6', '5b.7', '5b.8']) special[id] = dates
 
+function diagramFor(entry: Entry, scene: Illustration): Diagram {
+  const chart = special[entry.id] ?? charts[scene]
+  if (chart) return chart
+  const { turns } = guideFor(entry)
+  const [term, meaning] = Object.entries(entry.words)[0]
+  const moves: Option[] =
+    turns.length > 1 && turns.length <= 3
+      ? turns.map(({ speaker, kind, summary }, i) => [
+          String(i + 1) + ' · ' + turnKinds[kind],
+          ScrollText,
+          speaker,
+          summary,
+        ])
+      : [
+          ['מושג', BookOpen, term, meaning],
+          ['למחשבה', MessageCircleQuestion, turns[0].speaker, entry.question],
+          ['תשובה', Scale, entry.title, entry.answer],
+        ]
+  return [entry.lesson.title, ...moves]
+}
+
 export function sceneTitle(entry: Entry, scene: Illustration) {
-  return (special[entry.id] ?? charts[scene])[0]
+  return diagramFor(entry, scene)[0]
 }
 
 const defaults: Record<string, number> = {
@@ -367,9 +392,12 @@ export function FiveScene({
   scene: Illustration
   turnIndex: number
 }) {
-  const [question, ...answers] = special[entry.id] ?? charts[scene]
+  const [question, ...answers] = diagramFor(entry, scene)
   const speaker = guideFor(entry).turns[turnIndex]?.speaker
-  const matched = answers.findIndex(([name]) => name === speaker)
+  const matched =
+    !charts[scene] && guideFor(entry).turns.length === answers.length
+      ? turnIndex
+      : answers.findIndex(([name]) => name === speaker)
   const [index, pick] = useState(matched >= 0 ? matched : (defaults[entry.id] ?? 0))
   const [, , headline, caption] = answers[index]
   const count = entry.id === '5a.5' || entry.id === '5a.8'

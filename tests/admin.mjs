@@ -51,10 +51,11 @@ const browser = await chromium.launch({
 })
 const privateText = 'PRIVATE-NOTE-MUST-NOT-LEAK'
 const errors = []
+const steps = Object.values(sugyot).flat()
 const people = [
   // Fictional name, days since registration, stages done, days since last activity.
   ['יונתן לדוגמה', 6, 45, 0],
-  ['אביגיל לדוגמה', 3, 74, 0],
+  ['אביגיל לדוגמה', 3, steps.length, 0],
   ['איתן לדוגמה', 5, 38, 0],
   ['הדס לדוגמה', 4, 29, 1],
   ['אלעד לדוגמה', 2, 16, 1],
@@ -65,7 +66,7 @@ const people = [
   ['הלל לדוגמה', 0, 0, null],
   ['מיכל לדוגמה', 3, 0, null],
   ['מנחם לדוגמה', 1, 0, null],
-  ['אורי לדוגמה', 8, 74, 1],
+  ['אורי לדוגמה', 8, steps.length, 1],
   ['תמר לדוגמה', 10, 37, 2],
   ['אביב לדוגמה', 12, 12, 4],
   ['אלישבע לדוגמה', 11, 40, 3],
@@ -73,7 +74,6 @@ const people = [
   ['גיל לדוגמה', 47, 22, 34],
 ]
 const registered = people.filter(([, age]) => age < 7).length
-const steps = Object.values(sugyot).flat()
 const guests = [16, 24, 13, 11, 17, 9, 21, 7, 11, 8, 16, 12, 3, 7]
 async function seed(db) {
   const now = Date.now()

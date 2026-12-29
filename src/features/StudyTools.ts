@@ -13,3 +13,5 @@ export { UnclearButton } from './Review.tsx'
 export { topicFor } from '../data/megillah/concepts.ts'
 export { guideFor } from '../data/megillah/dialogue.ts'
 export { MarkScope } from './MarkScope.tsx'
+
+export { steps } from '../data/megillah/lessons.ts'

@@ -5,7 +5,7 @@ import originals from '../src/data/megillah/tosafot.json' with { type: 'json' }
 import { tosafot, tosafotFor } from '../src/data/megillah/tosafot.ts'
 
 // Sefaria's local Vilna Edition commentary references, in source order.
-// Megillah 5b:15 also links to Tosafot on 3b:13:1, outside these four pages.
+// Megillah 5b:15 also links to Tosafot on 3b:13:1, outside these pages.
 const expected = [
   '4a.1.1',
   '4a.2.1',
@@ -27,9 +27,65 @@ const expected = [
   '5b.11.1',
   '5b.12.1',
   '5b.12.2',
+  '6a.4.1',
+  '6a.8.1',
+  '6a.14.1',
+  '6b.14.1',
+  '6b.19.1',
+  '6b.26.1',
+  '7a.8.1',
+  '7a.15.1',
+  '7a.19.1',
+  '7b.7.1',
+  '7b.10.1',
+  '7b.15.1',
+  '7b.21.1',
+  '8a.1.1',
+  '8a.3.1',
+  '8a.4.1',
+  '8a.18.1',
+  '8b.22.1',
+  '9a.5.1',
+  '9a.6.1',
+  '9a.8.1',
+  '9a.12.1',
+  '9a.15.1',
+  '9a.16.1',
+  '9b.6.1',
+  '9b.7.1',
+  '9b.13.1',
+  '9b.17.1',
+  '10a.2.1',
+  '10a.5.1',
+  '10a.8.1',
+  '10a.10.1',
+  '10b.18.1',
+  '10b.29.1',
+  '11a.23.1',
+  '12a.13.1',
+  '12a.17.1',
+  '12b.5.1',
+  '12b.7.1',
+  '12b.11.1',
+  '13a.2.1',
+  '13a.9.1',
+  '13a.16.1',
+  '13b.7.1',
+  '13b.22.1',
+  '14a.17.1',
+  '14a.18.1',
+  '14b.1.1',
+  '14b.2.1',
+  '14b.2.2',
+  '14b.13.1',
+  '15a.7.1',
+  '15a.14.1',
+  '15a.16.1',
+  '15b.4.1',
+  '15b.10.1',
 ]
 
-test('All 20 local Tosafot retain the entire Hebrew text and link to the exact source', () => {
+test('All 76 local Tosafot retain the entire Hebrew text and link to the exact source', () => {
   assert.deepEqual(Object.keys(originals), expected)
   assert.deepEqual(
     tosafot.map((t) => t.id),
@@ -43,12 +99,12 @@ test('All 20 local Tosafot retain the entire Hebrew text and link to the exact s
     assert.ok(t.title.length <= 40 && t.summary.length <= 150, t.id)
     if (t.question) assert.ok(t.question.endsWith('?') && (t.answer || t.rashi), t.id)
     if (t.answer) assert.ok(t.question, t.id)
-    if (t.heading) assert.equal(t.heading, t.text.split('.')[0].trim(), t.id)
+    if (t.heading) assert.equal(t.heading, t.text.split(/ [–-] |\. /)[0].trim(), t.id)
     assert.equal(Boolean(t.rashi), t.text.includes('רש"י'), t.id)
   }
   assert.deepEqual(
     tosafot.filter((t) => t.rashi).map((t) => t.id),
-    ['5a.2.1', '5b.3.1'],
+    ['5a.2.1', '5b.3.1', '8a.18.1'],
   )
 })
 
@@ -62,7 +118,7 @@ test('Each comment is reachable exactly once in lesson order and belongs to its 
     return comments
   })
   assert.deepEqual(ordered, tosafot)
-  assert.equal(new Set(ordered.map((t) => t.stepId)).size, 15)
+  assert.equal(new Set(ordered.map((t) => t.stepId)).size, 70)
   for (const id of ['4a.9-1', '4a.9-2', '4b.1', '5b.15', 'missing']) assert.deepEqual(tosafotFor(id), [])
 })
 
@@ -77,7 +133,7 @@ test('The split at 4a:5 separates women, the liturgical addendum and the Shabbat
   assert.equal(women[2].recommended, false)
   assert.deepEqual(
     tosafot.filter((t) => !t.heading),
-    [women[2]],
+    [women[2], tosafotFor('12b.11')[0]],
   )
   assert.deepEqual(
     tosafotFor('4a.5-2').map((t) => t.id),
@@ -106,5 +162,5 @@ test('Every lesson with Tosafot highlights one or two readings', () => {
     const count = comments.filter((t) => t.recommended).length
     assert.ok(count === 1 || count === 2, lesson.title)
   }
-  assert.equal(covered, 10)
+  assert.equal(covered, 54)
 })

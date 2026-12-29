@@ -1,0 +1,20 @@
+<svg viewBox="0 0 600 300" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#7fabb7"/><stop offset=".65" stop-color="#fce2ad"/></linearGradient>
+    <linearGradient id="marble"><stop stop-color="#9b7145"/><stop offset=".45" stop-color="#f6ce89"/><stop offset="1" stop-color="#956743"/></linearGradient>
+    <g id="col"><path fill="url(#marble)" d="M-21 30h42v207h-42z"/><path fill="#163450" stroke="#dbaa55" stroke-width="4" d="M-40 30h80L23 62h-46zM-25 222h50v13h10v26h-70v-26h10z"/><path d="M-14 68v146M0 68v146M14 68v146" stroke="#8a5938" stroke-width="3"/></g>
+    <path id="tree" d="M0 228Q-34 218 0 103Q34 218 0 228Z" fill="#276058"/>
+  </defs>
+  <path fill="url(#dawn)" d="M0 0h600v300H0z"/>
+  <circle cx="364" cy="114" r="46" fill="#fff4c9"/>
+  <path d="M0 177L150 125L279 196L411 146L600 201v99H0Z" fill="#668b8c"/>
+  <path fill="#ae7747" d="M155 168h290v74H155z"/>
+  <path fill="#eec27b" d="M213 119h174v122H213z"/>
+  <path fill="#173959" d="M201 107h198l-10 22H211zM232 150h25v77h-25zM343 150h25v77h-25zM279 146h42v81h-42z"/>
+  <path stroke="#ffe8a4" stroke-width="4" d="M207 118h186M155 174h58m174 0h58"/>
+  <use href="#tree" x="147"/><use href="#tree" x="183"/><use href="#tree" x="417"/><use href="#tree" x="453"/>
+  <path d="M0 227h600v73H0z" fill="#ecd3a4"/><path d="M272 227h56l118 73H154Z" fill="#992f2e"/>
+  <path stroke="#f5c675" stroke-width="3" d="M283 227l-101 73m135-73l101 73"/>
+  <use href="#col" x="78"/><use href="#col" x="522"/>
+  <path fill="#152f49" d="M0 0h600v36H0z"/><path stroke="#dcae63" stroke-width="4" d="M0 11h600M0 28h600"/>
+</svg>

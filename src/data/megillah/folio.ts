@@ -17,3 +17,6 @@ export function pageName(ref: string) {
   if (!match) throw new Error('Invalid folio reference: ' + ref)
   return dafNumber(Number(match[1])) + (match[2] === 'a' ? ' ע״א' : ' ע״ב')
 }
+
+export const sourceUrl = (ref: string, rashi = false) =>
+  'https://www.sefaria.org/' + (rashi ? 'Rashi_on_' : '') + 'Megillah.' + ref + '?lang=he'

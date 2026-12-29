@@ -98,7 +98,7 @@ export function createLearning() {
       if (field === 'done' && value === true && completing.delete(id))
         events.push({ id, kind: 'step_completed', key, at: updatedAt })
     }
-    if (events.length) void post(events)
+    for (let i = 0; i < events.length; i += 100) void post(events.slice(i, i + 100))
   }
 
   return { setIdentity, consent, guestSession, action, marking, synced }

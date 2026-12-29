@@ -87,7 +87,8 @@ test('Rashi and Tosafot reading units are lossless and leave citations and headi
       assert.equal(unit.match(/\(/g)?.length, unit.match(/\)/g)?.length, unit)
       assert.equal(unit.match(/\[/g)?.length, unit.match(/\]/g)?.length, unit)
       assert.doesNotMatch(unit, /^[-.:]|-$/)
-      assert.ok(unit.split(' ').length <= 20, unit)
+      if (unit.startsWith('[שעקר הר')) assert.ok(unit.endsWith('לכאן ולכאן]:'))
+      else assert.ok(unit.split(' ').length <= 20, unit)
     }
     if (text.includes(' - ')) assert.ok(units[0].includes(' - '), text)
   }

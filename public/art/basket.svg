@@ -1,0 +1,18 @@
+<svg viewBox="0 0 600 300" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#133450"/><stop offset="1" stop-color="#547a88"/></linearGradient>
+    <pattern id="weave" width="36" height="16" patternUnits="userSpaceOnUse"><rect width="36" height="16" fill="#bd7941"/><path d="M0 4h16m4 8h16" stroke="#edbb70" stroke-width="6"/></pattern>
+    <g id="fruit"><circle r="31" fill="#b74731"/><path d="M0-26Q-34-31-29-50Q-9-50 0-26" fill="#789053"/><path d="M-15-14l-6 10" stroke="#f5b270" stroke-width="5" stroke-linecap="round"/></g>
+  </defs>
+  <path fill="url(#wall)" d="M0 0h600v300H0z"/>
+  <path fill="#efd4a4" d="M0 192h600v108H0z"/>
+  <ellipse cx="291" cy="246" rx="250" ry="27" fill="#b98754"/>
+  <path d="M165 171C163-24 399 12 384 176" fill="none" stroke="#d7a15b" stroke-width="17"/>
+  <path d="M452 85q11 33-15 56q-43 48-8 97h70q39-66-9-97q-24-17-5-56Z" fill="#e7aa59" stroke="#8e5832" stroke-width="6"/>
+  <path d="M415 184h100m-101 20h95" stroke="#15415b" stroke-width="9"/>
+  <use href="#fruit" x="212" y="151"/><use href="#fruit" x="271" y="131"/><use href="#fruit" x="334" y="146"/>
+  <path d="M143 159h266l-42 95H180z" fill="url(#weave)" stroke="#8e5832" stroke-width="5"/>
+  <path d="M140 159h273" stroke="#f2c385" stroke-width="14" stroke-linecap="round"/>
+  <ellipse cx="133" cy="223" rx="93" ry="40" fill="#d69241"/>
+  <path stroke="#ffda8b" stroke-width="12" stroke-linecap="round" d="M79 213l18 19m13-31l20 23m13-24l21 25m8-18l18 20"/>
+</svg>

@@ -1,3 +1,4 @@
+import { moreFocus, moreMoves } from './extension.ts'
 import { plain, type Entry } from './lessons.ts'
 import { type Marker, type Guide, t } from './turns.ts'
 import { focusA, movesA } from './fiveA.ts'
@@ -6,6 +7,7 @@ export { turnKinds, type Turn, type Guide, type Kind } from './turns.ts'
 // Key each focus question by the first stable step in the sugya, including across amudim.
 const focus: Record<string, string> = {
   '5a.1': 'כשמקדימים את הקריאה במגילה, מה קורה לסעודת פורים?',
+  ...moreFocus,
   ...focusA,
   ...focusB,
   '4a.1': 'ממתי היו לוד, אונו וגיא החרשים מוקפות חומה?',
@@ -28,6 +30,7 @@ const moves: Record<string, Marker[]> = {
       { relatesTo: '4b.24' },
     ),
   ],
+  ...moreMoves,
   ...movesA,
   ...movesB,
   '4a.1': [t('רבי יהושע בן לוי', 'statement', 'לשלוש הערים הייתה חומה כבר בימי יהושע בן נון.')],

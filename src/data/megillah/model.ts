@@ -15,8 +15,7 @@ type Ref = keyof typeof data.texts
 type Words = Record<string, string>
 export const plain = (s: string) => s.replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]/g, '')
 export { pageName } from './folio.ts'
-export const sourceUrl = (ref: string, rashi = false) =>
-  'https://www.sefaria.org/' + (rashi ? 'Rashi_on_' : '') + 'Megillah.' + ref + '?lang=he'
+export { sourceUrl } from './folio.ts'
 
 // A period separates the teaching units in these two Sefaria segments.
 export function step(
@@ -44,9 +43,22 @@ export function step(
     question,
     answer,
     rashiGuide,
-    text: part === '1' ? source.slice(0, cut) : part === '2' ? source.slice(cut).trim() : source,
+    // The end of R. Yohanan's sentence is already displayed with 5b.18.
+    text:
+      ref === '6a.1'
+        ? source.slice(cut).trim()
+        : part === '1'
+          ? source.slice(0, cut)
+          : part === '2'
+            ? source.slice(cut).trim()
+            : source,
     before: ref === '4a.1' ? data.prev : '',
-    after: ref === '5b.18' ? data.next : '',
+    after:
+      ref === '5b.18'
+        ? data.texts['6a.1'].source.split('. ')[0] + '.'
+        : ref === '15b.22'
+          ? data.next
+          : '',
     comments: part === '1' ? rashi.slice(0, split) : part === '2' ? rashi.slice(split) : rashi,
   }
 }
@@ -75,5 +87,12 @@ export type Lesson = {
     | 'tiberias'
     | 'huzal'
     | 'names'
+    | 'shores'
+    | 'cities'
+    | 'adar'
+    | 'gifts'
+    | 'sanctuary'
+    | 'manuscript'
+    | 'court'
   steps: Step[]
 }

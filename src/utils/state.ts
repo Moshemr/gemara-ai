@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { steps } from '../data/megillah/lessons.ts'
-import { tosafot } from '../data/megillah/tosafot.ts'
+import { steps, tosafot } from '../data/megillah/directory.ts'
 export const modes = ['guided', 'standard', 'independent'] as const
 export type Mode = (typeof modes)[number]
 export type FocusSize = 0 | 1 | 2 | 3

@@ -11,7 +11,8 @@ import {
 } from 'lucide-react'
 import { GoogleMark } from '../components/GoogleMark.ts'
 import { brand, brandParts, slogan } from '../brand.ts'
-import { pageName, type Entry } from '../data/megillah/lessons.ts'
+import { pageName } from '../data/megillah/folio.ts'
+import type { Position } from '../data/megillah/directory.ts'
 import { completedDafim, totalDafim } from './TractateProgress.tsx'
 import type { Panel } from './Panels.tsx'
 import type { Progress } from '../utils/state.ts'
@@ -177,7 +178,7 @@ export function Home({
   open,
 }: {
   state: Progress
-  entry: Entry
+  entry: Position
   started: boolean
   guestNotice: ReactNode
   storageError: boolean
@@ -282,7 +283,7 @@ export function ResumeCard({
   storageError = false,
 }: {
   state: Progress
-  entry: Entry
+  entry: Position
   started: boolean
   learn: () => void
   storageError?: boolean

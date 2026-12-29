@@ -1,3 +1,4 @@
+import { moreTosafot } from './extension.ts'
 import originals from './tosafot.json' with { type: 'json' }
 
 export type Tosafot = {
@@ -204,6 +205,7 @@ const guides: Record<Id, Guide> = {
     answer: 'אילו התכוונה המשנה להתיר מידה מסוימת של שמחה, היה עליה לפרש כמה מותר.',
     recommended: false,
   },
+  ...moreTosafot,
 }
 
 function stepFor(id: Id) {
@@ -213,8 +215,11 @@ function stepFor(id: Id) {
 
 export const tosafot: Tosafot[] = (Object.keys(guides) as Id[]).map((id) => {
   const text = originals[id]
-  // The Vilna text has no heading markup. Only the liturgical addendum has no opening quotation.
-  const heading = id === '4a.5.3' ? undefined : text.slice(0, text.indexOf('.')).trim()
+  // The later Vilna pages use a dash instead of a period. Never treat
+  // punctuation inside a reference as the end of the opening quotation.
+  const end = text.search(/ [–-] |\. /)
+  const heading =
+    id === '4a.5.3' || id === '12b.11.1' || end <= 0 ? undefined : text.slice(0, end).trim()
   return {
     id,
     stepId: stepFor(id),
