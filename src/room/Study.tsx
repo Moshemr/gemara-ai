@@ -787,7 +787,7 @@ export function Study({
             className="link"
             target="_blank"
             rel="noreferrer"
-            href={sourceUrl(entry.before ? '3b' : '6a')}
+            href={sourceUrl(entry.before ? '3b' : entry.ref === '5b.18' ? '6a' : '16a')}
           >
             למקור בספריא
             <ExternalLink />
