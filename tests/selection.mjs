@@ -8,7 +8,7 @@ import { previewPath } from '../src/utils/sharing.ts'
 import { printSheets, studyMasters } from '../src/utils/printSheets.ts'
 import { appURL as url } from './app-url.mjs'
 
-assert.equal(steps.length, 484)
+assert.equal(steps.length, 867)
 const all = steps.map((_, i) => i + 1)
 
 // Identify a sheet by the text operators in its heading and source, ignoring footer numbering.
@@ -128,7 +128,7 @@ try {
   }
 
   await edit()
-  assert.equal(await checks.count(), 101)
+  assert.equal(await checks.count(), 194)
   assert.ok(await confirm.isDisabled())
   await layout()
   // Select daf 5 first to verify that the PDF still follows tractate order.
@@ -152,7 +152,7 @@ try {
   // Both cross-amud topics overlap their own side A by one page (13 and 56).
   await edit()
   await tab('דפים')
-  assert.equal(await checks.count(), 36)
+  assert.equal(await checks.count(), 66)
   assert.deepEqual(await el('.dafFamily > .selectionItem .sheetRange').allTextContents(), [
     '1-37',
     '38-74',
@@ -166,6 +166,16 @@ try {
     '360-405',
     '406-440',
     '441-484',
+    '485-528',
+    '529-565',
+    '566-613',
+    '614-650',
+    '651-680',
+    '681-716',
+    '717-760',
+    '761-791',
+    '792-828',
+    '829-867',
   ])
   for (const i of [1, 4]) {
     assert.ok(await checks.nth(i).evaluate((input) => input.indeterminate))
@@ -176,11 +186,11 @@ try {
 
   await edit()
   await tab('עמודי הדפסה')
-  assert.equal(await checks.count(), 484)
+  assert.equal(await checks.count(), 867)
   await layout()
   const ranges = el('.selectionPages')
   assert.equal(await ranges.inputValue(), '1-17,38-58')
-  await ranges.fill('485')
+  await ranges.fill('868')
   assert.ok(await confirm.isDisabled())
   await ranges.fill('74, 37–39, 1-3, 2, 38, 14')
   await confirm.click()
@@ -192,7 +202,7 @@ try {
   await click('בחירת הכול')
   await confirm.click()
   await preview(all)
-  assert.equal(expected(all).length, 497)
+  assert.equal(expected(all).length, 890)
   await download(all)
   await click('חזרה')
   await el('main[data-page=print]').waitFor({ state: 'hidden' })
@@ -314,7 +324,7 @@ try {
   await download(mixed)
   await edit()
   assert.equal(await ranges.inputValue(), '5-6,16,39')
-  assert.equal(await checks.count(), 484)
+  assert.equal(await checks.count(), 867)
   await ranges.fill('16')
   await confirm.click()
   await preview([16])

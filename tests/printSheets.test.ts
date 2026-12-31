@@ -46,12 +46,12 @@ test('Mixed packets keep one cover, reviews after complete dapim, and stable mas
   assert.equal(mixed[1].entry.id, '4a.1')
   assert.equal(mixed.at(-1)?.preview, '/pdf/megillah/preview/review-5.jpg')
   const both = printSheets([...steps, ...steps].reverse())
-  assert.equal(both.length, 497)
+  assert.equal(both.length, 890)
   assert.deepEqual(
     both
       .filter((s) => s.kind === 'cover' || s.kind === 'review')
       .map((s) => s.preview.split('/').at(-1)),
-    ['cover.jpg', ...Array.from({ length: 12 }, (_, i) => 'review-' + (i + 4) + '.jpg')],
+    ['cover.jpg', ...Array.from({ length: 22 }, (_, i) => 'review-' + (i + 4) + '.jpg')],
   )
   assert.equal(both[38].kind, 'review')
   assert.equal(both[39].entry.id, '5a.1')
@@ -61,7 +61,7 @@ test('Mixed packets keep one cover, reviews after complete dapim, and stable mas
     assert.equal(master[p.index].preview, p.preview)
   }
   const inserts = printSheets(steps, 'all', 'full')
-  assert.equal(inserts.length, 497 + tosafot.length)
+  assert.equal(inserts.length, 890 + tosafot.length)
   assert.deepEqual(
     inserts.filter((p) => p.kind !== 'tosafot'),
     both,

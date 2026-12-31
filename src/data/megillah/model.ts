@@ -43,9 +43,9 @@ export function step(
     question,
     answer,
     rashiGuide,
-    // The end of R. Yohanan's sentence is already displayed with 5b.18.
+    // Opening words already displayed with the preceding amud (5b.18 and 15b.22).
     text:
-      ref === '6a.1'
+      ref === '6a.1' || ref === '16a.1'
         ? source.slice(cut).trim()
         : part === '1'
           ? source.slice(0, cut)
@@ -57,8 +57,10 @@ export function step(
       ref === '5b.18'
         ? data.texts['6a.1'].source.split('. ')[0] + '.'
         : ref === '15b.22'
-          ? data.next
-          : '',
+          ? data.texts['16a.1'].source.split('. ')[0] + '.'
+          : ref === '25b.20'
+            ? data.next
+            : '',
     comments: part === '1' ? rashi.slice(0, split) : part === '2' ? rashi.slice(split) : rashi,
   }
 }
@@ -94,5 +96,8 @@ export type Lesson = {
     | 'sanctuary'
     | 'manuscript'
     | 'court'
+    | 'synagogue'
+    | 'hours'
+    | 'readings'
   steps: Step[]
 }

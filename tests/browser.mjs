@@ -149,7 +149,7 @@ try {
   await btn('מפת המסכת').click()
   await btn('דף ד׳').click()
   await el('.listRow').first().click()
-  console.log('Walking all 484 steps and checking every dictionary link on a mobile viewport')
+  console.log('Walking all 867 steps and checking every dictionary link on a mobile viewport')
   await page.setViewportSize({ width: 360, height: 780 })
   await btn('מפה').click()
   await el('main.sitePage .dafCell').first().waitFor()

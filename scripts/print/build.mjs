@@ -55,7 +55,7 @@ function typeset(keys) {
     if (overflow)
       throw new Error(element.dataset.id + ': overflow in ' + overflow.outerHTML.slice(0, 90))
   }
-  window.sheets = new Map(sheets.map((s, i) => [keys?.[i] ?? s.dataset.id, s]))
+  if (keys) sheets.forEach((sheet, i) => window.sheets.set(keys[i], sheet))
 }
 async function arrange(page, sheets, keys) {
   await page.setContent(
@@ -91,12 +91,24 @@ const browser = await launch()
 try {
   const page = await browser.newPage({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 1.35 })
   await page.emulateMedia({ media: 'print' })
+  // Measure one master at a time. Laying out the whole tractate in a single
+  // document made each adjustment reflow over a thousand A4 sheets.
   const layouts = studyMasters.flat()
-  await arrange(
-    page,
-    layouts.map(studySheet),
-    layouts.map((s) => s.preview),
-  )
+  await arrange(page, [])
+  await page.evaluate(() => {
+    window.sheets = new Map()
+  })
+  for (const master of studyMasters) {
+    await page.evaluate(async (html) => {
+      document.body.innerHTML = html
+      await Promise.all(Array.from(document.images, (image) => image.decode()))
+      await document.fonts.ready
+    }, master.map(studySheet).join(''))
+    await page.evaluate(
+      typeset,
+      master.map((s) => s.preview),
+    )
+  }
   async function render(layouts, title, numbered) {
     await page.evaluate(
       ({ title, keys, numbered }) => {

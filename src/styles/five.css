@@ -108,6 +108,12 @@
 .dafArt.parchment {
   background-image: url('/art/parchment.svg');
 }
+.dafArt.bimah {
+  background-image: url('/art/bimah.svg');
+}
+.dafArt.daylight {
+  background-image: url('/art/daylight.svg');
+}
 .dafArt.court {
   background-image: url('/art/court.svg');
 }

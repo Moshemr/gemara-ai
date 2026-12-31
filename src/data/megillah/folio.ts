@@ -18,5 +18,12 @@ export function pageName(ref: string) {
   return dafNumber(Number(match[1])) + (match[2] === 'a' ? ' ע״א' : ' ע״ב')
 }
 
+// A continuation belongs to the next amud even when its words appear here.
+export function nextPage(ref: string) {
+  const page = ref.split('.')[0]
+  const daf = Number.parseInt(page)
+  return page.endsWith('a') ? daf + 'b' : daf + 1 + 'a'
+}
+
 export const sourceUrl = (ref: string, rashi = false) =>
   'https://www.sefaria.org/' + (rashi ? 'Rashi_on_' : '') + 'Megillah.' + ref + '?lang=he'

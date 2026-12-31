@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [phone, desktop, small, landscape]
+        group: [phone, desktop, small, landscape, standalone]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -30,13 +30,20 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx vite build
-      - name: Read every step in focus mode
+      - name: Build standalone reader
+        if: matrix.group == 'standalone'
+        run: node scripts/standalone.mjs
+      - name: Check reader layout and standalone reading
         run: |
           npm run preview -- --port 4173 --strictPort --host 127.0.0.1 &
           server=$!
           trap 'kill "$server"' EXIT
           curl --fail --retry 10 --retry-connrefused --retry-delay 1 --silent --output /dev/null "$APP_URL"
-          node tests/focusLayout.mjs
+          if [ "$FOCUS_GROUP" = standalone ]; then
+            STANDALONE=1 npm run check:ui
+          else
+            node tests/focusLayout.mjs
+          fi
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -75,7 +82,6 @@ jobs:
           npm run check:gaps
           npm run check:unclear-pdf
           npm run check:transfer
-          STANDALONE=1 npm run check:ui
       - name: Check marketing links and shared sitemap
         run: |
           npm run verify:marketing

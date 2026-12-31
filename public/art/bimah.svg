@@ -1,0 +1,37 @@
+<svg viewBox="0 0 600 300" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="room" x2="0" y2="1"><stop stop-color="#102941"/><stop offset="1" stop-color="#507485"/></linearGradient>
+    <linearGradient id="light" x2="0" y2="1"><stop stop-color="#90b2bf"/><stop offset=".65" stop-color="#f6db9d"/><stop offset="1" stop-color="#e4a95b"/></linearGradient>
+    <linearGradient id="gold"><stop stop-color="#89501f"/><stop offset=".45" stop-color="#f8cf79"/><stop offset="1" stop-color="#a46b30"/></linearGradient>
+    <linearGradient id="scroll"><stop stop-color="#cda05f"/><stop offset=".12" stop-color="#ffefc5"/><stop offset=".55" stop-color="#fff5dc"/><stop offset=".89" stop-color="#f6deab"/><stop offset="1" stop-color="#cfa063"/></linearGradient>
+    <g id="window" stroke="#d8b071">
+      <path d="M0 149V50a38 38 0 0 1 76 0v99z" fill="url(#light)" stroke-width="5"/>
+      <path d="M38 12v136M0 55h76M1 99h74M38 55 11 26m27 29 27-29" fill="none" stroke-width="3"/>
+      <path d="M-8 150h92v9H-8z" fill="#26485d"/>
+    </g>
+    <g id="roller">
+      <path d="M-4-23h8v193h-8z" fill="url(#gold)"/>
+      <path d="M-19 0q19-13 38 0v130q-19 13-38 0z" fill="url(#scroll)"/>
+      <g fill="url(#gold)" stroke="#804c24"><ellipse rx="23" ry="6"/><ellipse cy="130" rx="23" ry="6"/><circle cy="-24" r="7"/><path d="M-6 143h12l2 21-8 9-8-9z"/></g>
+    </g>
+    <g id="lines" stroke="#775337" stroke-width="3.4" opacity=".79">
+      <path d="M0 0h43m7 0h21M0 8h16m6 0h49M0 16h26m6 0h8m7 0h24M0 24h49m6 0h16M0 32h29m6 0h36M15 40h56"/>
+    </g>
+    <g id="column"><use href="#lines"/><use href="#lines" y="53"/></g>
+  </defs>
+  <path fill="url(#room)" d="M0 0h600v300H0z"/>
+  <use href="#window" x="35" y="18"/><use href="#window" x="489" y="18"/>
+  <g fill="none" stroke="#d7aa66"><path d="M155 180V83q0-100 145-115Q445-17 445 83v97" stroke-width="6"/><path d="M171 174V81Q171 4 300-14Q429 4 429 81v93" stroke-width="2"/></g>
+  <path fill="#844d2c" d="M0 199h600v101H0z"/><path fill="#c78b45" d="M0 196h600v8H0z"/>
+  <path fill="#582f1e" stroke="#d1a262" stroke-width="6" d="M103 105h394l64 165H39z"/>
+  <path fill="#142f4a" stroke="#daa954" stroke-width="4" d="M123 103h354l58 160v37H65v-37z"/>
+  <path d="M72 262h456M75 273h450" stroke="#d5a344" stroke-width="3"/>
+  <g transform="translate(300 94)">
+    <path d="M-137 4Q0 16 137 4L163 131Q0 145-163 131z" fill="url(#scroll)"/>
+    <use href="#column" x="-118" y="25"/><use href="#column" x="-35" y="25"/><use href="#column" x="48" y="25"/>
+    <use href="#roller" transform="translate(-140 3) rotate(11)"/><use href="#roller" transform="translate(140 3) rotate(-11)"/>
+    <path d="M85 59 151 136" stroke="#714723" stroke-width="7" stroke-linecap="round"/>
+    <path d="M84 57 151 135" stroke="#f8d37f" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="151" cy="135" r="7" fill="url(#gold)"/>
+  </g>
+</svg>

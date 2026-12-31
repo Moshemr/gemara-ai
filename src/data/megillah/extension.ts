@@ -1,3 +1,7 @@
+import { eighteen, eighteenPoints, eighteenTosafot } from './eighteen.ts'
+import { twentyOne, twentyOnePoints, twentyOneTosafot } from './twentyOne.ts'
+import { twentyFour, twentyFourPoints, twentyFourTosafot } from './twentyFour.ts'
+import { twentyFive, twentyFivePoints, twentyFiveTosafot } from './twentyFive.ts'
 import { twelve, twelvePoints, twelveTosafot } from './twelve.ts'
 import { thirteen, thirteenPoints, thirteenTosafot } from './thirteen.ts'
 import { fifteen, fifteenPoints, fifteenTosafot } from './fifteen.ts'
@@ -31,7 +35,18 @@ export type Unit = {
   steps: Reading[]
 }
 
-const units = [...six, ...eight, ...ten, ...twelve, ...thirteen, ...fifteen]
+const units = [
+  ...six,
+  ...eight,
+  ...ten,
+  ...twelve,
+  ...thirteen,
+  ...fifteen,
+  ...eighteen,
+  ...twentyOne,
+  ...twentyFour,
+  ...twentyFive,
+]
 export const morePoints = {
   ...sixPoints,
   ...eightPoints,
@@ -39,6 +54,10 @@ export const morePoints = {
   ...twelvePoints,
   ...thirteenPoints,
   ...fifteenPoints,
+  ...eighteenPoints,
+  ...twentyOnePoints,
+  ...twentyFourPoints,
+  ...twentyFivePoints,
 }
 export const moreTosafot = {
   ...sixTosafot,
@@ -47,6 +66,10 @@ export const moreTosafot = {
   ...twelveTosafot,
   ...thirteenTosafot,
   ...fifteenTosafot,
+  ...eighteenTosafot,
+  ...twentyOneTosafot,
+  ...twentyFourTosafot,
+  ...twentyFiveTosafot,
 }
 export const moreMoves: Record<string, Marker[]> = {}
 export const moreSummaries = Object.fromEntries(
@@ -65,7 +88,16 @@ function scene(ref: Step['ref']): Lesson['visual'] {
   if (page === '11a' && Number(n) < 23) return 'manuscript'
   if (page === '11b' && Number(n) >= 6) return 'sanctuary'
   if (page === '12a') return 'gifts'
-  if (Number.parseInt(page) >= 11) return 'court'
+  const daf = Number.parseInt(page)
+  if (daf >= 21) {
+    if (page === '21a' && Number(n) <= 9) return 'hours'
+    if (page === '24b' || (page === '25a' && Number(n) < 16) || ref === '25b.20') return 'synagogue'
+    return 'readings'
+  }
+  if (daf === 20) return 'hours'
+  if (daf === 19 || daf === 18 || (page === '17a' && Number(n) >= 9)) return 'manuscript'
+  if (page === '17b') return 'synagogue'
+  if (daf >= 11) return 'court'
   if ((page === '9b' && Number(n) >= 6) || page === '10a' || ref === '10b.16') return 'sanctuary'
   return 'manuscript'
 }

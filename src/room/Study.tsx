@@ -27,6 +27,7 @@ import {
 } from 'lucide-react'
 import { Modal } from '../components/ui.tsx'
 import { guideFor } from '../data/megillah/dialogue.ts'
+import { nextPage } from '../data/megillah/folio.ts'
 import { lessons, pageName, steps, sourceUrl, type Entry } from '../data/megillah/lessons.ts'
 import { tosafotFor, type Tosafot } from '../data/megillah/tosafot.ts'
 import { Concepts } from '../features/Concepts.tsx'
@@ -779,15 +780,13 @@ export function Study({
           <p>
             {entry.before
               ? 'תחילת המשפט נמצאת בסוף דף ג׳ ע״ב.'
-              : entry.ref === '5b.18'
-                ? 'המשך המשפט נמצא בתחילת דף ו׳ ע״א.'
-                : 'המשך המשפט נמצא בתחילת דף ט״ז ע״א.'}
+              : `המשך המשפט נמצא בתחילת דף ${pageName(nextPage(entry.ref))}.`}
           </p>
           <a
             className="link"
             target="_blank"
             rel="noreferrer"
-            href={sourceUrl(entry.before ? '3b' : entry.ref === '5b.18' ? '6a' : '16a')}
+            href={sourceUrl(entry.before ? '3b' : nextPage(entry.ref))}
           >
             למקור בספריא
             <ExternalLink />

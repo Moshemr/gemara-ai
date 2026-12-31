@@ -39,6 +39,26 @@ pages = {
     "14b": (13, 13),
     "15a": (22, 22),
     "15b": (22, 22),
+    "16a": (24, 24),
+    "16b": (20, 20),
+    "17a": (17, 17),
+    "17b": (20, 17),
+    "18a": (30, 29),
+    "18b": (18, 18),
+    "19a": (22, 21),
+    "19b": (15, 15),
+    "20a": (13, 13),
+    "20b": (17, 16),
+    "21a": (18, 17),
+    "21b": (18, 18),
+    "22a": (25, 23),
+    "22b": (19, 18),
+    "23a": (14, 14),
+    "23b": (17, 17),
+    "24a": (17, 15),
+    "24b": (20, 19),
+    "25a": (19, 19),
+    "25b": (20, 20),
 }
 # Counts by Gemara segment, including two separate comments with the same heading at 4b:21.
 tosafot_layout = {
@@ -66,11 +86,31 @@ tosafot_layout = {
     "14b": {1: 1, 2: 2, 13: 1},
     "15a": {7: 1, 14: 1, 16: 1},
     "15b": {4: 1, 10: 1},
+    "16a": {7: 1},
+    "16b": {10: 1, 14: 2},
+    "17a": {9: 1, 11: 1},
+    "17b": {1: 1, 4: 2, 8: 1, 15: 1},
+    "18a": {17: 1},
+    "18b": {4: 2, 17: 1},
+    "19a": {1: 2, 3: 1, 8: 1, 20: 1},
+    "19b": {3: 1, 6: 2, 8: 1, 15: 1},
+    "20a": {7: 1, 9: 1, 11: 1},
+    "20b": {1: 1, 3: 1, 4: 2, 10: 1, 13: 1, 16: 1},
+    "21a": {3: 1, 8: 1, 9: 1, 10: 1, 11: 2, 14: 1},
+    "21b": {1: 2, 7: 1, 8: 1},
+    "22a": {1: 1, 10: 1, 11: 1, 12: 1},
+    "22b": {3: 1, 5: 1, 13: 1, 15: 1, 16: 1},
+    "23a": {7: 2, 9: 1, 12: 1, 13: 1},
+    "23b": {3: 1, 4: 2, 10: 1, 13: 1, 15: 1, 16: 1},
+    "24a": {1: 2, 11: 3, 12: 1, 13: 1},
+    "24b": {11: 1, 12: 1, 16: 1, 18: 1},
+    "25a": {1: 1, 4: 1, 9: 1, 16: 1, 17: 1},
+    "25b": {1: 1, 9: 1, 11: 1, 19: 1, 20: 1},
 }
 
 
 def references(work):
-    folios = ["3b", *pages, "16a"] if work == "Megillah" else pages
+    folios = ["3b", *pages, "26a"] if work == "Megillah" else pages
     return [f"{work}.{page}" for page in folios]
 
 
@@ -122,8 +162,8 @@ def fetch_tosafot():
                     if key in comments or not isinstance(text, str) or not text.strip():
                         raise ValueError(f"Invalid Tosafot segment {key}")
                     comments[key] = text
-    if len(comments) != 76:
-        raise ValueError("Expected 76 distinct Tosafot segments")
+    if len(comments) != 164:
+        raise ValueError("Expected 164 distinct Tosafot segments")
     return comments
 
 
@@ -131,8 +171,8 @@ def fetch_gemara():
     refs = references("Megillah") + references("Rashi_on_Megillah")
     with ThreadPoolExecutor(3) as pool:
         sources = dict(zip(refs, pool.map(fetch, refs)))
-    prev, nxt = sources["Megillah.3b"], sources["Megillah.16a"]
-    assert len(prev) == 17 and len(nxt) == 24
+    prev, nxt = sources["Megillah.3b"], sources["Megillah.26a"]
+    assert len(prev) == 17 and len(nxt) == 17
     texts = {}
     for page, lengths in pages.items():
         lines = sources["Megillah." + page]
@@ -140,7 +180,7 @@ def fetch_gemara():
         assert (len(lines), len(comments)) == lengths, page
         for i, source in enumerate(lines):
             texts[f"{page}.{i+1}"] = {"source": source, "rashi": comments[i] if i < len(comments) else []}
-    # Finish only the interrupted sentence about the royal chronicle.
+    # Finish only the interrupted sentence about the sale of the Torah scroll wrappings.
     return {"prev": prev[-1], "next": nxt[0].split(". ")[0] + ".", "texts": texts}
 
 

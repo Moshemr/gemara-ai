@@ -18,6 +18,9 @@ export const illustrations = {
   manuscript: 'parchment',
   sanctuary: 'gates',
   court: 'court',
+  synagogue: 'assembly',
+  readings: 'bimah',
+  hours: 'daylight',
 } as const
 
 export type Illustration = keyof typeof illustrations

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { ArrowUpLeft, BookOpenText, Check, Circle, Info, Lightbulb, X } from 'lucide-react'
+import { nextPage, pageName } from '../data/megillah/folio.ts'
 import { plain, type Entry } from '../data/megillah/lessons.ts'
 import { guideFor, turnKinds } from '../data/megillah/dialogue.ts'
 import { topicFor } from '../data/megillah/concepts.ts'
@@ -190,7 +191,7 @@ export function Passage({
                   <button
                     className="context"
                     onClick={origin}
-                    title={entry.ref === '5b.18' ? 'השלמה מדף ו׳ ע״א' : 'השלמה מדף ט״ז ע״א'}
+                    title={'השלמה מדף ' + pageName(nextPage(entry.ref))}
                   >
                     {show(entry.after)}
                   </button>

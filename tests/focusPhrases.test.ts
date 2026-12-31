@@ -34,8 +34,19 @@ test('Reviewed phrases fit a narrow panel, keeping two slightly longer quotation
   for (const step of steps) {
     const phrases = sourceParts(step).flatMap((part) => focusPhrases(step, part).map(plain))
     if (quotations[step.id]) assert.ok(phrases.includes(quotations[step.id]), step.id)
+    // Only two extended parentheses require continuation on narrow screens.
+    const spans: Record<string, string[]> = {
+      '21b.9': ['(רבי לוי אמר:', 'כנגד עשרה הילולין', 'שאמר דוד בספר תהלים.)'],
+      '25a.5': ['(אתה חסת על', '״אותו ואת בנו״ —', 'אתה חוס ורחם עלינו.)'],
+    }
+    const span = spans[step.id] ?? []
+    if (span.length) {
+      const start = phrases.indexOf(span[0])
+      assert.deepEqual(phrases.slice(start, start + span.length), span)
+    }
     for (const phrase of phrases) {
-      assert.equal(phrase.match(/\(/g)?.length, phrase.match(/\)/g)?.length, phrase)
+      if (!span.includes(phrase))
+        assert.equal(phrase.match(/\(/g)?.length, phrase.match(/\)/g)?.length, phrase)
       assert.equal(phrase.match(/\[/g)?.length, phrase.match(/\]/g)?.length, phrase)
       if (phrase === quotations[step.id]) continue
       assert.ok(phrase.length <= 35, step.id + ' ' + phrase)
