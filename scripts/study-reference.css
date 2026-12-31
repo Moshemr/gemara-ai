@@ -1,0 +1,117 @@
+/* Share pages already have a readable document. Keep the shell's retry action
+   available if the app stalls, without a full-screen overlay or duplicate title. */
+.launch {
+  position: static;
+  display: block;
+  padding: 0;
+  background: transparent;
+}
+.launch button:not([hidden]) {
+  margin: 0.5rem auto;
+}
+.studyReference {
+  margin: 1rem auto;
+  width: min(100% - 2rem, 45rem);
+  overflow-wrap: anywhere;
+  background: #fffefb;
+  color: #142f49;
+  border-radius: 1rem;
+  box-shadow: 0 0 0 1px #e6e2da;
+  font:
+    1.125rem/1.7 'Heebo Variable',
+    Arial,
+    sans-serif;
+}
+.studyReference summary {
+  font-weight: 650;
+  cursor: pointer;
+  padding-block: 0.55rem;
+}
+.studyReference > summary {
+  padding: 0.8rem 1.2rem;
+  background: #142f49;
+  color: #fffaf0;
+  border-radius: 1rem;
+}
+.studyReference[open] > summary {
+  border-radius: 1rem 1rem 0 0;
+}
+.studyReference > summary::marker {
+  color: #e8cf8f;
+}
+.studyReference article {
+  padding: clamp(1rem, 4vw, 2.5rem);
+}
+.studyReference nav,
+.studyReference .referenceSources,
+.studyReference .referenceCredits {
+  font-size: 1rem;
+  color: #4b6071;
+}
+.studyReference a {
+  color: #144f77;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+.studyReference h2 {
+  display: block;
+  margin: 1.4rem 0 0.4rem;
+}
+.studyReference h3 {
+  display: block;
+  margin: 0.8rem 0 0.25rem;
+}
+.studyReference h1,
+.studyReference .referenceHeading {
+  margin: 0.6rem 0;
+  font:
+    750 clamp(1.875rem, 5vw, 2.625rem)/1.2 'Frank Ruhl Libre Variable',
+    serif;
+}
+.studyReference blockquote {
+  margin: 0.6rem 0;
+  padding: 0.65rem 1rem;
+  border-inline-start: 0.25rem solid #c89848;
+  background: #faf6ed;
+  font:
+    500 1.4rem/1.7 'Frank Ruhl Libre Variable',
+    serif;
+}
+.studyReference p + p,
+.studyReference li + li {
+  margin-top: 0.65rem;
+}
+.studyReference :is(ul, ol) {
+  margin: 0;
+  padding-inline-start: 1.4rem;
+}
+.studyReference li > a,
+.studyReference dt {
+  font-weight: 650;
+}
+.studyReference dt,
+.studyReference dd {
+  display: inline;
+}
+.studyReference dd {
+  margin-inline-start: 0.4rem;
+}
+.studyReference details {
+  background: #f0f5f9;
+  padding-inline: 1rem;
+  border-radius: 0.6rem;
+  margin-top: 0.5rem;
+}
+.studyReference details p {
+  padding-bottom: 0.75rem;
+}
+.studyReference .referenceCredits {
+  margin-top: 1.6rem;
+  border-top: 1px solid #e7dfd2;
+  padding-top: 1rem;
+}
+@media print {
+  #root .studyReference {
+    display: none;
+  }
+}

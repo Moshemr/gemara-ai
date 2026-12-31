@@ -4,7 +4,8 @@ import { SiteFooter } from '../src/components/SiteFooter.ts'
 import { GoogleMark } from '../src/components/GoogleMark.ts'
 import { support as email, manager } from '../src/siteInfo.ts'
 import { legalDocuments } from './legal.mjs'
-import { brand, brandParts, dedication, domain, shareIntro, slogan } from '../src/brand.ts'
+import { catalog, guideLinks, pageSchema, publicPages, renderReadingPage } from './reading.mjs'
+import { brand, brandParts, dedication, shareIntro, slogan } from '../src/brand.ts'
 import { origin as website, studyPath } from '../src/urls.ts'
 import { icon, logo, flourish, star, engraving, stars } from './art.mjs'
 
@@ -18,7 +19,7 @@ const art = (svg) =>
       .replaceAll('currentColor', '#f0cb86'),
   ) +
   '">'
-export { website }
+export { website, publicPages }
 const invitation = `${shareIntro}: ${website}/`
 const whatsapp = 'https://wa.me/?text=' + encodeURIComponent(invitation)
 export const app = website + studyPath
@@ -39,7 +40,11 @@ const nav = [
 const features = [
   ['book', 'מקור וביאור', 'קוראים את לשון הגמרא בניקוד מלא, ולצידה ביאור קצר בעברית.'],
   ['layers', 'רש״י ותוספות', 'פותחים את הפירוש ליד הקטע הנלמד. כוכב מסמן תוספות שמומלץ להתחיל בהם.'],
-  ['map', 'מפת המסכת', 'עוקבים אחר ההתקדמות ב־31 דפי המסכת. כרגע אפשר ללמוד כאן את דפים ד׳–כ״ה.'],
+  [
+    'map',
+    'מפת המסכת',
+    `עוקבים אחר ההתקדמות ב־31 דפי המסכת. כרגע אפשר ללמוד כאן את דפים ${catalog.range}.`,
+  ],
   ['chat', '״לא הבנתי״', 'מסמנים שלב או פירוש שקשה להבין וחוזרים אליו ישירות מרשימת החזרה.'],
   [
     'pen',
@@ -81,7 +86,7 @@ const eras = [
 const faq = [
   [
     'איך מתחילים ללמוד?',
-    `נכנסים ל־${domain}, מתחברים עם Google ומתחילים מהסוגיה הראשונה במסכת מגילה. ההתקדמות נשמרת באזור האישי. אפשר גם להתחיל כאורחים ולשמור את ההתקדמות בדפדפן הזה.`,
+    'בוחרים ״מתחילים ללמוד״ ופותחים סוגיה במסכת מגילה. אפשר להתחיל כאורחים ולשמור את ההתקדמות בדפדפן הזה. כדי להמשיך במכשיר אחר מתחברים עם Google.',
   ],
   [
     'אף פעם לא למדתי גמרא. זה בשבילי?',
@@ -93,7 +98,7 @@ const faq = [
   ],
   [
     'מה לומדים כרגע?',
-    'מסכת מגילה, דפים ד׳–כ״ה על שני עמודיהם. יש בהם 194 סוגיות, 867 שלבי לימוד ו־164 קטעי תוספות. שאר הדפים במפה משמשים למעקב אחר לימוד מחוץ לאתר.',
+    `מסכת מגילה, דפים ${catalog.range} על שני עמודיהם. יש בהם ${catalog.lessons} סוגיות, ${catalog.steps} שלבי לימוד ו־${catalog.tosafot} קטעי תוספות. שאר הדפים במפה משמשים למעקב אחר לימוד מחוץ לאתר.`,
   ],
   [
     'חייבים ללמוד תוספות?',
@@ -120,6 +125,7 @@ export const documents = {
  <a class="button primary" href="mailto:${email}?subject=${encodeURIComponent('דיווח על טעות ב' + brand)}&amp;body=${encodeURIComponent('דף ושלב\n\nקישור לקטע\n\nמה דורש תיקון?\n')}">כתיבת הודעה ${icon('left')}</a>`,
   ],
 }
+export const pageIds = [...Object.keys(documents), ...Object.keys(publicPages)]
 const trialLink = (label = 'נסה שלב אחד', extra = '') =>
   `<a class="button primary" href="${trial}" data-try ${extra}>${label} ${icon('left')}</a>`
 const accountEntry = `<a class="button" id="accountEntry" href="${app}">
@@ -153,16 +159,18 @@ const siteData = {
   ],
 }
 export function metadata(id) {
-  const title = id ? documents[id][0] + ' — ' + brand : brand + ' — ' + slogan
+  const page = publicPages[id]
+  const schema = page ? pageSchema(id) : id ? null : siteData
+  const title = id ? (page?.title ?? documents[id][0]) + ' — ' + brand : brand + ' — ' + slogan
   const description = id
-    ? (documents[id][2] ?? documents[id][0] + ' באתר ' + brand)
+    ? (page?.description ?? documents[id][2] ?? documents[id][0] + ' באתר ' + brand)
     : 'לימוד גמרא צעד אחר צעד: מקור מנוקד, ביאור ברור, המחשה ושאלות חזרה. מתחילים במסכת מגילה, בקצב שלך.'
   const url = website + '/' + (id ? id + '/' : '')
   return `<meta name="theme-color" content="${theme}">
 <title>${title}</title>
 <meta name="description" content="${description}">
 <link rel="canonical" href="${url}">
-<meta property="og:type" content="website">
+<meta property="og:type" content="${page?.type === 'Article' ? 'article' : 'website'}">
 <meta property="og:locale" content="${he}_IL">
 <meta property="og:site_name" content="${brand}">
 <meta property="og:title" content="${title}">
@@ -174,7 +182,7 @@ export function metadata(id) {
 <meta property="og:image:alt" content="${brand} ומסך הלימוד במסכת מגילה">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:description" content="${description}">
-${id ? '' : '<script type="application/ld+json">' + JSON.stringify(siteData) + '</script>'}`
+${schema ? '<script type="application/ld+json">' + JSON.stringify(schema).replaceAll('<', '\\u003c') + '</script>' : ''}`
 }
 export function render(id) {
   const start = id ? '/' : '#top'
@@ -193,6 +201,7 @@ export function render(id) {
  }
  </header>`
   const footer = renderToStaticMarkup(createElement(SiteFooter, { marketing: true }))
+  if (publicPages[id]) return header + renderReadingPage(id) + footer
   if (id)
     return (
       header +
@@ -235,11 +244,11 @@ export function render(id) {
  </div></div>
  </section>
  <section class="stats" aria-label="מה לומדים עכשיו"><div class="wrap">
- <div class="tractate">${icon('book')}<div><h2>מסכת מגילה</h2><span>דפים ד׳–כ״ה</span></div></div>
+ <div class="tractate">${icon('book')}<div><h2><a href="/megillah/">מסכת מגילה</a></h2><span>דפים ${catalog.range}</span></div></div>
  ${[
-   ['scroll', '194', 'סוגיות'],
-   ['layers', '867', 'שלבי לימוד'],
-   ['pen', '164', 'קטעי תוספות'],
+   ['scroll', catalog.lessons, 'סוגיות'],
+   ['layers', catalog.steps, 'שלבי לימוד'],
+   ['pen', catalog.tosafot, 'קטעי תוספות'],
  ]
    .map(([shape, num, txt]) => `<div>${icon(shape)}<div><b>${num}</b><span>${txt}</span></div></div>`)
    .join('')}
@@ -262,6 +271,10 @@ export function render(id) {
    )
    .join('')}</ol>
  ${trialLink()}</div></section>
+ <section class="library wrap" aria-labelledby="libraryTitle">
+ <div>${label('מדריכים ולימוד')}<h2 id="libraryTitle">מאיפה להתחיל?</h2>
+ <a class="libraryLink" href="/megillah/">לכל דפי מסכת מגילה ${icon('left')}</a></div>
+ ${guideLinks()}</section>
  <section id="features" class="navy features section"><div class="wrap">
  ${label('יכולות')}<h2>כל מה שעוזר <em>להבין את הדף</em></h2>
  <div class="featureGrid">${features.map(([symbol, t, p]) => `<div>${icon(symbol)}<div><h3>${t}</h3><p>${p}</p></div></div>`).join('')}</div>
@@ -279,7 +292,7 @@ export function render(id) {
  <section class="story section wrap" id="story" data-title="אודות — ${brand}" data-description="מהי ״${brand}״, למי היא מתאימה ואיך לומדים בה.">
  <div>${label('הסיפור שלנו')}<h2>הכול התחיל <br>בדף בשבוע.</h2></div>
  <div><p>״${brand}״ היא סביבת לימוד אישית לגמרא. כל סוגיה נפרסת לשלבים קצרים, עם המקור המנוקד, ביאור בשפה ברורה, המחשה ויזואלית ושאלת חזרה בסוף כל שלב. אפשר ללמוד לבד, בקצב אישי, או בחברותא עם שותף בזמן אמת. הלימוד מתחיל במסכת מגילה ויתרחב למסכתות נוספות.</p>
- <blockquote>״התחלתי ללמוד מסכת מגילה, דף בשבוע. רציתי להבין כל שלב, בקצב שלי, בלי להתבייש לשאול. בניתי את הכלי שהיה חסר לי, ועכשיו הוא פתוח לכולם, חינם.״</blockquote><p class="author">${manager}</p>${memory}</div></section>
+ <blockquote>״התחלתי ללמוד מסכת מגילה, דף בשבוע. רציתי להבין כל שלב, בקצב שלי, בלי להתבייש לשאול. בניתי את הכלי שהיה חסר לי, ועכשיו הוא פתוח לכולם, חינם.״</blockquote><p class="author">${manager}</p>${memory}<a class="libraryLink" href="/about/">אודות המיזם ושיטת הלימוד ${icon('left')}</a></div></section>
  <section class="free" id="free"><div class="wrap">${icon('gift')}<div><h2>חינם ופתוח לכולם</h2><p>בלי כרטיס אשראי. אפשר להתחיל ללמוד מיד כאורחים, להדפיס ולשתף.</p><p>לאזור אישי ולסנכרון ההתקדמות, המחברת והעדפות הלימוד בין מכשירים נרשמים עם <bdi>Google</bdi>.</p></div>${trialLink()}</div></section>
  <section id="faq" class="faq section wrap"><div>${label('שאלות נפוצות')}<h2>לפני שמתחילים</h2><p>יש עוד שאלה? <a href="mailto:${email}">כתבו ל${manager}</a></p></div>
  <div>${faq.map(([q, a]) => `<details><summary>${q}${icon('plus')}</summary><p>${a}</p></details>`).join('')}</div></section>

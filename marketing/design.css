@@ -2097,3 +2097,180 @@ body:has(dialog[open]) {
     --estimate: 299px;
   }
 }
+
+/* Reading guides and the public tractate directory. */
+.stats .tractate a {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-color: var(--gilt);
+  text-decoration-thickness: 1px;
+}
+.library {
+  display: grid;
+  grid-template-columns: 0.94fr 1.06fr;
+  gap: 28px 5%;
+  align-items: center;
+  padding: clamp(40px, 6vw, 84px) 3%;
+  border-top: 1px solid var(--rule);
+}
+.libraryLink,
+.guideLinks a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  gap: 12px;
+}
+.libraryLink {
+  font-weight: 600;
+  color: var(--bronze);
+  margin-top: 16px;
+}
+.guideLinks a {
+  justify-content: space-between;
+  font: 600 clamp(22px, 2vw, 28px)/1.3 var(--serif);
+  padding: 13px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.guideLinks .icon {
+  color: var(--bronze);
+  width: 22px;
+}
+.libraryLink:hover,
+.guideLinks a:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.reading {
+  max-width: 860px;
+  width: 88%;
+  padding-inline: 0;
+}
+.readingPath {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 16px;
+  margin-block-end: clamp(26px, 3vw, 44px);
+}
+.readingPath .icon {
+  width: 16px;
+}
+.reading article > header {
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 28px;
+}
+.reading article > header p {
+  font-size: clamp(20px, 2vw, 23px);
+  margin: 0;
+}
+.reading h2 {
+  margin-top: 1.25em;
+}
+.readingQuote,
+.exercise {
+  background: var(--cream);
+  margin-block: 22px;
+  padding: 20px clamp(16px, 4vw, 32px);
+  border-inline-start: 3px solid var(--gilt);
+}
+.readingQuote blockquote {
+  font: 550 clamp(23px, 2.45vw, 30px)/1.6 var(--serif);
+}
+.readingQuote figcaption {
+  margin-top: 14px;
+  font-size: 15px;
+}
+.readingTerms {
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  gap: 12px 24px;
+}
+.readingTerms dt {
+  font: 650 23px/1.4 var(--serif);
+}
+.readingTerms dd {
+  margin: 0;
+  color: var(--body);
+}
+.exercise summary {
+  color: #694d11;
+  border-top: 1px solid var(--rule);
+  font-weight: 600;
+  padding-top: 12px;
+  min-height: 44px;
+}
+.exercise details[open] .icon {
+  transform: rotate(45deg);
+}
+.exercise details p {
+  margin: 12px 0 0;
+}
+.dafDirectory {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 8px;
+}
+.reading .dafDirectory a,
+.reading .guideLinks a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.reading .guideLinks a:hover {
+  text-decoration: underline;
+}
+.reading .dafDirectory a {
+  text-align: center;
+  background: var(--cream);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  font: 600 23px/1.35 var(--serif);
+  padding: 12px 4px;
+}
+.reading .dafDirectory a:hover {
+  background: var(--ink);
+  color: var(--cream);
+}
+.lessonList li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.reading .lessonList li > a {
+  color: var(--ink);
+  font: 650 clamp(23px, 2.15vw, 28px)/1.4 var(--serif);
+  text-decoration-color: var(--rule);
+}
+.lessonList span {
+  display: block;
+  color: var(--body);
+  margin-top: 6px;
+}
+.lessonList span a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 44px;
+}
+.reading aside {
+  margin-top: 42px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+}
+.reading aside p {
+  font-size: 16px;
+  margin-top: 22px;
+}
+@media (max-width: 730px) {
+  .library {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding-inline: 0;
+  }
+  .readingTerms {
+    display: block;
+  }
+  .readingTerms dt {
+    margin-top: 12px;
+  }
+}

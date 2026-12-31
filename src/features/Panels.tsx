@@ -1,7 +1,8 @@
 import { summaries, LessonSummary, DafSummary } from './Summary.tsx'
 import { tosafot } from '../data/megillah/tosafot.ts'
 import { ShareButton } from './Share.tsx'
-import { type Scope } from '../utils/sharing.ts'
+import { targetFor, type Scope } from '../utils/sharing.ts'
+import { studyRange, support } from '../brand.ts'
 import { NoteEditor } from './NoteEditor.tsx'
 import { Notebook } from './Notebook.tsx'
 import { Tools } from './Tools.tsx'
@@ -66,7 +67,7 @@ function Sources({ entry }: { entry: Entry }) {
         מגילה {pageName(entry.ref)}, קטע {entry.ref.split('.')[1]} בספריא <ExternalLink />
       </a>
       <p>
-        הלימוד מקיף את דפים ד׳–כ״ה על שני עמודיהם. דברי רבי יהושע בן לוי בתחילת הלימוד מתחילים ב
+        הלימוד מקיף את דפים {studyRange} על שני עמודיהם. דברי רבי יהושע בן לוי בתחילת הלימוד מתחילים ב
         <a href={sourceUrl('3b.17')} target="_blank" rel="noreferrer">
           סוף ג׳ ע״ב
         </a>
@@ -456,7 +457,14 @@ export function Panels({
                     </div>
                   )
                 })}
-                {state.explain && <p>{s.explanation}</p>}
+                <a className="link" href={sourceUrl(item.ref)} target="_blank" rel="noreferrer">
+                  מקור בספריא · מגילה {pageName(item.ref)} <ExternalLink aria-hidden="true" />
+                </a>
+                {state.explain && (
+                  <p>
+                    <strong>ביאור</strong> {s.explanation}
+                  </p>
+                )}
                 <button className="textButton" onClick={() => go(s.id)}>
                   לימוד שלב {i + 1} <ArrowLeft />
                 </button>
@@ -464,6 +472,20 @@ export function Panels({
             )
           })}
           <LessonSummary lesson={entry.lesson} />
+          <p>הביאורים נכתבו בסיוע בינה מלאכותית ומיועדים ללימוד בלבד. אין לפסוק מהם הלכה.</p>
+          <a
+            className="link"
+            href={
+              'mailto:' +
+              support +
+              '?subject=' +
+              encodeURIComponent('דיווח על טעות בסוגיה · ' + entry.lesson.title) +
+              '&body=' +
+              encodeURIComponent(targetFor('lesson', entry).url + '\n')
+            }
+          >
+            דיווח על טעות בסוגיה
+          </a>
         </>
       )}
 
