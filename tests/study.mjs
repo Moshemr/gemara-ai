@@ -1,7 +1,8 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { brand, dedication, slogan, studyMetadata } from '../src/brand.ts'
-import { lessons } from '../src/data/megillah/lessons.ts'
+import { folios, lessons, steps } from '../src/data/megillah/lessons.ts'
+import { tosafot } from '../src/data/megillah/tosafot.ts'
 import { lessonSummaries } from '../src/data/megillah/summaries.ts'
 import { appURL as url } from './app-url.mjs'
 
@@ -64,9 +65,9 @@ try {
   await btn('חיפוש בדפים').click()
   await btn('סיכום').click()
   const results = el('.summaryResult')
-  assert.equal(await results.count(), lessons.length + 22)
+  assert.equal(await results.count(), lessons.length + folios.length)
   let dafIndex = 0
-  for (let i = 0; i < lessons.length + 22; i++) {
+  for (let i = 0; i < lessons.length + folios.length; i++) {
     const title = await results.nth(i).locator('b').textContent()
     await results.nth(i).click()
     await el('.summaryMatch').waitFor()
@@ -106,7 +107,11 @@ try {
   await el('.selectionConfirm').click()
   assert.equal(await level.inputValue(), 'all')
   assert.equal(await mode.inputValue(), 'full')
-  assert.equal(await el('.printCount').textContent(), 'עמוד 1 מתוך 1054')
+  // One title page, one review per daf, one page per step and each selected commentary.
+  const basePages = 1 + folios.length + steps.length
+  const allPages = basePages + tosafot.length
+  const recommendedPages = basePages + tosafot.filter((item) => item.recommended).length
+  assert.equal(await el('.printCount').textContent(), 'עמוד 1 מתוך ' + allPages)
   await el('.printPaper img').evaluate((img) => img.decode())
   await el('.printPaper').click()
   await el('.largePaper img').waitFor()
@@ -116,13 +121,13 @@ try {
   await btn('התאמה לרוחב').click()
   await close()
   await el('.largePaper').waitFor({ state: 'hidden' })
-  assert.equal(await el('.printCount').textContent(), 'עמוד 2 מתוך 1054')
+  assert.equal(await el('.printCount').textContent(), 'עמוד 2 מתוך ' + allPages)
   await el('.printCustom').click()
   assert.equal(await mode.inputValue(), 'full')
   await level.selectOption('recommended')
   await mode.selectOption('summary')
   await el('.selectionConfirm').click()
-  assert.equal(await el('.printCount').textContent(), 'עמוד 1 מתוך 560')
+  assert.equal(await el('.printCount').textContent(), 'עמוד 1 מתוך ' + recommendedPages)
   await backToStudy()
   assert.deepEqual(await stored(), before)
   assert.deepEqual(errors, [])
