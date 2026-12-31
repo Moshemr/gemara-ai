@@ -4,7 +4,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createCanvas, GlobalFonts, loadImage } from '@napi-rs/canvas'
 import QRCode from 'qrcode'
 import woff from 'wawoff2'
-import { allTargets, origin, shareMetadata } from '../src/utils/sharing.ts'
+import { allTargets, canonicalFor, origin, shareMetadata } from '../src/utils/sharing.ts'
+import { escapeHTML, studyReference } from './study-reference.mjs'
 import { studyPath } from '../src/urls.ts'
 import { illustrations } from '../src/data/megillah/art.ts'
 import { dates } from '../src/data/megillah/calendar.ts'
@@ -157,12 +158,14 @@ function card(target) {
   return canvas.toBuffer('image/jpeg', 79)
 }
 
-const escape = (s) =>
-  s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+const style = readFileSync(new URL('./study-reference.css', import.meta.url), 'utf8')
 const base = readFileSync('dist/learn/index.html', 'utf8')
   .replace(/<link rel="canonical"[^>]+>/, '')
   .replace(/<meta\s+name="description"[^>]+>/, '')
   .replace(/<meta\s+property="og:[^>]+>/g, '')
+  // Keep the existing retry button and script, with no launch cover over the article.
+  .replace(/<div class="launch"[^>]*>[\s\S]*?<button /, '<div class="launch"><button ')
+  .replace('</head>', () => '<style>' + style + '</style></head>')
 // A shared link goes straight into the reader. Start the route and its static
 // imports alongside the shell, without requesting them on a visit to home.
 const manifest = JSON.parse(readFileSync('dist/learn/.vite/manifest.json', 'utf8'))
@@ -176,13 +179,13 @@ function preload(key) {
 preload('src/features/StudyTools.ts')
 const targets = allTargets()
 for (const target of targets) {
-  const { path, title, subtitle, pageTitle, quote, explanation, url, imagePath } = target
+  const { path, title, quote, url, imagePath } = target
   const folder = 'dist' + path
   mkdirSync(folder, { recursive: true })
   const jpg = card(target)
   if (jpg.length > 300000) throw new Error('Image too large ' + path)
   writeFileSync('dist' + imagePath, jpg)
-  const name = title + ' | ' + pageTitle
+  const reference = studyReference(target)
   const { title: pageHeading, description } = shareMetadata(target)
   const properties = {
     'og:type': 'article',
@@ -202,34 +205,17 @@ for (const target of targets) {
       modules,
       (file) => '<link rel="modulepreload" crossorigin href="' + studyPath + file + '">',
     ),
-    '<title>' + escape(pageHeading) + '</title>',
-    '<link rel="canonical" href="' + url + '">',
-    '<meta name="description" content="' + escape(description) + '">',
+    '<title>' + escapeHTML(pageHeading) + '</title>',
+    '<link rel="canonical" href="' + canonicalFor(target) + '">',
+    '<meta name="description" content="' + escapeHTML(description) + '">',
+    reference.schema,
     ...Object.entries(properties).map(
-      ([key, value]) => '<meta property="' + key + '" content="' + escape(value) + '">',
+      ([key, value]) => '<meta property="' + key + '" content="' + escapeHTML(value) + '">',
     ),
   ].join('\n    ')
   writeFileSync(
     folder + 'index.html',
-    base
-      .replace(/<title>.*?<\/title>/, () => tags)
-      .replace(
-        '</body>',
-        () =>
-          '<noscript><main class="staticLesson"><h1>' +
-          escape(name) +
-          '</h1><p>' +
-          escape(subtitle) +
-          '</p><blockquote>' +
-          escape(target.scope === 'step' ? target.entry.text : quote) +
-          '</blockquote><h2>ביאור</h2><p>' +
-          escape(target.scope === 'step' ? target.entry.explanation : explanation) +
-          '</p><p>נוסח הגמרא מתוך ספריא · מהדורת ויליאם דוידסון</p><a href="' +
-          studyPath +
-          '">' +
-          brand +
-          '</a></main></noscript></body>',
-      ),
+    base.replace(/<title>.*?<\/title>/, () => tags).replace('</body>', () => reference.html + '</body>'),
   )
 }
 console.log('Generated ' + targets.length + ' share pages with JPEG cards')

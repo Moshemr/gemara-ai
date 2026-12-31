@@ -35,7 +35,7 @@ try {
     if (path === sample) {
       const share = text(resource)
       assert.equal(share.match(/rel="canonical"/g)?.length, 1)
-      assert.ok(share.includes('rel="canonical" href="' + origin + sample + '"'))
+      assert.ok(share.includes('rel="canonical" href="' + origin + '/s/megillah/lesson/4a-5-1/"'))
       assert.ok(share.includes('rel="modulepreload" crossorigin href="/learn/assets/'))
     }
     if (path === pdf) assert.equal(resource.headers.get('content-type'), 'application/pdf')

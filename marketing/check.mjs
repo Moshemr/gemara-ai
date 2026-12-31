@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { brand, dedication, shareIntro, slogan } from '../src/brand.ts'
 import { legalPages, legalUpdated } from '../src/siteInfo.ts'
-import { allTargets } from '../src/utils/sharing.ts'
+import { allTargets, indexTargets, printFor } from '../src/utils/sharing.ts'
+import { publicPages, catalog } from './reading.mjs'
 
 const url = new URL(process.env.MARKETING_URL ?? 'http://127.0.0.1:5190/')
 const widget = 'https://negishot.co.il/cdn/widget.php?code='
@@ -327,6 +328,73 @@ try {
     )
     assert.ok(valid, path + ' table of contents')
   }
+  // The guide copy and every catalog link must work before JavaScript loads.
+  const targets = allTargets()
+  const canonicalPaths = new Set(indexTargets().map((target) => target.path))
+  const pdfPaths = new Set(
+    targets.filter(({ scope }) => scope === 'lesson').map(({ entry }) => printFor('lesson', entry).path),
+  )
+  const stats = await el('.stats b').allTextContents()
+  assert.deepEqual(stats, [catalog.lessons, catalog.steps, catalog.tosafot].map(String))
+  for (const [id, publicPage] of Object.entries(publicPages)) {
+    const path = '/' + id + '/'
+    assert.ok(
+      await el('main a[href="' + path + '"]')
+        .first()
+        .isVisible(),
+      path + ' linked from home',
+    )
+    const response = await info.goto(new URL(path, url).href)
+    assert.equal(response.status(), 200)
+    const html = await response.text()
+    assert.ok(html.includes('<h1>' + publicPage.title + '</h1>'))
+    assert.equal(await info.locator('h1').count(), 1)
+    assert.equal(await info.title(), publicPage.title + ' — ' + brand)
+    assert.equal(await info.locator('link[rel=canonical]').getAttribute('href'), website + path)
+    assert.equal(
+      await info.locator('meta[name=description]').getAttribute('content'),
+      publicPage.description,
+    )
+    const graph = JSON.parse(await info.locator('script[type="application/ld+json"]').textContent())[
+      '@graph'
+    ]
+    assert.equal(graph.find((item) => item['@type'] === publicPage.type)?.url, website + path)
+    assert.equal(
+      graph.find((item) => item['@type'] === 'BreadcrumbList')?.itemListElement.at(-1).item,
+      website + path,
+    )
+    const studyLinks = await info
+      .locator('main a[href^="/s/"]')
+      .evaluateAll((links) => links.map((link) => link.pathname))
+    for (const href of studyLinks) assert.ok(canonicalPaths.has(href), path + ' links to ' + href)
+    if (publicPage.type === 'Article') {
+      assert.ok(studyLinks.length > 0)
+      await info.locator('.exercise summary').click()
+      assert.ok(await info.locator('.exercise details p').isVisible())
+    }
+    if (id === 'megillah') {
+      const dafim = targets.filter(({ scope }) => scope === 'daf').map(({ path }) => path)
+      assert.deepEqual(
+        studyLinks.filter((link) => link.includes('/daf/')),
+        dafim,
+      )
+    }
+    if (id === 'purim') {
+      const pdfs = await info
+        .locator('main a[download]')
+        .evaluateAll((links) => links.map((link) => link.pathname))
+      assert.equal(pdfs.length, 6)
+      for (const pdf of pdfs) assert.ok(pdfPaths.has(pdf), pdf)
+    }
+    assert.equal(widgetLoads, 0)
+    for (const width of [320, 768, 1280]) {
+      await info.setViewportSize({ width, height: 844 })
+      assert.ok(
+        await info.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        id + ' overflows at ' + width,
+      )
+    }
+  }
   await info.close()
 
   // Explicit activation persists on the document pages. Revoking it must keep study data.
@@ -376,10 +444,12 @@ try {
     website + '/',
     ...infoPages.map((id) => website + '/' + id + '/'),
     app,
-    ...allTargets().map(({ path }) => website + path),
+    ...Object.keys(publicPages).map((id) => website + '/' + id + '/'),
+    ...indexTargets().map(({ path }) => website + path),
   ]
   assert.deepEqual(locations.sort(), expected.sort())
-  assert.ok(locations.includes(trial))
+  assert.ok(!locations.includes(trial), 'One-step link is preserved but canonicalizes to the lesson')
+  assert.ok(locations.includes(website + '/s/megillah/lesson/4a-5-1/'))
   const robots = await page.request.get(new URL('/robots.txt', url).href)
   assert.equal(robots.status(), 200)
   const rules = await robots.text()
@@ -494,7 +564,7 @@ try {
   await followEntry(el('#how a[data-try]'), trial)
   assert.deepEqual(errors, [])
   console.log(
-    'Marketing page passed: account entry, study links, legal pages, footer, sitemap, navigation, FAQ, screenshots and ' +
+    'Marketing page passed: account entry, study links, guides, catalog, legal pages, footer, sitemap, navigation, FAQ, screenshots and ' +
       widths.length +
       ' viewport widths. Negishot opt-in and revocation (stubbed).',
   )

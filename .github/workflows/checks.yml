@@ -86,6 +86,7 @@ jobs:
         run: |
           npm run verify:marketing
           npm run check:brand
+          npm run check:seo
           npm run preview:marketing &
           server=$!
           trap 'kill "$server"' EXIT

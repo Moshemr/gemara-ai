@@ -96,6 +96,21 @@ const portable = document.documentElement.hasAttribute('data-portable')
 // Focus keeps even a shared URL unchanged. After a deliberate step change,
 // reloading that history entry should resume study, not replay the invitation.
 const sharedLink = location.pathname.startsWith('/s/megillah/') ? import('./utils/sharing.ts') : null
+// Retain the public reading material when React takes over. History may later
+// return to this address, including after a visit to a personal screen.
+const reference = document.querySelector<HTMLDetailsElement>('#study-reference')
+function attachReference(slot: HTMLDivElement | null) {
+  if (!slot || !reference) return
+  const heading = reference.querySelector('h1')
+  if (heading) {
+    const title = document.createElement('h2')
+    title.className = 'referenceHeading'
+    title.append(...heading.childNodes)
+    heading.replaceWith(title)
+  }
+  reference.open = false
+  slot.append(reference)
+}
 migrateHash()
 const routePanel = () => readPanel(location.hash)
 const roomRoute = () => !portable && (!!invitation() || location.hash === '#havruta')
@@ -480,6 +495,16 @@ function App() {
     else go(steps[pos + 1].id)
   }
   const content = useRef<HTMLDivElement>(null)
+  const showReference =
+    !!reference &&
+    incoming?.path === reference.dataset.studyPath &&
+    !focus.active &&
+    !inRoom &&
+    !home &&
+    (!page || !location.hash)
+  useLayoutEffect(() => {
+    if (!showReference && !loading) reference?.remove()
+  }, [showReference, loading])
   function focusPage() {
     content.current
       ?.querySelector<HTMLElement>('main:not([hidden]):not([hidden] *)')
@@ -1018,6 +1043,7 @@ function App() {
           </SitePage>
         )}
         {!page && featurePanel}
+        {showReference && <div ref={attachReference} />}
         {!inRoom && (
           <StudyFooter
             passage={studyScreen ? position.ref : undefined}

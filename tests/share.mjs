@@ -1,10 +1,22 @@
-import { brand, slogan, dedication, domain, studyMetadata } from '../src/brand.ts'
+import { brand, slogan, dedication, domain, support } from '../src/brand.ts'
 import assert from 'node:assert/strict'
 import { createCanvas, loadImage } from '@napi-rs/canvas'
 import jsQR from 'jsqr'
 import { chromium } from 'playwright-core'
 import { readFileSync } from 'node:fs'
-import { allTargets, origin, targetFor, resolveTarget, shareMetadata } from '../src/utils/sharing.ts'
+import {
+  allTargets,
+  canonicalFor,
+  origin,
+  targetFor,
+  resolveTarget,
+  shareMetadata,
+  printFor,
+} from '../src/utils/sharing.ts'
+import { sourceUrl } from '../src/data/megillah/folio.ts'
+import { lessonSummaries } from '../src/data/megillah/summaries.ts'
+import { tosafotFor } from '../src/data/megillah/tosafot.ts'
+import { escapeHTML } from '../scripts/study-reference.mjs'
 import { appURL as url } from './app-url.mjs'
 
 const site = new URL(url).origin
@@ -27,17 +39,53 @@ for (const t of allTargets()) {
     [...html.matchAll(/<meta name="description" content="([^"]*)"/g)].map(([, value]) => value),
     [og['og:description']],
   )
-  if (t.scope === 'page' || t.scope === 'daf') {
-    const metadata = studyMetadata(t.folio)
-    assert.equal(title, metadata.title)
-    assert.equal(og['og:description'], metadata.description)
-  } else {
-    assert.ok(title.startsWith(t.title))
-    assert.ok(og['og:description'].startsWith(slogan))
-  }
+  const metadata = shareMetadata(t)
+  assert.equal(title, escapeHTML(metadata.title))
+  assert.equal(og['og:description'], escapeHTML(metadata.description))
   assert.deepEqual(html.match(/<link rel="canonical"[^>]+>/g), [
-    '<link rel="canonical" href="' + t.url + '">',
+    '<link rel="canonical" href="' + canonicalFor(t) + '">',
   ])
+  const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])[
+    '@graph'
+  ]
+  const crumbs = graph.find((n) => n['@type'] === 'BreadcrumbList').itemListElement
+  assert.equal(crumbs.at(-1).item, t.url)
+  const resource = graph.find((n) => n['@type'] === 'LearningResource')
+  assert.equal(resource.url, canonicalFor(t))
+  assert.equal(resource.name, metadata.title)
+  assert.equal(resource.description, metadata.description)
+  assert.equal(html.match(/<h1>/g)?.length, 1)
+  assert.match(html, /<details id="study-reference" [^>]*open /)
+  const article = html.match(/<article>([\s\S]+?)<\/article>/)[1]
+  const { entries, path } = printFor(t.scope, t.entry)
+  assert.ok(article.includes('href="/megillah/"'))
+  assert.ok(article.includes('href="' + path + '"'))
+  assert.ok(article.includes('href="mailto:' + support + '?subject='))
+  assert.ok(article.includes(encodeURIComponent(t.url)))
+  assert.ok(article.includes('בינה מלאכותית'))
+  assert.ok(article.includes(escapeHTML(t.entry.text)))
+  const child = { daf: 'page', page: 'lesson', lesson: 'step' }[t.scope]
+  if (child) {
+    for (const entry of entries) {
+      const next = targetFor(child, entry).path
+      assert.ok(article.includes('href="' + next + '"'), t.path + ' → ' + next)
+    }
+  }
+  if (t.scope === 'lesson' || t.scope === 'step') {
+    if (t.scope === 'lesson') {
+      for (const text of Object.values(lessonSummaries[t.entry.id]))
+        assert.ok(article.includes(escapeHTML(text)), t.path)
+    }
+    for (const entry of entries) {
+      assert.ok(article.includes(escapeHTML(entry.explanation)), t.path)
+      assert.ok(article.includes('href="' + sourceUrl(entry.ref) + '"'), t.path)
+      if (entry.rashiGuide) assert.ok(article.includes(escapeHTML(entry.rashiGuide)), t.path)
+      for (const note of tosafotFor(entry.id)) {
+        assert.ok(article.includes('href="' + note.url + '"'), t.path)
+        assert.ok(article.includes(escapeHTML(note.summary)), t.path)
+      }
+    }
+  }
   assert.ok(html.includes('src="/learn/assets/'))
   assert.ok(!html.includes('="/assets/'))
   for (const text of [brand, slogan, domain, dedication]) {
@@ -58,6 +106,18 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',
 })
 try {
+  const plain = await browser.newPage({
+    javaScriptEnabled: false,
+    viewport: { width: 320, height: 740 },
+  })
+  for (const path of ['daf/4', 'page/4b', 'lesson/4a-11', 'step/4a-5-1']) {
+    await plain.goto(site + '/s/megillah/' + path + '/')
+    assert.ok(await plain.locator('#study-reference article h1').isVisible())
+    assert.ok(await plain.locator('blockquote').first().isVisible())
+    assert.equal(await plain.locator('.launch button').isVisible(), false)
+    assert.ok(await plain.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  }
+  await plain.close()
   const page = await browser.newPage({ viewport: { width: 390, height: 808 } })
   page.setDefaultTimeout(5000)
   const errors = []
@@ -78,6 +138,11 @@ try {
   }
   await el('.reader').waitFor()
   await checkMetadata(target)
+  assert.equal(await el('#study-reference').count(), 1)
+  assert.equal(await el('#study-reference').evaluate((node) => node.open), false)
+  await el('#study-reference > summary').click()
+  assert.ok(await el('#study-reference article').isVisible())
+  await el('#study-reference > summary').click()
   assert.equal(await el('h1').textContent(), target.title)
   assert.equal(await source(), target.entry.text)
   assert.equal(
@@ -141,6 +206,7 @@ try {
   await click('סגירה')
   await el('.next').click()
   assert.equal(page.url(), url + '#study')
+  assert.equal(await el('#study-reference').count(), 0)
   await page.reload()
   await el('.reader').waitFor()
   assert.equal(await el('.progress>span').textContent(), 'שלב 2 מתוך 3')

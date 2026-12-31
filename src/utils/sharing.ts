@@ -1,5 +1,6 @@
-import { brand, dedication, shareIntro, slogan, studyMetadata } from '../brand.ts'
+import { brand, dedication, shareIntro, studyMetadata } from '../brand.ts'
 import { pageName, steps, type Entry } from '../data/megillah/lessons.ts'
+import { lessonSummaries } from '../data/megillah/summaries.ts'
 import { origin } from '../urls.ts'
 
 export { origin }
@@ -112,12 +113,23 @@ export type ShareTarget = ReturnType<typeof targetFor>
 
 // Share crawlers and readers should see the same title, even after hydration.
 export function shareMetadata(target: ShareTarget) {
-  const { scope, title, pageTitle, subtitle, explanation } = target
-  if (scope === 'page' || scope === 'daf') return studyMetadata(target.folio)
-  const step = scope === 'step' ? ' · שלב ' + (target.entry.index + 1) : ''
+  const { scope, title, folio, entry, explanation } = target
+  if (scope === 'page' || scope === 'daf') {
+    return {
+      title: studyMetadata(folio).title,
+      description: `מסכת מגילה דף ${folio} עם ביאור בעברית ושאלות חזרה. ${explanation}`,
+    }
+  }
+  if (scope === 'step') {
+    return {
+      title: `${entry.title} | ${title} · מגילה ${folio} — ${brand}`,
+      description: `${entry.question} ${entry.answer}`,
+    }
+  }
+  const summary = lessonSummaries[entry.id]
   return {
-    title: `${title} | ${pageTitle}${step} — ${brand}`,
-    description: `${slogan} · ${subtitle} · ${explanation}`,
+    title: `${title} | מסכת מגילה דף ${folio} — ${brand}`,
+    description: `${summary.question} ${summary.conclusion}`,
   }
 }
 
@@ -132,6 +144,18 @@ export function allTargets() {
     }
   }
   return (directory = [...targets.values()])
+}
+
+// A one-step sugya has two working reader links but only one search destination.
+// Keep allTargets() intact for direct shares, QR codes and printed materials.
+export function canonicalFor(target: ShareTarget) {
+  return target.scope === 'step' && target.entry.lesson.steps.length === 1
+    ? targetFor('lesson', target.entry).url
+    : target.url
+}
+
+export function indexTargets() {
+  return allTargets().filter((target) => canonicalFor(target) === target.url)
 }
 
 export function resolveTarget(path: string) {

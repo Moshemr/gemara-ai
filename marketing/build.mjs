@@ -3,9 +3,9 @@ import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { readFileSync as read, writeFileSync as write, mkdirSync } from 'node:fs'
 import { join, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { allTargets } from '../src/utils/sharing.ts'
+import { indexTargets } from '../src/utils/sharing.ts'
 import { brand, domain } from '../src/brand.ts'
-import { app, documents, metadata, render, website } from './content.mjs'
+import { app, documents, metadata, pageIds, publicPages, render, website } from './content.mjs'
 import { chromium } from 'playwright-core'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
@@ -55,7 +55,7 @@ const fonts = [...load(css).matchAll(/url\((\/assets\/[^)]*-hebrew-[^)]*woff2)\)
   .map(([, src]) => '<link rel="preload" href="' + src + '" as="font" type="font/woff2" crossorigin>')
   .join('')
 write(file('index.html'), optimized.replace('<link rel="icon"', fonts + '<link rel="icon"'))
-for (const id of Object.keys(documents)) {
+for (const id of pageIds) {
   mkdirSync(file(id), { recursive: true })
   write(
     file(id + '/index.html'),
@@ -65,11 +65,13 @@ for (const id of Object.keys(documents)) {
       .replace(/<link rel="preload" href="\/etching.svg"[^>]*>/, ''),
   )
 }
+// This is a local candidate. Production keeps the previous XML until both
+// Workers have served the verified catalog (scripts/deploy-marketing.mjs).
 const urls = [
   website + '/',
-  ...Object.keys(documents).map((id) => website + '/' + id + '/'),
+  ...pageIds.map((id) => website + '/' + id + '/'),
   app,
-  ...allTargets().map((target) => target.url),
+  ...indexTargets().map((target) => target.url),
 ]
 write(
   file('sitemap.xml'),
@@ -92,7 +94,11 @@ function inline(path) {
 const pages = Object.entries(documents)
   .map(([id, [title, html]]) => `<template id="portable-${id}" data-title="${title}">${html}</template>`)
   .join('')
-const portable = home
+// Guides and the learning catalog require the online site, just like the reader.
+const offlineHome = home.replace(/href="\/([a-z-]+)\/"/g, (href, slug) =>
+  Object.hasOwn(publicPages, slug) ? `href="${website}/${slug}/"` : href,
+)
+const portable = offlineHome
   // The standalone offline file must not load the external accessibility widget.
   .replace(/<meta name="negishot"[^>]*>/g, '')
   .replace('class="sfBrand" href="/"', 'class="sfBrand" href="#top"')

@@ -1,3 +1,5 @@
+import { studyRange } from './brand.ts'
+
 // Pages have stable URLs under /learn/ in the installed app, offline and in standalone HTML.
 // Existing reader actions and room invitation fragments are intentionally separate.
 export const pageTitles = {
@@ -7,7 +9,7 @@ export const pageTitles = {
   review: 'חזרה על הלימוד',
   unclear: 'לא הבנתי',
   settings: 'הגדרות תצוגה',
-  search: 'חיפוש בדפים ד׳–כ״ה',
+  search: 'חיפוש בדפים ' + studyRange,
   sources: 'מקורות וקרדיטים',
   concepts: 'מושגי יסוד',
   timeline: 'ציר הזמן',
