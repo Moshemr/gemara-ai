@@ -190,24 +190,41 @@ test('All 164 local Tosafot retain the entire Hebrew text and link to the exact 
     if (t.id === '21a.10.1' || t.id === '21a.11.1') {
       assert.ok(t.heading?.includes('ואין מפטירין בנביא') && t.text.startsWith(t.heading), t.id)
     } else if (t.heading) assert.equal(t.heading, t.text.split(/ [–-]|\. /)[0].trim(), t.id)
-    assert.equal(Boolean(t.rashi), t.text.includes('רש"י'), t.id)
+  }
+})
+
+test('Rashi comparisons match the reviewed citations, including the Kuntres and standalone פ״ה', () => {
+  // Keep the reviewed IDs explicit. An embedded פ"ה in ואפ"ה is not a citation.
+  for (const t of tosafot) {
+    const citesRashi = /רש"י|הקונטרס|(?:^|\s)פ"ה\s/.test(t.text)
+    assert.equal(Boolean(t.rashi?.trim()), citesRashi, t.id)
   }
   assert.deepEqual(
     tosafot.filter((t) => t.rashi).map((t) => t.id),
     [
       '5a.2.1',
       '5b.3.1',
+      '7b.21.1',
       '8a.18.1',
+      '9a.5.1',
+      '9a.12.1',
+      '17b.4.1',
       '17b.8.1',
+      '17b.15.1',
+      '19a.1.1',
       '19a.8.1',
       '19a.20.1',
       '20a.7.1',
       '20b.1.1',
       '21b.1.1',
       '21b.1.2',
+      '22a.10.1',
+      '23a.7.2',
       '23a.13.1',
       '23b.4.2',
+      '23b.15.1',
       '24a.11.2',
+      '24a.12.1',
       '25a.16.1',
       '25b.11.1',
     ],
