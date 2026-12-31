@@ -94,6 +94,7 @@ const marks = {
   idea: ['Sparkle'],
   reason: ['Lightbulb', '#83581a'],
   dispute: ['Scale', '#693d7d'],
+  ask: ['MessageCircleQuestion'],
   inquiry: ['MessageCircleQuestion'],
   objection: ['CircleHelp', '#923c32'],
   quote: ['Quote', '#83581a'],

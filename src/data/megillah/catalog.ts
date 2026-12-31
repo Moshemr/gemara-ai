@@ -702,7 +702,7 @@ export const turnCounts: Record<string, number> = {
   '14a.19': 1,
   '14a.20': 1,
   '14a.21': 1,
-  '14a.22': 3,
+  '14a.22': 4,
   '14b.1': 3,
   '14b.2': 4,
   '14b.3': 1,

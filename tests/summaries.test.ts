@@ -86,6 +86,14 @@ test('Summaries retain separate arguments, unresolved alternatives and the conti
   assert.match(lessonSummaries['5b.18'].open, /בדף ו׳/)
 })
 
+test('Later explanations are distinguished from the words and rulings of the Mishnah', () => {
+  assert.match(dafPoints['23'].join(' '), /המשנה.*שומת אדם.*רבי אבהו.*דמי עלי/)
+  const tefillin = steps.find((entry) => entry.id === '24b.19')!
+  assert.match(tefillin.explanation, /רב פפא.*אגוז.*אין .*להוכיח.*הריבוע/)
+  assert.doesNotMatch(tefillin.explanation, /משום הסכנה/)
+  assert.match(lessonSummaries['25a.14'].conclusion, /רב יוסף.*קלון.*המשנה.*מולך/)
+})
+
 test('Each daf closes with exactly five distinct, compact takeaways', () => {
   assert.deepEqual(Object.keys(dafPoints), folios)
   for (const daf of folios) {

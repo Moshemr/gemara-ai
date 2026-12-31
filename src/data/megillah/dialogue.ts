@@ -419,16 +419,18 @@ export function guideFor(e: Entry): Guide {
   if (!markers || !question) throw new Error('Missing discussion guide for ' + e.id)
   const words = e.text.split(' ')
   const tokens = words.map(normal)
-  const boundaries = markers.map(({ from }, i) => {
-    if (!i) return 0
+  const boundaries = [0]
+  for (const { from } of markers.slice(1)) {
     if (!from) throw new Error('Missing turn boundary in ' + e.id)
     const phrase = from.split(' ').map(normal)
+    // A formula such as אמר לה can recur in a later reply (14a.22).
+    const previous = boundaries[boundaries.length - 1]
     const hits = tokens.flatMap((_, start) =>
-      phrase.every((word, k) => tokens[start + k] === word) ? [start] : [],
+      start > previous && phrase.every((word, k) => tokens[start + k] === word) ? [start] : [],
     )
     if (hits.length !== 1) throw new Error('Ambiguous turn boundary in ' + e.id + ' at ' + from)
-    return hits[0]
-  })
+    boundaries.push(hits[0])
+  }
   const turns = markers.map(({ from: _, ...turn }, i) => ({
     ...turn,
     text: words.slice(boundaries[i], boundaries[i + 1]).join(' '),

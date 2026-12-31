@@ -22,7 +22,8 @@ type Reading = [
   question: string,
   answer: string,
   rashi: string,
-  speaker: string,
+  // A step can answer the previous discussion while opening with a new question.
+  opening: string | Omit<Marker, 'from'>,
   ...changes: Marker[],
 ]
 export type Unit = {
@@ -106,8 +107,9 @@ export const moreLessons: Lesson[] = units.map(({ title, steps }) => ({
   title,
   visual: scene(steps[0][0]),
   steps: steps.map(
-    ([ref, kind, heading, explanation, words, question, answer, rashi, speaker, ...changes]) => {
-      moreMoves[ref] = [t(speaker, kind, heading), ...changes]
+    ([ref, kind, heading, explanation, words, question, answer, rashi, opening, ...changes]) => {
+      const first = typeof opening === 'string' ? t(opening, kind, heading) : opening
+      moreMoves[ref] = [first, ...changes]
       return step(ref, kind, heading, explanation, words, question, answer, rashi || undefined)
     },
   ),

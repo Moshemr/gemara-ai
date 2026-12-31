@@ -146,6 +146,13 @@ async function check(width) {
     await progress.getAttribute('max'),
     String(tosafot.filter((t) => t.id.startsWith('5')).length),
   )
+  // Follow the exact commentary, including the second one on 23a.7.
+  for (const item of tosafot.filter((t) => t.rashi && !t.text.includes('רש"י'))) {
+    await btn('חיפוש בדפים').click()
+    await page.getByRole('searchbox').fill('תוספות')
+    await results.filter({ hasText: item.title }).click()
+    await verifyCard(item)
+  }
   assert.deepEqual((await state()).done, ['4a.1', '4a.2'])
   assert.deepEqual(errors, [])
   await page.close()

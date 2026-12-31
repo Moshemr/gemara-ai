@@ -2,6 +2,7 @@ import { kinds } from './model.ts'
 
 export const turnKinds = {
   ...kinds,
+  ask: 'שאלה',
   inquiry: 'בירור',
   objection: 'קושיה נגדית',
   quote: 'ציטוט',
@@ -23,7 +24,7 @@ export type Turn = {
 }
 export type Guide = { question: string; turns: Turn[] }
 
-// Each subsequent turn starts at a unique phrase in the original text. Markers
+// Each turn starts at a unique phrase after the previous turn's start. Markers
 // omit vowels so an editorial change to the niqqud cannot shift a speaker.
 export type Marker = Omit<Turn, 'text'> & { from?: string }
 export function t(

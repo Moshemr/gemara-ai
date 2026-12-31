@@ -33,6 +33,7 @@ const badges = {
   idea: Sparkle,
   reason: Lightbulb,
   dispute: Scale,
+  ask: MessageCircleQuestion,
   inquiry: MessageCircleQuestion,
   objection: CircleHelp,
   quote: Quote,
