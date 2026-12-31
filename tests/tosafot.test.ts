@@ -83,9 +83,97 @@ const expected = [
   '15a.16.1',
   '15b.4.1',
   '15b.10.1',
+  '16a.7.1',
+  '16b.10.1',
+  '16b.14.1',
+  '16b.14.2',
+  '17a.9.1',
+  '17a.11.1',
+  '17b.1.1',
+  '17b.4.1',
+  '17b.4.2',
+  '17b.8.1',
+  '17b.15.1',
+  '18a.17.1',
+  '18b.4.1',
+  '18b.4.2',
+  '18b.17.1',
+  '19a.1.1',
+  '19a.1.2',
+  '19a.3.1',
+  '19a.8.1',
+  '19a.20.1',
+  '19b.3.1',
+  '19b.6.1',
+  '19b.6.2',
+  '19b.8.1',
+  '19b.15.1',
+  '20a.7.1',
+  '20a.9.1',
+  '20a.11.1',
+  '20b.1.1',
+  '20b.3.1',
+  '20b.4.1',
+  '20b.4.2',
+  '20b.10.1',
+  '20b.13.1',
+  '20b.16.1',
+  '21a.3.1',
+  '21a.8.1',
+  '21a.9.1',
+  '21a.10.1',
+  '21a.11.1',
+  '21a.11.2',
+  '21a.14.1',
+  '21b.1.1',
+  '21b.1.2',
+  '21b.7.1',
+  '21b.8.1',
+  '22a.1.1',
+  '22a.10.1',
+  '22a.11.1',
+  '22a.12.1',
+  '22b.3.1',
+  '22b.5.1',
+  '22b.13.1',
+  '22b.15.1',
+  '22b.16.1',
+  '23a.7.1',
+  '23a.7.2',
+  '23a.9.1',
+  '23a.12.1',
+  '23a.13.1',
+  '23b.3.1',
+  '23b.4.1',
+  '23b.4.2',
+  '23b.10.1',
+  '23b.13.1',
+  '23b.15.1',
+  '23b.16.1',
+  '24a.1.1',
+  '24a.1.2',
+  '24a.11.1',
+  '24a.11.2',
+  '24a.11.3',
+  '24a.12.1',
+  '24a.13.1',
+  '24b.11.1',
+  '24b.12.1',
+  '24b.16.1',
+  '24b.18.1',
+  '25a.1.1',
+  '25a.4.1',
+  '25a.9.1',
+  '25a.16.1',
+  '25a.17.1',
+  '25b.1.1',
+  '25b.9.1',
+  '25b.11.1',
+  '25b.19.1',
+  '25b.20.1',
 ]
 
-test('All 76 local Tosafot retain the entire Hebrew text and link to the exact source', () => {
+test('All 164 local Tosafot retain the entire Hebrew text and link to the exact source', () => {
   assert.deepEqual(Object.keys(originals), expected)
   assert.deepEqual(
     tosafot.map((t) => t.id),
@@ -99,12 +187,30 @@ test('All 76 local Tosafot retain the entire Hebrew text and link to the exact s
     assert.ok(t.title.length <= 40 && t.summary.length <= 150, t.id)
     if (t.question) assert.ok(t.question.endsWith('?') && (t.answer || t.rashi), t.id)
     if (t.answer) assert.ok(t.question, t.id)
-    if (t.heading) assert.equal(t.heading, t.text.split(/ [–-] |\. /)[0].trim(), t.id)
+    if (t.id === '21a.10.1' || t.id === '21a.11.1') {
+      assert.ok(t.heading?.includes('ואין מפטירין בנביא') && t.text.startsWith(t.heading), t.id)
+    } else if (t.heading) assert.equal(t.heading, t.text.split(/ [–-]|\. /)[0].trim(), t.id)
     assert.equal(Boolean(t.rashi), t.text.includes('רש"י'), t.id)
   }
   assert.deepEqual(
     tosafot.filter((t) => t.rashi).map((t) => t.id),
-    ['5a.2.1', '5b.3.1', '8a.18.1'],
+    [
+      '5a.2.1',
+      '5b.3.1',
+      '8a.18.1',
+      '17b.8.1',
+      '19a.8.1',
+      '19a.20.1',
+      '20a.7.1',
+      '20b.1.1',
+      '21b.1.1',
+      '21b.1.2',
+      '23a.13.1',
+      '23b.4.2',
+      '24a.11.2',
+      '25a.16.1',
+      '25b.11.1',
+    ],
   )
 })
 
@@ -118,7 +224,7 @@ test('Each comment is reachable exactly once in lesson order and belongs to its 
     return comments
   })
   assert.deepEqual(ordered, tosafot)
-  assert.equal(new Set(ordered.map((t) => t.stepId)).size, 70)
+  assert.equal(new Set(ordered.map((t) => t.stepId)).size, 145)
   for (const id of ['4a.9-1', '4a.9-2', '4b.1', '5b.15', 'missing']) assert.deepEqual(tosafotFor(id), [])
 })
 
@@ -132,8 +238,8 @@ test('The split at 4a:5 separates women, the liturgical addendum and the Shabbat
   assert.match(women[2].title, /הרחבה.*תפילות פורים/)
   assert.equal(women[2].recommended, false)
   assert.deepEqual(
-    tosafot.filter((t) => !t.heading),
-    [women[2], tosafotFor('12b.11')[0]],
+    tosafot.filter((t) => !t.heading).map((t) => t.id),
+    ['4a.5.3', '12b.11.1', '16b.14.2', '17a.9.1', '21a.9.1', '25b.9.1', '25b.19.1', '25b.20.1'],
   )
   assert.deepEqual(
     tosafotFor('4a.5-2').map((t) => t.id),
@@ -158,9 +264,14 @@ test('Every lesson with Tosafot highlights one or two readings', () => {
   for (const lesson of lessons) {
     const comments = lesson.steps.flatMap((step) => tosafotFor(step.id))
     if (!comments.length) continue
+    const headings = ['16b.14.2', '17a.9.1', '21a.9.1', '25b.9.1', '25b.19.1', '25b.20.1']
+    if (comments.every((t) => headings.includes(t.id))) {
+      assert.ok(comments.every((t) => !t.recommended))
+      continue
+    }
     covered++
     const count = comments.filter((t) => t.recommended).length
     assert.ok(count === 1 || count === 2, lesson.title)
   }
-  assert.equal(covered, 54)
+  assert.equal(covered, 103)
 })

@@ -1,0 +1,28 @@
+<svg viewBox="0 0 600 300" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sky" x1="0" y1=".5" x2="1" y2=".2"><stop stop-color="#102740"/><stop offset=".45" stop-color="#456d8a"/><stop offset="1" stop-color="#f9dda3"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#fff9d7"/><stop offset=".35" stop-color="#ffca68" stop-opacity=".8"/><stop offset="1" stop-color="#ffd78b" stop-opacity="0"/></radialGradient>
+    <path id="star" d="M0-6 1-1 5 0 1 1 0 6-1 1-5 0-1-1Z"/>
+    <g id="tree" fill="#132f40"><path d="M-1 0v-24H1V0z"/><path d="M0-67C-9-44-15-6 0-8 15-6 8-46 0-67"/></g>
+    <g id="homes" fill="#bf8c59" stroke="#825337" stroke-width=".7">
+      <path d="M0 0v-20h19v-8h24v13h18V0Z"/><path d="M22-28a9 9 0 0 1 18 0Z" fill="#e4b46c"/>
+      <path fill="#513835" d="M7-8a3 3 0 0 1 6 0v8H7zM26-21h3v6h-3zM33-21h3v6h-3zM48-10h4v5h-4z"/>
+    </g>
+  </defs>
+  <path d="M0 0h600v300H0z" fill="url(#sky)"/>
+  <circle cx="453" cy="150" r="229" fill="url(#glow)"/>
+  <path d="M70 33a37 37 0 1 0 48 43A40 40 0 0 1 70 33" fill="#ffeab3"/>
+  <g fill="#fff1bd">
+    <use href="#star" x="28" y="85"/><use href="#star" x="148" y="39"/><use href="#star" x="172" y="81"/><use href="#star" x="240" y="34"/><use href="#star" x="213" y="116"/><use href="#star" x="73" y="138"/>
+    <circle cx="182" cy="20" r="2"/><circle cx="242" cy="78" r="2"/><circle cx="27" cy="33" r="2"/><circle cx="144" cy="121" r="1.5"/>
+  </g>
+  <circle cx="453" cy="147" r="51" fill="#fff6cc"/>
+  <path fill="#96775c" d="M0 175 99 127l86 50 93-48 80 34 33-9 63 25 79-39 67 17v143H0z"/>
+  <path fill="#46616b" d="M0 130 85 172 148 153 230 201Q365 157 493 218L600 174V300H0z"/>
+  <path d="M0 171Q130 160 280 224T600 200V300H0z" fill="#283f4d"/>
+  <path d="M160 263Q424 205 600 192V300H0Z" fill="#b98646"/>
+  <use href="#homes" x="353" y="229"/><use href="#homes" x="412" y="217"/><use href="#homes" x="484" y="202"/>
+  <path d="M0 202Q123 187 369 241T600 222V300H0z" fill="#234455"/>
+  <path d="M0 238Q244 299 600 219V300H0z" fill="#142f42"/>
+  <use href="#tree" x="40" y="249"/><use href="#tree" transform="translate(72 262) scale(1.65)"/><use href="#tree" transform="translate(105 270) scale(1.2)"/><use href="#tree" x="552" y="241"/><use href="#tree" transform="translate(580 241) scale(1.4)"/>
+</svg>

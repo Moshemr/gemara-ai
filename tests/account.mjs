@@ -285,7 +285,7 @@ try {
   await ready(desktop)
   await desktop.getByText('שלום, תלמיד').waitFor()
   console.log('Desktop callback with a modified loading screen and retry after failed downloads passed')
-  await desktop.getByText(/באתר דפים ד׳–ט״ו/).waitFor()
+  await desktop.getByText(/באתר דפים ד׳–כ״ה/).waitFor()
   await click(desktop, 'לכל ההערות')
   await desktop.getByLabel('חיפוש בהערות').fill('שאלות')
   await desktop.locator('main.sitePage .notebookEntry').getByText('הערה מהטלפון').waitFor()

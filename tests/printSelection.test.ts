@@ -16,11 +16,34 @@ test('All daf groups retain split sources and all steps in cross-page topics', (
   assert.equal(topics.length, lessons.length)
   assert.deepEqual(
     dafs.map((d) => d.title),
-    ['ד׳', 'ה׳', 'ו׳', 'ז׳', 'ח׳', 'ט׳', 'י׳', 'י״א', 'י״ב', 'י״ג', 'י״ד', 'ט״ו'].map((n) => 'דף ' + n),
+    [
+      'ד׳',
+      'ה׳',
+      'ו׳',
+      'ז׳',
+      'ח׳',
+      'ט׳',
+      'י׳',
+      'י״א',
+      'י״ב',
+      'י״ג',
+      'י״ד',
+      'ט״ו',
+      'ט״ז',
+      'י״ז',
+      'י״ח',
+      'י״ט',
+      'כ׳',
+      'כ״א',
+      'כ״ב',
+      'כ״ג',
+      'כ״ד',
+      'כ״ה',
+    ].map((n) => 'דף ' + n),
   )
   assert.deepEqual(
     dafs.map((d) => d.ids.length),
-    [37, 37, 48, 43, 41, 35, 41, 38, 39, 46, 35, 44],
+    [37, 37, 48, 43, 41, 35, 41, 38, 39, 46, 35, 44, 44, 37, 48, 37, 30, 36, 44, 31, 37, 39],
   )
   assert.deepEqual(
     dafs.map((d) => d.sides.map((s) => s.ids.length)),
@@ -37,11 +60,21 @@ test('All daf groups retain split sources and all steps in cross-page topics', (
       [24, 22],
       [22, 13],
       [22, 22],
+      [24, 20],
+      [17, 20],
+      [30, 18],
+      [22, 15],
+      [13, 17],
+      [18, 18],
+      [25, 19],
+      [14, 17],
+      [17, 20],
+      [19, 20],
     ],
   )
   assert.deepEqual(
     dafs.map((d) => topics.filter((t) => d.ids.includes(t.ids[0])).length),
-    [9, 12, 9, 8, 6, 8, 9, 8, 8, 7, 7, 10],
+    [9, 12, 9, 8, 6, 8, 9, 8, 8, 7, 7, 10, 14, 6, 12, 9, 7, 9, 9, 8, 9, 10],
   )
   for (const daf of dafs) {
     assert.deepEqual(
@@ -136,8 +169,8 @@ test('A4 ranges accept RTL separators, trim spaces, deduplicate and sort numeric
   for (const input of [
     '0',
     '0-3',
-    '1,485',
-    '2-485',
+    '1,868',
+    '2-868',
     '6-5',
     '-3',
     '4-',
@@ -167,5 +200,5 @@ test('Canonical compact ranges round trip without mutating the provided array', 
   assert.deepEqual(parsePages(text, 15), [1, 3, 4, 5, 6, 9, 10, 15])
   assert.equal(formatPages([]), '')
   assert.equal(formatPages([4, 4]), '4')
-  assert.equal(formatPages(steps.map((_, i) => i + 1)), '1-484')
+  assert.equal(formatPages(steps.map((_, i) => i + 1)), '1-867')
 })

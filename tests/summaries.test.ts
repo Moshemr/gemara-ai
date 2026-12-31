@@ -6,10 +6,10 @@ import { dafPoints, lessonSummaries } from '../src/data/megillah/summaries.ts'
 test('Each complete sugya has one summary and one original review question in source order', () => {
   const ids = lessons.map((lesson) => lesson.steps[0].id)
   assert.deepEqual(Object.keys(lessonSummaries), ids)
-  assert.equal(ids.length, 101)
+  assert.equal(ids.length, 194)
   assert.deepEqual(
     folios.map((daf) => ids.filter((id) => id.startsWith(daf)).length),
-    [9, 12, 9, 8, 6, 8, 9, 8, 8, 7, 7, 10],
+    [9, 12, 9, 8, 6, 8, 9, 8, 8, 7, 7, 10, 14, 6, 12, 9, 7, 9, 9, 8, 9, 10],
   )
   const questions = new Set(steps.map((step) => step.question))
   for (const [id, summary] of Object.entries(lessonSummaries)) {
@@ -52,6 +52,23 @@ test('Split segments and cross-amud lessons retain distinct identities and corre
       ['14a.21', '14b.4'],
       ['14b.10', '15a.3'],
       ['15a.22', '15b.2'],
+      ['16a.24', '16b.1'],
+      ['16b.20', '17a.8'],
+      ['17a.17', '17b.7'],
+      ['17b.16', '18a.2'],
+      ['18a.30', '18b.5'],
+      ['19a.20', '19b.2'],
+      ['19b.13', '20a.3'],
+      ['20a.11', '20b.1'],
+      ['20b.15', '21a.2'],
+      ['21a.18', '21b.2'],
+      ['22a.24', '22b.3'],
+      ['22b.16', '23a.1'],
+      ['23a.11', '23b.1'],
+      ['23b.17', '24a.4'],
+      ['24a.14', '24b.1'],
+      ['24b.20', '25a.6'],
+      ['25a.18', '25b.4'],
     ],
   )
   assert.match(lessonSummaries['4a.11'].conclusion, /מפני שהם מספקים/)

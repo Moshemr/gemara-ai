@@ -208,6 +208,10 @@ const guides: Record<Id, Guide> = {
   ...moreTosafot,
 }
 
+// These Vilna entries are chapter headings or closing formulas. Keep their
+// original words and links without attributing an argument to the editors.
+const chapterMarkers = new Set<Id>(['16b.14.2', '17a.9.1', '21a.9.1', '25b.9.1', '25b.19.1', '25b.20.1'])
+
 function stepFor(id: Id) {
   if (id.startsWith('4a.5.')) return id === '4a.5.4' ? '4a.5-2' : '4a.5-1'
   return id.slice(0, id.lastIndexOf('.'))
@@ -217,15 +221,19 @@ export const tosafot: Tosafot[] = (Object.keys(guides) as Id[]).map((id) => {
   const text = originals[id]
   // The later Vilna pages use a dash instead of a period. Never treat
   // punctuation inside a reference as the end of the opening quotation.
-  const end = text.search(/ [–-] |\. /)
+  // On these two entries the first period abbreviates a quoted Mishnah.
+  const end = id === '21a.10.1' || id === '21a.11.1' ? text.search(/ [–-]/) : text.search(/ [–-]|\. /)
   const heading =
-    id === '4a.5.3' || id === '12b.11.1' || end <= 0 ? undefined : text.slice(0, end).trim()
+    chapterMarkers.has(id) || id === '4a.5.3' || id === '12b.11.1' || end <= 0
+      ? undefined
+      : text.slice(0, end).trim()
   return {
     id,
     stepId: stepFor(id),
     heading,
     text,
     ...guides[id],
+    recommended: !chapterMarkers.has(id) && guides[id].recommended,
     url: 'https://www.sefaria.org/Tosafot_on_Megillah.' + id + '?lang=he',
   }
 })

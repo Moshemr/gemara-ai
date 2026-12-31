@@ -66,13 +66,13 @@ function Sources({ entry }: { entry: Entry }) {
         מגילה {pageName(entry.ref)}, קטע {entry.ref.split('.')[1]} בספריא <ExternalLink />
       </a>
       <p>
-        הלימוד מקיף את דפים ד׳–ט״ו על שני עמודיהם. דברי רבי יהושע בן לוי בתחילת הלימוד מתחילים ב
+        הלימוד מקיף את דפים ד׳–כ״ה על שני עמודיהם. דברי רבי יהושע בן לוי בתחילת הלימוד מתחילים ב
         <a href={sourceUrl('3b.17')} target="_blank" rel="noreferrer">
           סוף ג׳ ע״ב
         </a>
-        . סיום הדרשה על ״וימצא כתוב״ מובא מ
-        <a href={sourceUrl('16a.1')} target="_blank" rel="noreferrer">
-          תחילת ט״ז ע״א
+        . סיום המשפט על מכירת המטפחות מובא מ
+        <a href={sourceUrl('26a.1')} target="_blank" rel="noreferrer">
+          תחילת כ״ו ע״א
         </a>
         .
       </p>

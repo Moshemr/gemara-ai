@@ -233,7 +233,7 @@ async function readAll(width, height, zoom = 1, size = 2) {
     }
     throw new Error('Reader did not reach the end of the tractate')
   }, size)
-  assert.equal(steps.length, 484)
+  assert.equal(steps.length, 867)
   const { source, explanation, question, answer, summary } = results.texts
   for (const texts of [source, explanation, question, answer])
     assert.deepEqual(

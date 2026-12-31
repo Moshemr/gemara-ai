@@ -5,8 +5,17 @@ import { steps, plain } from '../src/data/megillah/lessons.ts'
 import { tosafot } from '../src/data/megillah/tosafot.ts'
 import { guideFor } from '../src/data/megillah/dialogue.ts'
 
-function marks(text, terms, heading, source) {
+// Short references stay intact. Only these longer parenthetical passages
+// have reviewed internal boundaries, at the start of the listed clauses.
+const parentheses = {
+  '21b.9': ['כנגד עשרה', 'שאמר דוד'],
+  '25a.5': ['״אותו ואת', 'אתה חוס'],
+  '22b.3': ['שמעו הנשים', 'אתם רוצים', 'ונתן הקב"ה', 'ולעוה"ב הן'],
+}
+
+function marks(text, terms, heading, source, ref) {
   const words = plain(text).split(' ')
+  const clauses = (parentheses[ref] ?? []).map((p) => p.split(' '))
   const normal = words.map((w) => w.replace(/[^א-ת]/g, ''))
   const blocked = new Set()
   for (const term of terms) {
@@ -18,7 +27,11 @@ function marks(text, terms, heading, source) {
   const head = heading?.split(' ').length ?? 0
   let depth = 0
   for (const [i, word] of words.entries()) {
-    if (i && (depth || i < head || /^[–—,.:!?)-]/.test(word) || /^[-–]$/.test(words[i - 1])))
+    const quoteBreak = depth === 1 && clauses.some((p) => p.every((w, k) => words[i + k] === w))
+    if (
+      i &&
+      ((!quoteBreak && depth) || i < head || /^[–—,.:!?)-]/.test(word) || /^[-–]$/.test(words[i - 1]))
+    )
       blocked.add(i)
     depth += (word.match(/[([]/g)?.length ?? 0) - (word.match(/[)\]]/g)?.length ?? 0)
   }
@@ -28,8 +41,13 @@ function marks(text, terms, heading, source) {
   const prev = new Map()
   for (let j = 1; j <= words.length; j++) {
     if (blocked.has(j)) continue
+    // In Tosafot 22b:5 the opening quotation alone takes twenty words.
     for (let i = j - 1; i >= 0 && j - i <= 32; i--) {
-      if (!cost.has(i) || (j - i > 20 && !(words[i].startsWith('[') && words[j - 1].includes(']'))))
+      if (
+        !cost.has(i) ||
+        (j - i > Math.max(20, i === 0 ? head + 2 : 0) &&
+          !(words[i].startsWith('[') && words[j - 1].includes(']')))
+      )
         continue
       const part = words.slice(i, j)
       const line = part.join(' ')
@@ -70,10 +88,12 @@ for (const e of steps) {
   const { turns } = guideFor(e)
   source[e.id] = turns.map(({ text }, i) => {
     const passage = [text, i === turns.length - 1 && e.after].filter(Boolean).join(' ')
-    return marks(passage, Object.keys(e.words), '', true)
+    return marks(passage, Object.keys(e.words), '', true, e.id)
   })
   if (e.comments.length)
-    rashi[e.id] = e.comments.map((s) => marks(s, [], s.split(' - ')[1] ? s.split(' - ')[0] : '', false))
+    rashi[e.id] = e.comments.map((s) =>
+      marks(s, [], s.split(' - ')[1] ? s.split(' - ')[0] : '', false, e.id),
+    )
 }
 for (const t of tosafot) if (parseInt(t.id) >= 6) additions[t.id] = marks(t.text, [], t.heading, false)
 writeFileSync(
